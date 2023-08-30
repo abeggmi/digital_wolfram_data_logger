@@ -15,7 +15,7 @@
         "info": ""
     },
     {
-        "id": "c4482977a5ebfea8",
+        "id": "ad315926a37b0437",
         "type": "group",
         "z": "22a42218d7c7cda3",
         "style": {
@@ -28,62 +28,21 @@
             "color": "#a4a4a4"
         },
         "nodes": [
-            "184f905e7758c7d0",
-            "38fef671d19a9e65",
-            "b798c8090480e1ab",
-            "70731cd583b8ce27",
             "6f8a7cdddd05929e",
             "c45170b1bef3e07e",
-            "345134997f693dd8"
+            "0cbcb9ef6d1ed98a",
+            "a43fe2e7.5bc02",
+            "3c8e3c8c80ca1844",
+            "71055dfe4b203557",
+            "ab088ff6d83dd4f9",
+            "c1735169d5ee8030",
+            "dc6659e775876622",
+            "94dd14a0de74dd7b"
         ],
-        "x": 94,
-        "y": 53,
-        "w": 678,
-        "h": 308
-    },
-    {
-        "id": "9265c52bee74c962",
-        "type": "group",
-        "z": "22a42218d7c7cda3",
-        "style": {
-            "stroke": "#999999",
-            "stroke-opacity": "1",
-            "fill": "none",
-            "fill-opacity": "1",
-            "label": true,
-            "label-position": "nw",
-            "color": "#a4a4a4"
-        },
-        "nodes": [
-            "9b06b3be29451efa",
-            "dc25546b6f0c4d4d"
-        ],
-        "x": 94,
-        "y": 459,
-        "w": 412,
-        "h": 82
-    },
-    {
-        "id": "345134997f693dd8",
-        "type": "group",
-        "z": "22a42218d7c7cda3",
-        "g": "c4482977a5ebfea8",
-        "style": {
-            "stroke": "#999999",
-            "stroke-opacity": "1",
-            "fill": "none",
-            "fill-opacity": "1",
-            "label": true,
-            "label-position": "nw",
-            "color": "#a4a4a4"
-        },
-        "nodes": [
-            "0cbcb9ef6d1ed98a"
-        ],
-        "x": 534,
-        "y": 79,
-        "w": 212,
-        "h": 82
+        "x": 34,
+        "y": 19,
+        "w": 772,
+        "h": 302
     },
     {
         "id": "d3f89c71fe0aa1f6",
@@ -222,102 +181,10 @@
         "className": ""
     },
     {
-        "id": "184f905e7758c7d0",
-        "type": "inject",
-        "z": "22a42218d7c7cda3",
-        "g": "c4482977a5ebfea8",
-        "name": "",
-        "props": [
-            {
-                "p": "payload"
-            },
-            {
-                "p": "topic",
-                "vt": "str"
-            }
-        ],
-        "repeat": "1",
-        "crontab": "",
-        "once": false,
-        "onceDelay": 0.1,
-        "topic": "",
-        "payload": "",
-        "payloadType": "date",
-        "x": 210,
-        "y": 120,
-        "wires": [
-            [
-                "38fef671d19a9e65",
-                "b798c8090480e1ab",
-                "70731cd583b8ce27"
-            ]
-        ]
-    },
-    {
-        "id": "38fef671d19a9e65",
-        "type": "function",
-        "z": "22a42218d7c7cda3",
-        "g": "c4482977a5ebfea8",
-        "name": "function 1",
-        "func": "msg.payload = Math.round(Math.random()*100);\nreturn msg;",
-        "outputs": 1,
-        "noerr": 0,
-        "initialize": "",
-        "finalize": "",
-        "libs": [],
-        "x": 400,
-        "y": 120,
-        "wires": [
-            [
-                "0cbcb9ef6d1ed98a"
-            ]
-        ]
-    },
-    {
-        "id": "b798c8090480e1ab",
-        "type": "function",
-        "z": "22a42218d7c7cda3",
-        "g": "c4482977a5ebfea8",
-        "name": "function 2",
-        "func": "msg.payload = Math.round(Math.random()*100);\nreturn msg;",
-        "outputs": 1,
-        "noerr": 0,
-        "initialize": "",
-        "finalize": "",
-        "libs": [],
-        "x": 400,
-        "y": 220,
-        "wires": [
-            [
-                "6f8a7cdddd05929e"
-            ]
-        ]
-    },
-    {
-        "id": "70731cd583b8ce27",
-        "type": "function",
-        "z": "22a42218d7c7cda3",
-        "g": "c4482977a5ebfea8",
-        "name": "function 3",
-        "func": "msg.payload = Math.round(Math.random()*100);\nreturn msg;",
-        "outputs": 1,
-        "noerr": 0,
-        "initialize": "",
-        "finalize": "",
-        "libs": [],
-        "x": 400,
-        "y": 320,
-        "wires": [
-            [
-                "c45170b1bef3e07e"
-            ]
-        ]
-    },
-    {
         "id": "6f8a7cdddd05929e",
         "type": "ui_chart",
         "z": "22a42218d7c7cda3",
-        "g": "c4482977a5ebfea8",
+        "g": "ad315926a37b0437",
         "name": "",
         "group": "e9004dd24f638778",
         "order": 0,
@@ -352,8 +219,8 @@
         "outputs": 1,
         "useDifferentColor": false,
         "className": "",
-        "x": 640,
-        "y": 220,
+        "x": 700,
+        "y": 200,
         "wires": [
             []
         ]
@@ -362,7 +229,7 @@
         "id": "c45170b1bef3e07e",
         "type": "ui_chart",
         "z": "22a42218d7c7cda3",
-        "g": "c4482977a5ebfea8",
+        "g": "ad315926a37b0437",
         "name": "",
         "group": "e9004dd24f638778",
         "order": 0,
@@ -397,68 +264,17 @@
         "outputs": 1,
         "useDifferentColor": false,
         "className": "",
-        "x": 640,
-        "y": 320,
+        "x": 700,
+        "y": 280,
         "wires": [
             []
         ]
     },
     {
-        "id": "9b06b3be29451efa",
-        "type": "ui_button",
-        "z": "22a42218d7c7cda3",
-        "g": "9265c52bee74c962",
-        "name": "",
-        "group": "f3e75316.ec407",
-        "order": 3,
-        "width": 0,
-        "height": 0,
-        "passthru": false,
-        "label": "start",
-        "tooltip": "",
-        "color": "",
-        "bgcolor": "",
-        "className": "",
-        "icon": "",
-        "payload": "",
-        "payloadType": "date",
-        "topic": "topic",
-        "topicType": "msg",
-        "x": 170,
-        "y": 500,
-        "wires": [
-            [
-                "dc25546b6f0c4d4d"
-            ]
-        ]
-    },
-    {
-        "id": "dc25546b6f0c4d4d",
-        "type": "ui_text",
-        "z": "22a42218d7c7cda3",
-        "g": "9265c52bee74c962",
-        "group": "f3e75316.ec407",
-        "order": 4,
-        "width": 0,
-        "height": 0,
-        "name": "",
-        "label": "text",
-        "format": "{{msg.payload}}",
-        "layout": "row-spread",
-        "className": "",
-        "style": false,
-        "font": "",
-        "fontSize": 16,
-        "color": "#000000",
-        "x": 430,
-        "y": 500,
-        "wires": []
-    },
-    {
         "id": "0cbcb9ef6d1ed98a",
         "type": "ui_chart",
         "z": "22a42218d7c7cda3",
-        "g": "345134997f693dd8",
+        "g": "ad315926a37b0437",
         "name": "",
         "group": "e9004dd24f638778",
         "order": 0,
@@ -493,141 +309,28 @@
         "outputs": 1,
         "useDifferentColor": false,
         "className": "",
-        "x": 640,
+        "x": 700,
         "y": 120,
         "wires": [
             []
         ]
     },
     {
-        "id": "9457cf66.6ba83",
-        "type": "udp out",
-        "z": "22a42218d7c7cda3",
-        "name": "",
-        "addr": "127.0.0.1",
-        "iface": "",
-        "port": "8585",
-        "outport": "",
-        "base64": false,
-        "multicast": "false",
-        "x": 750,
-        "y": 600,
-        "wires": []
-    },
-    {
-        "id": "9b8de31f.64722",
-        "type": "function",
-        "z": "22a42218d7c7cda3",
-        "name": "MQTT-SN sender",
-        "func": "// Takes a payload and topic and makes a QoS -1\n// MQTT-SN message buffer out of it.\n\nfunction makeMqttsBuffer(topic,message) {\n    var buf;\n    var p=0;\n    var len = topic.length + message.length + 7;\n    if (len > 254) {\n        p=2;\n        buf = new Buffer(topic.length + message.length + 7 + p);\n        buf[0] = 1;\n        buf[1] = parseInt((len+p)/256);\n        buf[2] = parseInt((len+p)%256);\n    }\n    else {\n        buf = new Buffer(topic.length + message.length + 7 + p);\n        buf[0] = len;\n    }\n    buf[1+p] = 12;\n    buf[2+p] = 96;\n    buf[3+p] = parseInt(topic.length/256);\n    buf[4+p] = parseInt(topic.length%256);\n    buf[5+p] = 32;\n    buf[6+p] = 32;\n    for (var i = 0; i < topic.length ; i++) {\n        buf[7+i+p] = topic.charCodeAt(i);\n    }\n    for (var i = 0; i < message.length ; i++) {\n        buf[7+topic.length+i+p] = message.charCodeAt(i);\n    }\n    return buf;\n}\n\nmsg.payload = makeMqttsBuffer(msg.topic, msg.payload);\nmsg.type = 'sender';\nreturn msg;",
-        "outputs": 1,
-        "noerr": 0,
-        "initialize": "",
-        "finalize": "",
-        "libs": [],
-        "x": 386.00000381469727,
-        "y": 700.0000314712524,
-        "wires": [
-            [
-                "ea88865c.157778",
-                "122ef430.edd10c"
-            ]
-        ]
-    },
-    {
-        "id": "34c90cb5.cb36f4",
-        "type": "inject",
-        "z": "22a42218d7c7cda3",
-        "name": "",
-        "repeat": "",
-        "crontab": "",
-        "once": false,
-        "topic": "Hello",
-        "payload": "Dave",
-        "payloadType": "string",
-        "x": 210.00002670288086,
-        "y": 713.9999952316284,
-        "wires": [
-            [
-                "9b8de31f.64722"
-            ]
-        ]
-    },
-    {
-        "id": "ea88865c.157778",
-        "type": "debug",
-        "z": "22a42218d7c7cda3",
-        "name": "",
-        "active": true,
-        "tosidebar": true,
-        "console": false,
-        "tostatus": false,
-        "complete": "true",
-        "targetType": "full",
-        "statusVal": "",
-        "statusType": "auto",
-        "x": 772,
-        "y": 763,
-        "wires": []
-    },
-    {
         "id": "a43fe2e7.5bc02",
         "type": "udp in",
         "z": "22a42218d7c7cda3",
+        "g": "ad315926a37b0437",
         "name": "listener",
         "iface": "",
         "port": "8585",
         "multicast": "false",
         "group": "",
         "datatype": "buffer",
-        "x": 170,
-        "y": 796,
+        "x": 110,
+        "y": 120,
         "wires": [
             [
-                "f6434c89.09bcb",
                 "3c8e3c8c80ca1844"
-            ]
-        ]
-    },
-    {
-        "id": "f6434c89.09bcb",
-        "type": "function",
-        "z": "22a42218d7c7cda3",
-        "name": "MQTT-SN receiver",
-        "func": "msg.type = 'receiver';\nreturn msg;",
-        "outputs": 1,
-        "noerr": 0,
-        "initialize": "",
-        "finalize": "",
-        "libs": [],
-        "x": 465,
-        "y": 793,
-        "wires": [
-            [
-                "ea88865c.157778"
-            ]
-        ]
-    },
-    {
-        "id": "122ef430.edd10c",
-        "type": "delay",
-        "z": "22a42218d7c7cda3",
-        "name": "",
-        "pauseType": "delay",
-        "timeout": "2",
-        "timeoutUnits": "seconds",
-        "rate": "1",
-        "rateUnits": "second",
-        "randomFirst": "1",
-        "randomLast": "5",
-        "randomUnits": "seconds",
-        "drop": false,
-        "outputs": 1,
-        "x": 569,
-        "y": 656,
-        "wires": [
-            [
-                "9457cf66.6ba83"
             ]
         ]
     },
@@ -635,6 +338,7 @@
         "id": "3c8e3c8c80ca1844",
         "type": "buffer-parser",
         "z": "22a42218d7c7cda3",
+        "g": "ad315926a37b0437",
         "name": "",
         "data": "payload",
         "dataType": "msg",
@@ -683,63 +387,22 @@
         "fanOutMultipleResult": false,
         "setTopic": true,
         "outputs": 1,
-        "x": 410,
-        "y": 920,
+        "x": 290,
+        "y": 120,
         "wires": [
             [
                 "71055dfe4b203557",
-                "ab088ff6d83dd4f9"
+                "ab088ff6d83dd4f9",
+                "c1735169d5ee8030",
+                "dc6659e775876622"
             ]
-        ]
-    },
-    {
-        "id": "6b0cddfa711c66ab",
-        "type": "ui_chart",
-        "z": "22a42218d7c7cda3",
-        "name": "",
-        "group": "f3e75316.ec407",
-        "order": 2,
-        "width": 0,
-        "height": 0,
-        "label": "chart",
-        "chartType": "line",
-        "legend": "false",
-        "xformat": "HH:mm:ss",
-        "interpolate": "linear",
-        "nodata": "",
-        "dot": false,
-        "ymin": "",
-        "ymax": "",
-        "removeOlder": 1,
-        "removeOlderPoints": "10",
-        "removeOlderUnit": "60",
-        "cutout": 0,
-        "useOneColor": false,
-        "useUTC": false,
-        "colors": [
-            "#1f77b4",
-            "#aec7e8",
-            "#ff7f0e",
-            "#2ca02c",
-            "#98df8a",
-            "#d62728",
-            "#ff9896",
-            "#9467bd",
-            "#c5b0d5"
-        ],
-        "outputs": 1,
-        "useDifferentColor": false,
-        "className": "",
-        "x": 790,
-        "y": 920,
-        "wires": [
-            []
         ]
     },
     {
         "id": "71055dfe4b203557",
         "type": "function",
         "z": "22a42218d7c7cda3",
+        "g": "ad315926a37b0437",
         "name": "function 4",
         "func": "msg.payload = msg.payload.meas1;\nreturn msg;",
         "outputs": 1,
@@ -747,35 +410,19 @@
         "initialize": "",
         "finalize": "",
         "libs": [],
-        "x": 600,
-        "y": 920,
+        "x": 480,
+        "y": 120,
         "wires": [
             [
-                "6b0cddfa711c66ab",
-                "bdc63d2322f17fd7"
+                "0cbcb9ef6d1ed98a"
             ]
         ]
-    },
-    {
-        "id": "bdc63d2322f17fd7",
-        "type": "debug",
-        "z": "22a42218d7c7cda3",
-        "name": "debug 1",
-        "active": true,
-        "tosidebar": true,
-        "console": false,
-        "tostatus": false,
-        "complete": "false",
-        "statusVal": "",
-        "statusType": "auto",
-        "x": 780,
-        "y": 860,
-        "wires": []
     },
     {
         "id": "ab088ff6d83dd4f9",
         "type": "debug",
         "z": "22a42218d7c7cda3",
+        "g": "ad315926a37b0437",
         "name": "debug 2",
         "active": true,
         "tosidebar": true,
@@ -784,9 +431,184 @@
         "complete": "false",
         "statusVal": "",
         "statusType": "auto",
-        "x": 560,
-        "y": 860,
+        "x": 480,
+        "y": 60,
         "wires": []
+    },
+    {
+        "id": "c1735169d5ee8030",
+        "type": "function",
+        "z": "22a42218d7c7cda3",
+        "g": "ad315926a37b0437",
+        "name": "function 5",
+        "func": "msg.payload = msg.payload.meas2;\nreturn msg;",
+        "outputs": 1,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 480,
+        "y": 200,
+        "wires": [
+            [
+                "6f8a7cdddd05929e"
+            ]
+        ]
+    },
+    {
+        "id": "dc6659e775876622",
+        "type": "function",
+        "z": "22a42218d7c7cda3",
+        "g": "ad315926a37b0437",
+        "name": "function 6",
+        "func": "msg.payload = msg.payload.meas3;\nreturn msg;",
+        "outputs": 1,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 480,
+        "y": 280,
+        "wires": [
+            [
+                "c45170b1bef3e07e"
+            ]
+        ]
+    },
+    {
+        "id": "94dd14a0de74dd7b",
+        "type": "comment",
+        "z": "22a42218d7c7cda3",
+        "g": "ad315926a37b0437",
+        "name": "UDP Receive Measurements",
+        "info": "",
+        "x": 180,
+        "y": 60,
+        "wires": []
+    },
+    {
+        "id": "e761f0ad1da43ded",
+        "type": "udp out",
+        "z": "22a42218d7c7cda3",
+        "name": "",
+        "addr": "127.0.0.1",
+        "iface": "",
+        "port": "5005",
+        "ipv": "udp4",
+        "outport": "",
+        "base64": false,
+        "multicast": "false",
+        "x": 490,
+        "y": 420,
+        "wires": []
+    },
+    {
+        "id": "6f21566f8aadc96a",
+        "type": "ui_text",
+        "z": "22a42218d7c7cda3",
+        "group": "f3e75316.ec407",
+        "order": 0,
+        "width": 0,
+        "height": 0,
+        "name": "",
+        "label": "Status",
+        "format": "{{msg.payload}}",
+        "layout": "row-spread",
+        "className": "",
+        "style": false,
+        "font": "",
+        "fontSize": 16,
+        "color": "#000000",
+        "x": 450,
+        "y": 500,
+        "wires": []
+    },
+    {
+        "id": "4e77e1b3bfd097b7",
+        "type": "ui_button",
+        "z": "22a42218d7c7cda3",
+        "name": "",
+        "group": "f3e75316.ec407",
+        "order": 1,
+        "width": 0,
+        "height": 0,
+        "passthru": false,
+        "label": "Start",
+        "tooltip": "",
+        "color": "",
+        "bgcolor": "",
+        "className": "",
+        "icon": "",
+        "payload": "start",
+        "payloadType": "str",
+        "topic": "topic",
+        "topicType": "msg",
+        "x": 110,
+        "y": 420,
+        "wires": [
+            [
+                "e761f0ad1da43ded",
+                "d93511fb11df679a"
+            ]
+        ]
+    },
+    {
+        "id": "4136da985a54544f",
+        "type": "ui_button",
+        "z": "22a42218d7c7cda3",
+        "name": "",
+        "group": "f3e75316.ec407",
+        "order": 2,
+        "width": 0,
+        "height": 0,
+        "passthru": false,
+        "label": "Stop",
+        "tooltip": "",
+        "color": "",
+        "bgcolor": "",
+        "className": "",
+        "icon": "",
+        "payload": "stop",
+        "payloadType": "str",
+        "topic": "topic",
+        "topicType": "msg",
+        "x": 110,
+        "y": 480,
+        "wires": [
+            [
+                "e761f0ad1da43ded",
+                "d93511fb11df679a"
+            ]
+        ]
+    },
+    {
+        "id": "b5dafa962c836582",
+        "type": "comment",
+        "z": "22a42218d7c7cda3",
+        "name": "UDP Control",
+        "info": "",
+        "x": 530,
+        "y": 580,
+        "wires": []
+    },
+    {
+        "id": "d93511fb11df679a",
+        "type": "function",
+        "z": "22a42218d7c7cda3",
+        "name": "function 7",
+        "func": "\nreturn msg;",
+        "outputs": 1,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 280,
+        "y": 520,
+        "wires": [
+            [
+                "6f21566f8aadc96a"
+            ]
+        ]
     },
     {
         "id": "473c5d1e.3f773c",
