@@ -1,0 +1,838 @@
+[
+    {
+        "id": "22a42218d7c7cda3",
+        "type": "tab",
+        "label": "Digital Wolfram",
+        "disabled": false,
+        "info": "[{\"id\":\"790250a5.c8101\",\"type\":\"tab\",\"label\":\"Basic Web Page\",\"disabled\":false,\"info\":\"\"},{\"id\":\"473c5d1e.3f773c\",\"type\":\"http in\",\"z\":\"790250a5.c8101\",\"name\":\"\",\"url\":\"/helloworld\",\"method\":\"get\",\"upload\":false,\"swaggerDoc\":\"\",\"x\":140,\"y\":280,\"wires\":[[\"57d73f0b.fd0e78\"]]},{\"id\":\"57d73f0b.fd0e78\",\"type\":\"template\",\"z\":\"790250a5.c8101\",\"name\":\"\",\"field\":\"payload\",\"fieldType\":\"msg\",\"format\":\"html\",\"syntax\":\"mustache\",\"template\":\"<!DOCTYPE html>\\n<html>\\n<head>\\n\\t<title>Hello</title>\\n\\n\\t<h1>Hello World</h1>\\n</head>\\n<body>\\n\\n<p> This is a demo on how to create webpages and dashboards </p>\\n</body>\\n</html>\",\"output\":\"str\",\"x\":320,\"y\":280,\"wires\":[[\"44786f9d.5edfb8\"]]},{\"id\":\"44786f9d.5edfb8\",\"type\":\"http response\",\"z\":\"790250a5.c8101\",\"name\":\"\",\"statusCode\":\"\",\"headers\":{},\"x\":530,\"y\":280,\"wires\":[]}]",
+        "env": []
+    },
+    {
+        "id": "790250a5.c8101",
+        "type": "tab",
+        "label": "Basic Web Page",
+        "disabled": false,
+        "info": ""
+    },
+    {
+        "id": "c4482977a5ebfea8",
+        "type": "group",
+        "z": "22a42218d7c7cda3",
+        "style": {
+            "stroke": "#999999",
+            "stroke-opacity": "1",
+            "fill": "none",
+            "fill-opacity": "1",
+            "label": true,
+            "label-position": "nw",
+            "color": "#a4a4a4"
+        },
+        "nodes": [
+            "184f905e7758c7d0",
+            "38fef671d19a9e65",
+            "b798c8090480e1ab",
+            "70731cd583b8ce27",
+            "6f8a7cdddd05929e",
+            "c45170b1bef3e07e",
+            "345134997f693dd8"
+        ],
+        "x": 94,
+        "y": 53,
+        "w": 678,
+        "h": 308
+    },
+    {
+        "id": "9265c52bee74c962",
+        "type": "group",
+        "z": "22a42218d7c7cda3",
+        "style": {
+            "stroke": "#999999",
+            "stroke-opacity": "1",
+            "fill": "none",
+            "fill-opacity": "1",
+            "label": true,
+            "label-position": "nw",
+            "color": "#a4a4a4"
+        },
+        "nodes": [
+            "9b06b3be29451efa",
+            "dc25546b6f0c4d4d"
+        ],
+        "x": 94,
+        "y": 459,
+        "w": 412,
+        "h": 82
+    },
+    {
+        "id": "345134997f693dd8",
+        "type": "group",
+        "z": "22a42218d7c7cda3",
+        "g": "c4482977a5ebfea8",
+        "style": {
+            "stroke": "#999999",
+            "stroke-opacity": "1",
+            "fill": "none",
+            "fill-opacity": "1",
+            "label": true,
+            "label-position": "nw",
+            "color": "#a4a4a4"
+        },
+        "nodes": [
+            "0cbcb9ef6d1ed98a"
+        ],
+        "x": 534,
+        "y": 79,
+        "w": 212,
+        "h": 82
+    },
+    {
+        "id": "d3f89c71fe0aa1f6",
+        "type": "ui_base",
+        "theme": {
+            "name": "theme-dark",
+            "lightTheme": {
+                "default": "#0094CE",
+                "baseColor": "#14837c",
+                "baseFont": "-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,Oxygen-Sans,Ubuntu,Cantarell,Helvetica Neue,sans-serif",
+                "edited": true,
+                "reset": false
+            },
+            "darkTheme": {
+                "default": "#097479",
+                "baseColor": "#097479",
+                "baseFont": "-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,Oxygen-Sans,Ubuntu,Cantarell,Helvetica Neue,sans-serif",
+                "edited": true,
+                "reset": false
+            },
+            "customTheme": {
+                "name": "Untitled Theme 1",
+                "default": "#4B7930",
+                "baseColor": "#4B7930",
+                "baseFont": "-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,Oxygen-Sans,Ubuntu,Cantarell,Helvetica Neue,sans-serif"
+            },
+            "themeState": {
+                "base-color": {
+                    "default": "#097479",
+                    "value": "#097479",
+                    "edited": true
+                },
+                "page-titlebar-backgroundColor": {
+                    "value": "#097479",
+                    "edited": false
+                },
+                "page-backgroundColor": {
+                    "value": "#111111",
+                    "edited": false
+                },
+                "page-sidebar-backgroundColor": {
+                    "value": "#333333",
+                    "edited": false
+                },
+                "group-textColor": {
+                    "value": "#0eb8c0",
+                    "edited": false
+                },
+                "group-borderColor": {
+                    "value": "#555555",
+                    "edited": false
+                },
+                "group-backgroundColor": {
+                    "value": "#333333",
+                    "edited": false
+                },
+                "widget-textColor": {
+                    "value": "#eeeeee",
+                    "edited": false
+                },
+                "widget-backgroundColor": {
+                    "value": "#097479",
+                    "edited": false
+                },
+                "widget-borderColor": {
+                    "value": "#333333",
+                    "edited": false
+                },
+                "base-font": {
+                    "value": "-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,Oxygen-Sans,Ubuntu,Cantarell,Helvetica Neue,sans-serif"
+                }
+            },
+            "angularTheme": {
+                "primary": "indigo",
+                "accents": "blue",
+                "warn": "red",
+                "background": "grey",
+                "palette": "light"
+            }
+        },
+        "site": {
+            "name": "Digital Wolfram",
+            "hideToolbar": "false",
+            "allowSwipe": "false",
+            "lockMenu": "false",
+            "allowTempTheme": "true",
+            "dateFormat": "DD/MM/YYYY",
+            "sizes": {
+                "sx": 80,
+                "sy": 68,
+                "gx": 6,
+                "gy": 6,
+                "cx": 6,
+                "cy": 6,
+                "px": 0,
+                "py": 0
+            }
+        }
+    },
+    {
+        "id": "f3e75316.ec407",
+        "type": "ui_group",
+        "name": "",
+        "tab": "ed77f303f6a11d86",
+        "order": 2,
+        "disp": true,
+        "width": "12",
+        "collapse": false,
+        "className": ""
+    },
+    {
+        "id": "379107b8.4087e8",
+        "type": "ui_tab",
+        "name": "Measurements",
+        "icon": "dashboard",
+        "disabled": false,
+        "hidden": false
+    },
+    {
+        "id": "ed77f303f6a11d86",
+        "type": "ui_tab",
+        "name": "Control",
+        "icon": "dashboard",
+        "disabled": false,
+        "hidden": false
+    },
+    {
+        "id": "e9004dd24f638778",
+        "type": "ui_group",
+        "name": "",
+        "tab": "379107b8.4087e8",
+        "order": 1,
+        "disp": true,
+        "width": "6",
+        "collapse": false,
+        "className": ""
+    },
+    {
+        "id": "184f905e7758c7d0",
+        "type": "inject",
+        "z": "22a42218d7c7cda3",
+        "g": "c4482977a5ebfea8",
+        "name": "",
+        "props": [
+            {
+                "p": "payload"
+            },
+            {
+                "p": "topic",
+                "vt": "str"
+            }
+        ],
+        "repeat": "1",
+        "crontab": "",
+        "once": false,
+        "onceDelay": 0.1,
+        "topic": "",
+        "payload": "",
+        "payloadType": "date",
+        "x": 210,
+        "y": 120,
+        "wires": [
+            [
+                "38fef671d19a9e65",
+                "b798c8090480e1ab",
+                "70731cd583b8ce27"
+            ]
+        ]
+    },
+    {
+        "id": "38fef671d19a9e65",
+        "type": "function",
+        "z": "22a42218d7c7cda3",
+        "g": "c4482977a5ebfea8",
+        "name": "function 1",
+        "func": "msg.payload = Math.round(Math.random()*100);\nreturn msg;",
+        "outputs": 1,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 400,
+        "y": 120,
+        "wires": [
+            [
+                "0cbcb9ef6d1ed98a"
+            ]
+        ]
+    },
+    {
+        "id": "b798c8090480e1ab",
+        "type": "function",
+        "z": "22a42218d7c7cda3",
+        "g": "c4482977a5ebfea8",
+        "name": "function 2",
+        "func": "msg.payload = Math.round(Math.random()*100);\nreturn msg;",
+        "outputs": 1,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 400,
+        "y": 220,
+        "wires": [
+            [
+                "6f8a7cdddd05929e"
+            ]
+        ]
+    },
+    {
+        "id": "70731cd583b8ce27",
+        "type": "function",
+        "z": "22a42218d7c7cda3",
+        "g": "c4482977a5ebfea8",
+        "name": "function 3",
+        "func": "msg.payload = Math.round(Math.random()*100);\nreturn msg;",
+        "outputs": 1,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 400,
+        "y": 320,
+        "wires": [
+            [
+                "c45170b1bef3e07e"
+            ]
+        ]
+    },
+    {
+        "id": "6f8a7cdddd05929e",
+        "type": "ui_chart",
+        "z": "22a42218d7c7cda3",
+        "g": "c4482977a5ebfea8",
+        "name": "",
+        "group": "e9004dd24f638778",
+        "order": 0,
+        "width": 0,
+        "height": 0,
+        "label": "measurement 2",
+        "chartType": "line",
+        "legend": "false",
+        "xformat": "auto",
+        "interpolate": "linear",
+        "nodata": "",
+        "dot": false,
+        "ymin": "",
+        "ymax": "",
+        "removeOlder": 1,
+        "removeOlderPoints": "100",
+        "removeOlderUnit": "60",
+        "cutout": 0,
+        "useOneColor": false,
+        "useUTC": false,
+        "colors": [
+            "#1f77b4",
+            "#aec7e8",
+            "#ff7f0e",
+            "#2ca02c",
+            "#98df8a",
+            "#d62728",
+            "#ff9896",
+            "#9467bd",
+            "#c5b0d5"
+        ],
+        "outputs": 1,
+        "useDifferentColor": false,
+        "className": "",
+        "x": 640,
+        "y": 220,
+        "wires": [
+            []
+        ]
+    },
+    {
+        "id": "c45170b1bef3e07e",
+        "type": "ui_chart",
+        "z": "22a42218d7c7cda3",
+        "g": "c4482977a5ebfea8",
+        "name": "",
+        "group": "e9004dd24f638778",
+        "order": 0,
+        "width": 0,
+        "height": 0,
+        "label": "measurement 3",
+        "chartType": "line",
+        "legend": "false",
+        "xformat": "auto",
+        "interpolate": "linear",
+        "nodata": "",
+        "dot": false,
+        "ymin": "",
+        "ymax": "",
+        "removeOlder": 1,
+        "removeOlderPoints": "100",
+        "removeOlderUnit": "60",
+        "cutout": 0,
+        "useOneColor": false,
+        "useUTC": false,
+        "colors": [
+            "#1f77b4",
+            "#aec7e8",
+            "#ff7f0e",
+            "#2ca02c",
+            "#98df8a",
+            "#d62728",
+            "#ff9896",
+            "#9467bd",
+            "#c5b0d5"
+        ],
+        "outputs": 1,
+        "useDifferentColor": false,
+        "className": "",
+        "x": 640,
+        "y": 320,
+        "wires": [
+            []
+        ]
+    },
+    {
+        "id": "9b06b3be29451efa",
+        "type": "ui_button",
+        "z": "22a42218d7c7cda3",
+        "g": "9265c52bee74c962",
+        "name": "",
+        "group": "f3e75316.ec407",
+        "order": 3,
+        "width": 0,
+        "height": 0,
+        "passthru": false,
+        "label": "start",
+        "tooltip": "",
+        "color": "",
+        "bgcolor": "",
+        "className": "",
+        "icon": "",
+        "payload": "",
+        "payloadType": "date",
+        "topic": "topic",
+        "topicType": "msg",
+        "x": 170,
+        "y": 500,
+        "wires": [
+            [
+                "dc25546b6f0c4d4d"
+            ]
+        ]
+    },
+    {
+        "id": "dc25546b6f0c4d4d",
+        "type": "ui_text",
+        "z": "22a42218d7c7cda3",
+        "g": "9265c52bee74c962",
+        "group": "f3e75316.ec407",
+        "order": 4,
+        "width": 0,
+        "height": 0,
+        "name": "",
+        "label": "text",
+        "format": "{{msg.payload}}",
+        "layout": "row-spread",
+        "className": "",
+        "style": false,
+        "font": "",
+        "fontSize": 16,
+        "color": "#000000",
+        "x": 430,
+        "y": 500,
+        "wires": []
+    },
+    {
+        "id": "0cbcb9ef6d1ed98a",
+        "type": "ui_chart",
+        "z": "22a42218d7c7cda3",
+        "g": "345134997f693dd8",
+        "name": "",
+        "group": "e9004dd24f638778",
+        "order": 0,
+        "width": 0,
+        "height": 0,
+        "label": "measurement 1",
+        "chartType": "line",
+        "legend": "false",
+        "xformat": "auto",
+        "interpolate": "linear",
+        "nodata": "",
+        "dot": false,
+        "ymin": "",
+        "ymax": "",
+        "removeOlder": 1,
+        "removeOlderPoints": "100",
+        "removeOlderUnit": "60",
+        "cutout": 0,
+        "useOneColor": false,
+        "useUTC": false,
+        "colors": [
+            "#1f77b4",
+            "#aec7e8",
+            "#ff7f0e",
+            "#2ca02c",
+            "#98df8a",
+            "#d62728",
+            "#ff9896",
+            "#9467bd",
+            "#c5b0d5"
+        ],
+        "outputs": 1,
+        "useDifferentColor": false,
+        "className": "",
+        "x": 640,
+        "y": 120,
+        "wires": [
+            []
+        ]
+    },
+    {
+        "id": "9457cf66.6ba83",
+        "type": "udp out",
+        "z": "22a42218d7c7cda3",
+        "name": "",
+        "addr": "127.0.0.1",
+        "iface": "",
+        "port": "8585",
+        "outport": "",
+        "base64": false,
+        "multicast": "false",
+        "x": 750,
+        "y": 600,
+        "wires": []
+    },
+    {
+        "id": "9b8de31f.64722",
+        "type": "function",
+        "z": "22a42218d7c7cda3",
+        "name": "MQTT-SN sender",
+        "func": "// Takes a payload and topic and makes a QoS -1\n// MQTT-SN message buffer out of it.\n\nfunction makeMqttsBuffer(topic,message) {\n    var buf;\n    var p=0;\n    var len = topic.length + message.length + 7;\n    if (len > 254) {\n        p=2;\n        buf = new Buffer(topic.length + message.length + 7 + p);\n        buf[0] = 1;\n        buf[1] = parseInt((len+p)/256);\n        buf[2] = parseInt((len+p)%256);\n    }\n    else {\n        buf = new Buffer(topic.length + message.length + 7 + p);\n        buf[0] = len;\n    }\n    buf[1+p] = 12;\n    buf[2+p] = 96;\n    buf[3+p] = parseInt(topic.length/256);\n    buf[4+p] = parseInt(topic.length%256);\n    buf[5+p] = 32;\n    buf[6+p] = 32;\n    for (var i = 0; i < topic.length ; i++) {\n        buf[7+i+p] = topic.charCodeAt(i);\n    }\n    for (var i = 0; i < message.length ; i++) {\n        buf[7+topic.length+i+p] = message.charCodeAt(i);\n    }\n    return buf;\n}\n\nmsg.payload = makeMqttsBuffer(msg.topic, msg.payload);\nmsg.type = 'sender';\nreturn msg;",
+        "outputs": 1,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 386.00000381469727,
+        "y": 700.0000314712524,
+        "wires": [
+            [
+                "ea88865c.157778",
+                "122ef430.edd10c"
+            ]
+        ]
+    },
+    {
+        "id": "34c90cb5.cb36f4",
+        "type": "inject",
+        "z": "22a42218d7c7cda3",
+        "name": "",
+        "repeat": "",
+        "crontab": "",
+        "once": false,
+        "topic": "Hello",
+        "payload": "Dave",
+        "payloadType": "string",
+        "x": 210.00002670288086,
+        "y": 713.9999952316284,
+        "wires": [
+            [
+                "9b8de31f.64722"
+            ]
+        ]
+    },
+    {
+        "id": "ea88865c.157778",
+        "type": "debug",
+        "z": "22a42218d7c7cda3",
+        "name": "",
+        "active": true,
+        "tosidebar": true,
+        "console": false,
+        "tostatus": false,
+        "complete": "true",
+        "targetType": "full",
+        "statusVal": "",
+        "statusType": "auto",
+        "x": 772,
+        "y": 763,
+        "wires": []
+    },
+    {
+        "id": "a43fe2e7.5bc02",
+        "type": "udp in",
+        "z": "22a42218d7c7cda3",
+        "name": "listener",
+        "iface": "",
+        "port": "8585",
+        "multicast": "false",
+        "group": "",
+        "datatype": "buffer",
+        "x": 170,
+        "y": 796,
+        "wires": [
+            [
+                "f6434c89.09bcb",
+                "3c8e3c8c80ca1844"
+            ]
+        ]
+    },
+    {
+        "id": "f6434c89.09bcb",
+        "type": "function",
+        "z": "22a42218d7c7cda3",
+        "name": "MQTT-SN receiver",
+        "func": "msg.type = 'receiver';\nreturn msg;",
+        "outputs": 1,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 465,
+        "y": 793,
+        "wires": [
+            [
+                "ea88865c.157778"
+            ]
+        ]
+    },
+    {
+        "id": "122ef430.edd10c",
+        "type": "delay",
+        "z": "22a42218d7c7cda3",
+        "name": "",
+        "pauseType": "delay",
+        "timeout": "2",
+        "timeoutUnits": "seconds",
+        "rate": "1",
+        "rateUnits": "second",
+        "randomFirst": "1",
+        "randomLast": "5",
+        "randomUnits": "seconds",
+        "drop": false,
+        "outputs": 1,
+        "x": 569,
+        "y": 656,
+        "wires": [
+            [
+                "9457cf66.6ba83"
+            ]
+        ]
+    },
+    {
+        "id": "3c8e3c8c80ca1844",
+        "type": "buffer-parser",
+        "z": "22a42218d7c7cda3",
+        "name": "",
+        "data": "payload",
+        "dataType": "msg",
+        "specification": "spec",
+        "specificationType": "ui",
+        "items": [
+            {
+                "type": "floatle",
+                "name": "meas1",
+                "offset": 0,
+                "length": 1,
+                "offsetbit": 0,
+                "scale": "1",
+                "mask": ""
+            },
+            {
+                "type": "floatle",
+                "name": "meas2",
+                "offset": 4,
+                "length": 1,
+                "offsetbit": 0,
+                "scale": "1",
+                "mask": ""
+            },
+            {
+                "type": "floatle",
+                "name": "meas3",
+                "offset": 8,
+                "length": 1,
+                "offsetbit": 0,
+                "scale": "1",
+                "mask": ""
+            }
+        ],
+        "swap1": "",
+        "swap2": "",
+        "swap3": "",
+        "swap1Type": "swap",
+        "swap2Type": "swap",
+        "swap3Type": "swap",
+        "msgProperty": "payload",
+        "msgPropertyType": "str",
+        "resultType": "keyvalue",
+        "resultTypeType": "return",
+        "multipleResult": false,
+        "fanOutMultipleResult": false,
+        "setTopic": true,
+        "outputs": 1,
+        "x": 410,
+        "y": 920,
+        "wires": [
+            [
+                "71055dfe4b203557",
+                "ab088ff6d83dd4f9"
+            ]
+        ]
+    },
+    {
+        "id": "6b0cddfa711c66ab",
+        "type": "ui_chart",
+        "z": "22a42218d7c7cda3",
+        "name": "",
+        "group": "f3e75316.ec407",
+        "order": 2,
+        "width": 0,
+        "height": 0,
+        "label": "chart",
+        "chartType": "line",
+        "legend": "false",
+        "xformat": "HH:mm:ss",
+        "interpolate": "linear",
+        "nodata": "",
+        "dot": false,
+        "ymin": "",
+        "ymax": "",
+        "removeOlder": 1,
+        "removeOlderPoints": "10",
+        "removeOlderUnit": "60",
+        "cutout": 0,
+        "useOneColor": false,
+        "useUTC": false,
+        "colors": [
+            "#1f77b4",
+            "#aec7e8",
+            "#ff7f0e",
+            "#2ca02c",
+            "#98df8a",
+            "#d62728",
+            "#ff9896",
+            "#9467bd",
+            "#c5b0d5"
+        ],
+        "outputs": 1,
+        "useDifferentColor": false,
+        "className": "",
+        "x": 790,
+        "y": 920,
+        "wires": [
+            []
+        ]
+    },
+    {
+        "id": "71055dfe4b203557",
+        "type": "function",
+        "z": "22a42218d7c7cda3",
+        "name": "function 4",
+        "func": "msg.payload = msg.payload.meas1;\nreturn msg;",
+        "outputs": 1,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 600,
+        "y": 920,
+        "wires": [
+            [
+                "6b0cddfa711c66ab",
+                "bdc63d2322f17fd7"
+            ]
+        ]
+    },
+    {
+        "id": "bdc63d2322f17fd7",
+        "type": "debug",
+        "z": "22a42218d7c7cda3",
+        "name": "debug 1",
+        "active": true,
+        "tosidebar": true,
+        "console": false,
+        "tostatus": false,
+        "complete": "false",
+        "statusVal": "",
+        "statusType": "auto",
+        "x": 780,
+        "y": 860,
+        "wires": []
+    },
+    {
+        "id": "ab088ff6d83dd4f9",
+        "type": "debug",
+        "z": "22a42218d7c7cda3",
+        "name": "debug 2",
+        "active": true,
+        "tosidebar": true,
+        "console": false,
+        "tostatus": false,
+        "complete": "false",
+        "statusVal": "",
+        "statusType": "auto",
+        "x": 560,
+        "y": 860,
+        "wires": []
+    },
+    {
+        "id": "473c5d1e.3f773c",
+        "type": "http in",
+        "z": "790250a5.c8101",
+        "name": "",
+        "url": "/helloworld",
+        "method": "get",
+        "upload": false,
+        "swaggerDoc": "",
+        "x": 140,
+        "y": 280,
+        "wires": [
+            [
+                "57d73f0b.fd0e78"
+            ]
+        ]
+    },
+    {
+        "id": "57d73f0b.fd0e78",
+        "type": "template",
+        "z": "790250a5.c8101",
+        "name": "",
+        "field": "payload",
+        "fieldType": "msg",
+        "format": "html",
+        "syntax": "mustache",
+        "template": "<!DOCTYPE html>\n<html>\n<head>\n\t<title>Hello</title>\n\n\t<h1>Hello World</h1>\n</head>\n<body>\n\n<p> This is a demo on how to create webpages and dashboards </p>\n</body>\n</html>",
+        "output": "str",
+        "x": 320,
+        "y": 280,
+        "wires": [
+            [
+                "44786f9d.5edfb8"
+            ]
+        ]
+    },
+    {
+        "id": "44786f9d.5edfb8",
+        "type": "http response",
+        "z": "790250a5.c8101",
+        "name": "",
+        "statusCode": "",
+        "headers": {},
+        "x": 530,
+        "y": 280,
+        "wires": []
+    }
+]
