@@ -3,6 +3,7 @@ import time
 import socket
 import numpy as np
 import struct
+import random
 
 class DataLogger():
     
@@ -21,11 +22,11 @@ def UDP_Transmitter():
     t = 0;
 
     while True:
-        val_meas1 = np.float32(np.sin(t))
-        val_meas2 = np.float32(np.cos(t))
-        val_meas3 = np.float32(t%10)
+        val_meas1 = random.randint(0,10)#np.float32(np.sin(t))
+        val_meas2 = random.randint(0,10)#np.float32(np.cos(t))
+        val_meas3 = random.randint(0,10)#np.float32(t%10)
 
-        data = struct.pack('fff',val_meas1,val_meas2,val_meas3)
+        data = struct.pack('iii',val_meas1,val_meas2,val_meas3)
         sock.sendto(data,(UDP_IP,UDP_PORT))
         time.sleep(0.1)
         t+=1
