@@ -3,7 +3,7 @@ import struct
 import matplotlib.pyplot as plt
 
 # load current data
-file_path = "./result/20240128185153_current.bin"
+file_path = "./result/20240128194207_current.bin"
 
 with open(file_path,"rb") as file:
     binary_data = file.read()
@@ -15,7 +15,7 @@ num_elements = len(binary_data)//struct.calcsize(data_format)
 data_current = struct.unpack(f"{num_elements}{data_format}",binary_data)
 
 # load current data
-file_path = "./result/20240128185153_voltage.bin"
+file_path = "./result/20240128194207_voltage.bin"
 
 with open(file_path,"rb") as file:
     binary_data = file.read()
@@ -27,7 +27,7 @@ num_elements = len(binary_data)//struct.calcsize(data_format)
 data_voltage = struct.unpack(f"{num_elements}{data_format}",binary_data)
 
 # load timestamp data
-file_path = "./result/20240128185153_timestamps.bin"
+file_path = "./result/20240128194207_timestamps.bin"
 
 with open(file_path,"rb") as file:
     binary_data = file.read()

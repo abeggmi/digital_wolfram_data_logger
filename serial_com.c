@@ -244,7 +244,8 @@ void *serialThread(void *arg){
         
         if (k<NR_OF_RECEPTIONS){
 
-            if (k%2==0){
+            if (k%2==0 && k>0){
+                udp_readout_index = (k-2)*NR_OF_DATAPOINTS_PER_RECEPTION;
                 send_udp = 1;
             }
 
@@ -300,8 +301,8 @@ void *serialThread(void *arg){
 
             // increment k
             k+=1;
-        }else{
-
+        }else{ 
+            udp_readout_index = (NR_OF_RECEPTIONS-2)*NR_OF_DATAPOINTS_PER_RECEPTION;
             send_udp=1;
 
             // reset variable
@@ -359,23 +360,31 @@ void *udpSend(void* arg){
 
         if (send_udp ==1){
 
-	    send_udp = 0;
+	        send_udp = 0;
             // send udp data
 
-             // write ne float
+            // extract data
             for (int i = 0;i<ARRAY_SIZE/2;i++){
-                floatArray[i]=float_value;
-            }
-            for (int i = ARRAY_SIZE/2;i<ARRAY_SIZE;i++){
-                floatArray[i]=2.0f-float_value;
-            }
-            float_value+=0.25f;
+                
+                if (udp_readout_index+4*i<(NR_OF_DATAPOINTS_PER_RECEPTION*NR_OF_RECEPTIONS)){
+                    // extract current data
+                    floatArray[i]=((float)current_data[udp_readout_index+4*i])/1;///2429.4f;
+                
 
-            if (float_value>2){
-            float_value = 0;
-            }
+                    // extract voltage data
+                    floatArray[i+ARRAY_SIZE/2]=((float)voltage_data[udp_readout_index+4*i])/1;//2429.4f;
+                }else{
+                    printf("Error in UDP data preparation.\n");
+                    printf("udp_readout_index %i",udp_readout_index);
+                    udp_thread_running = 0;
+                    serial_thread_running=0;
+                }
 
-             memcpy(buffer,floatArray,sizeof(floatArray));
+                
+            }
+        
+
+            memcpy(buffer,floatArray,sizeof(floatArray));
 
             if (sendto(socket_desc,buffer, sizeof(buffer),0,(struct sockaddr*)&server_addr,sizeof(server_addr))==-1){
                 perror("Error in sending data.");
