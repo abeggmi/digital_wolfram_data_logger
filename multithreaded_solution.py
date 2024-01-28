@@ -20,15 +20,25 @@ def UDP_Transmitter():
 
     # time interval is 60 s, signal 1: sinus, signal 2: cosine, signal 3: saw
     t = 0;
+    
+    data2send = np.zeros(3000,dtype=np.int32)
+    val_meas1 = 0;
+    val_meas2 = 20;
+    val_meas3 = 40;
 
     while True:
-        val_meas1 = random.randint(0,10)#np.float32(np.sin(t))
-        val_meas2 = random.randint(0,10)#np.float32(np.cos(t))
-        val_meas3 = random.randint(0,10)#np.float32(t%10)
+        data2send[0:1000]=np.int32(np.ones(1000)*val_meas1)
+        data2send[1000:2000]=np.int32(np.ones(1000)*val_meas2)
+        data2send[2000:3000]=np.int32(np.ones(1000)*val_meas3)
+        val_meas1 = random.randint(-10,10);
+        val_meas2 = random.randint(-10,10);
+        val_meas3= random.randint(-10,10);
 
-        data = struct.pack('iii',val_meas1,val_meas2,val_meas3)
+        
+
+        data = struct.pack('iii',np.int32(val_meas1),np.int32(val_meas2),np.int32(val_meas3))
         sock.sendto(data,(UDP_IP,UDP_PORT))
-        time.sleep(0.1)
+        time.sleep(0.025)
         t+=1
         
         if (t>600):
@@ -46,15 +56,18 @@ def UDP_Receiver():
     print("hello from receiver")
 
     while True:
-        data_buf,addr = sock.recvfrom(1024)
+        data_buf,addr = sock.recvfrom(4000)
+        print("receive!")
+        
+        
 
         data = data_buf.decode()
         if (data=='start'):
-            status = 'running'
+           status = 'running'
         elif(data=='stop'):
             status = 'stopped'
         
-        print(data)
+        print(data_buf[0:10])
         print("status: %s" %status)
 
     
@@ -65,8 +78,8 @@ if __name__=='__main__':
     udp_receive_thread.start()
 
 
-    udp_transmit_thread = threading.Thread(target=UDP_Transmitter)
-    udp_transmit_thread.start()
+    #udp_transmit_thread = threading.Thread(target=UDP_Transmitter)
+    #udp_transmit_thread.start()
     
     
 

@@ -7,11 +7,40 @@
 #include <stdio.h>
 #include <stdint.h>
 #include <time.h>
+#include <pthread.h>
+#include <sys/socket.h>
+#include <arpa/inet.h>
+
 
 
 #define USB_BUFFER_SIZE 4096
-#define NR_OF_RECEPTIONS 10
+#define NR_OF_RECEPTIONS 200
 #define NR_OF_DATAPOINTS_PER_RECEPTION 1000
+#define ARRAY_SIZE 1000 // array size for UDP
+
+// global variables
+int serial_port;
+pthread_t serial_thread;
+pthread_t udpThread;
+int serial_thread_running = 0;
+
+// buffers for serial reception
+int16_t current_data[NR_OF_DATAPOINTS_PER_RECEPTION*NR_OF_RECEPTIONS];
+int16_t voltage_data[NR_OF_DATAPOINTS_PER_RECEPTION*NR_OF_RECEPTIONS];
+uint32_t timestamp_data[NR_OF_DATAPOINTS_PER_RECEPTION*NR_OF_RECEPTIONS];
+
+
+int socket_desc;
+struct sockaddr_in server_addr; 
+int send_udp = 0;
+int udp_thread_running = 0;
+int udp_readout_index = 0;
+
+
+
+
+
+
 
 int read_paket(int serial_port, char* buffer, int bytes_to_read){
 
@@ -92,6 +121,9 @@ int open_serial_port(const char* portname,struct termios* tty){
         return -1;
     }
 
+    // flush the serial port
+    tcflush(serial_port,TCIOFLUSH);
+
     return serial_port;
 }
 
@@ -110,11 +142,11 @@ int synchronize_reception(int serial_port, int buffer_size){
     }
 
      // Print the received data
-    printf("Received data (hex): ");
-    for (int i = 0; i<USB_BUFFER_SIZE;i++){
-        printf("%02X ", buffer[i]&0xFF);
-    }
-    printf("\n");
+    // printf("Received data (hex): ");
+    // for (int i = 0; i<USB_BUFFER_SIZE;i++){
+    //     printf("%02X ", buffer[i]&0xFF);
+    // }
+    // printf("\n");
 
     // find control sequence
     int cntrlSequenceFound = 0;
@@ -147,11 +179,7 @@ int synchronize_reception(int serial_port, int buffer_size){
     return 0;
 }
 
-
-int main() {
-    // serial port
-    const char *portname = "/dev/ttyACM0";
-    struct termios tty;
+void *serialThread(void *arg){
 
     // file to save data
     time_t t = time(NULL);
@@ -159,111 +187,292 @@ int main() {
     char timestamp[15];
     strftime(timestamp,sizeof(timestamp),"%Y%m%d%H%M%S",tm_info);
 
-    char file_name_current[50];
-    snprintf(file_name_current, sizeof(file_name_current),"./result/current_%s.bin", timestamp);
+    char file_name_current[50];//="./result/current.bin";
+    snprintf(file_name_current, sizeof(file_name_current),"./result/%s_current.bin", timestamp);
 
-    char file_name_voltage[50];
-    snprintf(file_name_voltage, sizeof(file_name_voltage),"./result/voltage_%s.bin", timestamp);
 
-    char file_name_timestamps[50];
-    snprintf(file_name_timestamps, sizeof(file_name_timestamps),"./result/timestamps_%s.bin", timestamp);
+    char file_name_voltage[50];//= "./result/voltage.bin";
+    snprintf(file_name_voltage, sizeof(file_name_voltage),"./result/%s_voltage.bin", timestamp);
+
+
+    char file_name_timestamps[50];// = "./result/timestamps.bin";
+    snprintf(file_name_timestamps, sizeof(file_name_timestamps),"./result/%s_timestamps.bin", timestamp);
+
 
     FILE *file_current = fopen(file_name_current, "ab");
     FILE *file_voltage = fopen(file_name_voltage, "ab");
     FILE *file_timestamps = fopen(file_name_timestamps, "ab");
+
     
     
     if (file_current == NULL){
         perror("Error opening current file.\n");
-        return 1;
+        serial_thread_running=0;
     }
 
     if (file_voltage == NULL){
         perror("Error opening voltage file.\n");
-        return 1;
+        serial_thread_running = 0;
     }
 
-    // open and configure serial port
-    int serial_port = open_serial_port(portname, &tty);
-
-    
-    // synchronize reception
-    if (synchronize_reception(serial_port, USB_BUFFER_SIZE)!=0){
-        printf("Error in Synchronization.\n");
-        return 1;
-    }
-
-    // receive nr of pakets
+    // local variables
     char buffer[USB_BUFFER_SIZE];
     uint32_t tmpstmp = 0;
     int status = 0;
     int offset_reception = 0;
 
-    // define data container for current and voltage data
-    int16_t current_data[NR_OF_DATAPOINTS_PER_RECEPTION*NR_OF_RECEPTIONS];
-    int16_t voltage_data[NR_OF_DATAPOINTS_PER_RECEPTION*NR_OF_RECEPTIONS];
-    uint32_t timestamp_data[NR_OF_DATAPOINTS_PER_RECEPTION*NR_OF_RECEPTIONS];
+     // define data container for current and voltage data
+   
+    int k = 0;
+    char sentence;
+    clock_t start, end;
+    start = clock();
+    end = clock();
+
+    // flush the serial port
+    tcflush(serial_port,TCIOFLUSH);
+
+    // synchronize reception
+    if (synchronize_reception(serial_port, USB_BUFFER_SIZE)!=0){
+        printf("Error in Synchronization.\n");
+        serial_thread_running = 0;
+    }
+    int nr_of_resyncs = 0;
+
+    while (serial_thread_running){
+
+        
+        if (k<NR_OF_RECEPTIONS){
+
+            if (k%2==0){
+                send_udp = 1;
+            }
+
+            // receive paket
+            printf("Reception nr %d : ", k);
+
+            status = read_paket(serial_port,buffer,USB_BUFFER_SIZE);
+
+            if (status==-1){
+                printf("Read error.\n");
+                close(serial_port);
+                break;
+            }
+
+            // check control sequence
+            if (buffer[USB_BUFFER_SIZE-5]==0xFF && buffer[USB_BUFFER_SIZE-4]==0x00 && buffer[USB_BUFFER_SIZE-3]==0xFF && buffer[USB_BUFFER_SIZE-2]==0x00 && buffer[USB_BUFFER_SIZE-1]==0xFF){
+                printf("success.\n");
+            }else{
+                // synchronize reception
+                if (synchronize_reception(serial_port, USB_BUFFER_SIZE)!=0){
+                    printf("Error in Synchronization.\n");
+                    serial_thread_running = 0;
+                }
+                nr_of_resyncs +=1;
+            }
 
 
-    // read 10 pakets
-    for (int k = 0; k<NR_OF_RECEPTIONS;k++){
-        printf("==================================\n");
-        printf("Reception nr %d \n", k);
-        printf("==================================\n");
+
+            // extract timestamp
+            tmpstmp = 0;
+            tmpstmp |= (uint32_t)buffer[USB_BUFFER_SIZE-7]<<24;
+            tmpstmp |= (uint32_t)buffer[USB_BUFFER_SIZE-8]<<16;
+            tmpstmp |= (uint32_t)buffer[USB_BUFFER_SIZE-9]<<8;
+            tmpstmp |= (uint32_t)buffer[USB_BUFFER_SIZE-10];
+
+            printf("timestamp %u: \n",tmpstmp);
 
 
-        status = read_paket(serial_port,buffer,USB_BUFFER_SIZE);
+            offset_reception = NR_OF_DATAPOINTS_PER_RECEPTION*k;
 
-        if (status==-1){
-            printf("Read error.\n");
-            close(serial_port);
-            return 1;
+            // extract current data 
+            for (int t=0;t<NR_OF_DATAPOINTS_PER_RECEPTION;t++){
+                current_data[offset_reception+t]= (int16_t)((buffer[2*t+1]<<8) | buffer[2*t] );
+                voltage_data[offset_reception+t]=(int16_t)((buffer[2*NR_OF_DATAPOINTS_PER_RECEPTION+2*t+1]<<8)|buffer[2*NR_OF_DATAPOINTS_PER_RECEPTION+2*t]);
+                timestamp_data[offset_reception+t]=tmpstmp;
+            }
+
+            // // print last 8 bytes
+            // for (int i = USB_BUFFER_SIZE-10; i<USB_BUFFER_SIZE;i++){
+            //     printf("%02X ", buffer[i]&0xFF);
+            // }
+            // printf("\n");
+
+            // increment k
+            k+=1;
+        }else{
+
+            send_udp=1;
+
+            // reset variable
+            k=0;
+
+            printf("Write and Save File.\n");
+
+            // write buffers to file
+            for (int t = 0;t<NR_OF_DATAPOINTS_PER_RECEPTION*NR_OF_RECEPTIONS;t++){
+                fwrite(&current_data[t],sizeof(int16_t),1,file_current);
+                fwrite(&voltage_data[t],sizeof(int16_t),1,file_voltage);
+                fwrite(&timestamp_data[t],sizeof(uint32_t),1,file_timestamps);
+            }
+
+            // save file
+            fclose(file_current);
+            fclose(file_voltage);
+            fclose(file_timestamps);
+
+            file_current = fopen(file_name_current, "ab");
+            file_voltage = fopen(file_name_voltage, "ab");
+            file_timestamps = fopen(file_name_timestamps, "ab");
+
+
+            if (file_current==NULL | file_voltage==NULL | file_timestamps ==NULL){
+                perror("Error opening file for write");
+                serial_thread_running=0;
+            }
+
         }
-
-        // extract timestamp
-        tmpstmp = 0;
-        tmpstmp |= (uint32_t)buffer[USB_BUFFER_SIZE-7]<<24;
-        tmpstmp |= (uint32_t)buffer[USB_BUFFER_SIZE-8]<<16;
-        tmpstmp |= (uint32_t)buffer[USB_BUFFER_SIZE-9]<<8;
-        tmpstmp |= (uint32_t)buffer[USB_BUFFER_SIZE-10];
-
-        printf("timestamp %u: \n",tmpstmp);
-
-
-        offset_reception = NR_OF_DATAPOINTS_PER_RECEPTION*k;
-
-        // extract current data 
-        for (int t=0;t<NR_OF_DATAPOINTS_PER_RECEPTION;t++){
-            current_data[offset_reception+t]= (int16_t)((buffer[2*t+1]<<8) | buffer[2*t] );
-            voltage_data[offset_reception+t]=(int16_t)((buffer[2*NR_OF_DATAPOINTS_PER_RECEPTION+2*t+1]<<8)|buffer[2*NR_OF_DATAPOINTS_PER_RECEPTION+2*t]);
-            timestamp_data[offset_reception+t]=tmpstmp;
-        }
-
-        // print last 8 bytes
-        for (int i = USB_BUFFER_SIZE-10; i<USB_BUFFER_SIZE;i++){
-            printf("%02X ", buffer[i]&0xFF);
-        }
-        printf("\n");
 
 
     }
 
-    // Close the serial port
-    close(serial_port);
-
-    // write result to file
-    for (int t = 0;t<NR_OF_DATAPOINTS_PER_RECEPTION*NR_OF_RECEPTIONS;t++){
-        fwrite(&current_data[t],sizeof(int16_t),1,file_current);
-        fwrite(&voltage_data[t],sizeof(int16_t),1,file_voltage);
-        fwrite(&timestamp_data[t],sizeof(uint32_t),1,file_timestamps);
-    }
+    printf("Nr of resyncs: %d \n", nr_of_resyncs);
+    printf("Final save.\n");
+    printf("File name current: %s\n",file_name_current);
+    printf("File name voltage: %s\n",file_name_voltage);
+    printf("File name timestamps: %s\n",file_name_timestamps);
 
     // Close the file
     fclose(file_current);
     fclose(file_voltage);
     fclose(file_timestamps);
 
-    printf("USB_BUFFER_SIZE %d : ", USB_BUFFER_SIZE);
+    pthread_exit(NULL);
+}
+
+void *udpSend(void* arg){
+
+    float floatArray[ARRAY_SIZE];
+    char buffer[4000];
+    float float_value = 0.0f;
+    while (udp_thread_running){
+
+        if (send_udp ==1){
+
+	    send_udp = 0;
+            // send udp data
+
+             // write ne float
+            for (int i = 0;i<ARRAY_SIZE/2;i++){
+                floatArray[i]=float_value;
+            }
+            for (int i = ARRAY_SIZE/2;i<ARRAY_SIZE;i++){
+                floatArray[i]=2.0f-float_value;
+            }
+            float_value+=0.25f;
+
+            if (float_value>2){
+            float_value = 0;
+            }
+
+             memcpy(buffer,floatArray,sizeof(floatArray));
+
+            if (sendto(socket_desc,buffer, sizeof(buffer),0,(struct sockaddr*)&server_addr,sizeof(server_addr))==-1){
+                perror("Error in sending data.");
+                close(socket_desc);
+                udp_thread_running = 0;
+            }
+
+        }
+
+    }// while(1)
+
+    pthread_exit(NULL);
+}
+
+void startUDPCommunication(){
+    udp_thread_running=1;
+    if (pthread_create(&udpThread,NULL,udpSend,NULL)!=0){
+        perror("Error creating udp thread");
+        exit(EXIT_FAILURE);
+    }
+}
+
+void stopUDPCommunication(){
+    udp_thread_running=0;
+    if (pthread_join(udpThread,NULL)!=0){
+        perror("Error joingin udp thread");
+        exit(EXIT_FAILURE);
+    }
+}
+
+void startSerialCommunication(){
+    serial_thread_running = 1;
+    if (pthread_create(&serial_thread,NULL,serialThread,NULL)!=0){
+        perror("Error creating serial thread");
+        exit(EXIT_FAILURE);
+    }
+}
+
+void stopSerialCommunication(){
+    serial_thread_running = 0;
+    if (pthread_join(serial_thread,NULL)!=0){
+        perror("Error joingin serial thread");
+        exit(EXIT_FAILURE);
+    }
+}
+
+
+int main() {
+    // serial port
+    const char *portname = "/dev/ttyACM0";
+    struct termios tty;
+    double stream_time = 3; // seconds
+
+
+    // open and configure serial port
+    serial_port = open_serial_port(portname, &tty);
+
+    // initialize udp communication
+    socket_desc = socket(AF_INET,SOCK_DGRAM,IPPROTO_UDP);
+
+    if (socket_desc<0){
+        printf("Error while creating udp socket\n");
+        close(serial_port);
+        return -1;
+    }
+
+    // Set port and IP
+    server_addr.sin_family = AF_INET;
+    server_addr.sin_port = htons(5006);
+    server_addr.sin_addr.s_addr = INADDR_ANY;
+
+
+    // start reception
+    startSerialCommunication();
+
+    // start udp thread
+    startUDPCommunication();
+
+    // wait until user inputs q
+    while(1){
+        char userInput = getchar();
+        if (userInput =='q'){
+            break;
+        }
+    }
+
+    stopSerialCommunication();
+    startUDPCommunication();
+
+    // Close the serial port
+    close(serial_port);
+
+    
+
+
+    
+
 
     return 0;
 }
