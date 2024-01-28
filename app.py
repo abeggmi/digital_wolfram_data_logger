@@ -1,4 +1,4 @@
-from flask import Flask, render_template, jsonify
+from flask import Flask, render_template, jsonify, request
 from flask_socketio import SocketIO, emit
 import random
 import threading
@@ -54,8 +54,8 @@ def udp_receiver():
         
         if (i==100):
             i= 0;
-            #print(float_array[0:10])
-            #print("time: ", time.time()-start)
+            print(float_array[0:10])
+            print("time: ", time.time()-start)
         else:
             i+=1;
         
@@ -72,8 +72,18 @@ def handle_connect():
     print('Client connected')
     emit('update_data', {'data': 0})  # Initial data on connection
     
+@app.route('/plot')
+def plot():
+    return render_template('plot.html')
+
+@app.route('/settings')
+def settings():
+    return render_template('settings.html')
+ 
 @app.route('/btn_start_click', methods=['POST'])
 def button_start_click():
+    textfield_value = request.form.get('textfield', '')
+    print("measurement Name", textfield_value)
     # send start to C Programm
     print('Button Start Clicked! State:')  
     

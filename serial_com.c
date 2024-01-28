@@ -41,14 +41,6 @@ int udp_readout_index = 0;
 int udp_receive_thread_running = 0;
 
 
-
-
-
-
-
-
-
-
 int read_paket(int serial_port, char* buffer, int bytes_to_read){
 
     int bytes_read = 0;
@@ -305,7 +297,7 @@ void *serialThread(void *arg){
             tmpstmp |= (uint32_t)buffer[USB_BUFFER_SIZE-9]<<8;
             tmpstmp |= (uint32_t)buffer[USB_BUFFER_SIZE-10];
 
-            //printf("timestamp %u: \n",tmpstmp);
+            printf("timestamp %u: \n",tmpstmp);
 
 
             offset_reception = NR_OF_DATAPOINTS_PER_RECEPTION*k;
