@@ -1,4 +1,4 @@
-from flask import Flask, render_template
+from flask import Flask, render_template, jsonify
 from flask_socketio import SocketIO, emit
 import random
 import threading
@@ -15,11 +15,12 @@ system_status = 0
 nr_of_datapoints = 500
 
 
-
+data = np.zeros(nr_of_datapoints*2)
 
 
 # Function to generate random data and emit it via WebSocket
 def emit_random_data():
+    global data
     data = np.zeros(nr_of_datapoints*2)
     
     # print(len(data))
@@ -38,6 +39,7 @@ def udp_receiver():
     UDP_PORT = 5006
     sock = socket.socket(socket.AF_INET,socket.SOCK_DGRAM)
     sock.bind((UDP_IP,UDP_PORT))
+   
     print("hello from receiver")
     ARRAY_SIZE = 1000
     i = 0;
@@ -69,6 +71,47 @@ def index():
 def handle_connect():
     print('Client connected')
     emit('update_data', {'data': 0})  # Initial data on connection
+    
+@app.route('/btn_start_click', methods=['POST'])
+def button_start_click():
+    # send start to C Programm
+    print('Button Start Clicked! State:')  
+    
+    UDP_IP = "127.0.0.1"
+    UDP_PORT = 8585
+    message_buffer = "start333333333333333333333333333";
+    sock = socket.socket(socket.AF_INET,socket.SOCK_DGRAM)
+    sock.sendto(message_buffer.encode(),(UDP_IP,UDP_PORT))
+
+    sock.close()
+        
+    return jsonify({'message': 'Button Start Clicked!'})
+      
+
+@app.route('/btn_stop_click', methods=['POST'])
+def button_stop_click():
+    # send stop to C Programm
+    
+    print('Button Stop Clicked! State:')  
+    
+    UDP_IP = "127.0.0.1"
+    UDP_PORT = 8585
+    message_buffer = "stop3333333333333333333333333333";
+    sock = socket.socket(socket.AF_INET,socket.SOCK_DGRAM)
+    sock.sendto(message_buffer.encode(),(UDP_IP,UDP_PORT))
+    sock.close()
+        
+    return jsonify({'message': 'Button Stop Clicked!'})
+        
+
+@app.route('/btn_clear_click', methods=['POST'])
+def button_clear_click():
+
+    # This function will be called when the button is clicked
+    print('Button Clear Clicked on the server side!')
+    # You can perform other actions here
+    return jsonify({'message': 'Button Clear Clicked!'})   
+
 
 if __name__ == '__main__':
     # Start the data emission in a separate thread

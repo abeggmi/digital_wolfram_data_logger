@@ -11,6 +11,8 @@
 #include <sys/socket.h>
 #include <arpa/inet.h>
 
+#define PORT_UDP_RECEIVE 8585
+#define BUFFER_SIZE_UDP_RECEIVE 32
 
 
 #define USB_BUFFER_SIZE 4096
@@ -22,6 +24,7 @@
 int serial_port;
 pthread_t serial_thread;
 pthread_t udpThread;
+pthread_t udpReceiveThread;
 int serial_thread_running = 0;
 
 // buffers for serial reception
@@ -35,6 +38,10 @@ struct sockaddr_in server_addr;
 int send_udp = 0;
 int udp_thread_running = 0;
 int udp_readout_index = 0;
+int udp_receive_thread_running = 0;
+
+
+
 
 
 
@@ -160,7 +167,7 @@ int synchronize_reception(int serial_port, int buffer_size){
     }
 
     if (cntrlSequenceFound){
-        printf("yay %i\n",index);
+        //printf("yay %i\n",index);
     }else{
         printf("not found\n");
     }
@@ -180,6 +187,20 @@ int synchronize_reception(int serial_port, int buffer_size){
 }
 
 void *serialThread(void *arg){
+
+     // serial port
+    const char *portname = "/dev/ttyACM0";
+    struct termios tty;
+    double stream_time = 3; // seconds
+
+
+    // open and configure serial port
+    serial_port = open_serial_port(portname, &tty);
+
+    // flush the serial port
+    tcflush(serial_port,TCIOFLUSH);
+
+   
 
     // file to save data
     time_t t = time(NULL);
@@ -233,9 +254,12 @@ void *serialThread(void *arg){
     tcflush(serial_port,TCIOFLUSH);
 
     // synchronize reception
-    if (synchronize_reception(serial_port, USB_BUFFER_SIZE)!=0){
-        printf("Error in Synchronization.\n");
-        serial_thread_running = 0;
+
+    for (int j = 0;j<5;j++){
+        if (synchronize_reception(serial_port, USB_BUFFER_SIZE)!=0){
+            printf("Error in Synchronization.\n");
+            serial_thread_running = 0;
+        }
     }
     int nr_of_resyncs = 0;
 
@@ -250,7 +274,7 @@ void *serialThread(void *arg){
             }
 
             // receive paket
-            printf("Reception nr %d : ", k);
+            //printf("Reception nr %d : ", k);
 
             status = read_paket(serial_port,buffer,USB_BUFFER_SIZE);
 
@@ -262,7 +286,7 @@ void *serialThread(void *arg){
 
             // check control sequence
             if (buffer[USB_BUFFER_SIZE-5]==0xFF && buffer[USB_BUFFER_SIZE-4]==0x00 && buffer[USB_BUFFER_SIZE-3]==0xFF && buffer[USB_BUFFER_SIZE-2]==0x00 && buffer[USB_BUFFER_SIZE-1]==0xFF){
-                printf("success.\n");
+                //printf("success.\n");
             }else{
                 // synchronize reception
                 if (synchronize_reception(serial_port, USB_BUFFER_SIZE)!=0){
@@ -281,7 +305,7 @@ void *serialThread(void *arg){
             tmpstmp |= (uint32_t)buffer[USB_BUFFER_SIZE-9]<<8;
             tmpstmp |= (uint32_t)buffer[USB_BUFFER_SIZE-10];
 
-            printf("timestamp %u: \n",tmpstmp);
+            //printf("timestamp %u: \n",tmpstmp);
 
 
             offset_reception = NR_OF_DATAPOINTS_PER_RECEPTION*k;
@@ -308,7 +332,7 @@ void *serialThread(void *arg){
             // reset variable
             k=0;
 
-            printf("Write and Save File.\n");
+            //printf("Write and Save File.\n");
 
             // write buffers to file
             for (int t = 0;t<NR_OF_DATAPOINTS_PER_RECEPTION*NR_OF_RECEPTIONS;t++){
@@ -337,7 +361,7 @@ void *serialThread(void *arg){
 
     }
 
-    printf("Nr of resyncs: %d \n", nr_of_resyncs);
+    //printf("Nr of resyncs: %d \n", nr_of_resyncs);
     printf("Final save.\n");
     printf("File name current: %s\n",file_name_current);
     printf("File name voltage: %s\n",file_name_voltage);
@@ -347,11 +371,28 @@ void *serialThread(void *arg){
     fclose(file_current);
     fclose(file_voltage);
     fclose(file_timestamps);
-
+    close(serial_port);
+   
+    //printf("bye from serial thread.\n");
     pthread_exit(NULL);
 }
 
 void *udpSend(void* arg){
+
+     // initialize udp communication
+    int socket_desc_udp_send = socket(AF_INET,SOCK_DGRAM,IPPROTO_UDP);
+
+    if (socket_desc_udp_send<0){
+        printf("Error while creating udp socket\n");
+        close(serial_port);
+        exit(EXIT_FAILURE);
+    }
+
+
+    // Set port and IP
+    server_addr.sin_family = AF_INET;
+    server_addr.sin_port = htons(5006);
+    server_addr.sin_addr.s_addr = INADDR_ANY;
 
     float floatArray[ARRAY_SIZE];
     char buffer[4000];
@@ -386,7 +427,7 @@ void *udpSend(void* arg){
 
             memcpy(buffer,floatArray,sizeof(floatArray));
 
-            if (sendto(socket_desc,buffer, sizeof(buffer),0,(struct sockaddr*)&server_addr,sizeof(server_addr))==-1){
+            if (sendto(socket_desc_udp_send,buffer, sizeof(buffer),0,(struct sockaddr*)&server_addr,sizeof(server_addr))==-1){
                 perror("Error in sending data.");
                 close(socket_desc);
                 udp_thread_running = 0;
@@ -395,9 +436,12 @@ void *udpSend(void* arg){
         }
 
     }// while(1)
-
+    close(socket_desc_udp_send);
+    //printf("bye from udp send thread.\n");
     pthread_exit(NULL);
 }
+
+
 
 void startUDPCommunication(){
     udp_thread_running=1;
@@ -431,56 +475,111 @@ void stopSerialCommunication(){
     }
 }
 
+void udpReceive(){
+
+    // setup communication
+    int sockfd;
+    struct sockaddr_in server_addr, client_addr;
+    socklen_t addr_len = sizeof(server_addr);
+    int measurement_running = 0;
+
+    char buffer[BUFFER_SIZE_UDP_RECEIVE];
+
+    if ((sockfd=socket(AF_INET,SOCK_DGRAM,0))==-1){
+        perror("Sockjet creation failed.");
+        exit(EXIT_FAILURE);
+
+    }
+
+    printf("socket createn success.\n");
+
+    memset(&server_addr,0, sizeof(server_addr));
+    server_addr.sin_family = AF_INET;
+    server_addr.sin_addr.s_addr = INADDR_ANY;
+    server_addr.sin_port = htons(PORT_UDP_RECEIVE);
+
+    if (bind(sockfd, (const struct sockaddr*) &server_addr, sizeof(server_addr))==-1){
+        perror("Bind failed.\n");
+        close(sockfd);
+        exit(EXIT_FAILURE);
+        udp_receive_thread_running = 0;
+    }
+
+    printf("bind success\n");
+
+    while(1){
+
+        ssize_t received_bytes = recvfrom(sockfd, buffer, BUFFER_SIZE_UDP_RECEIVE,0,(struct sockaddr*)&client_addr,&addr_len);
+        if (received_bytes ==-1){
+            perror("Receive failed.");
+            udp_receive_thread_running = 0;
+            close(sockfd);
+            exit(EXIT_FAILURE);
+        }
+
+
+        if (buffer[0]=='s' && buffer[1]=='t' && buffer[2]=='a' && buffer[3]=='r' && buffer[4]=='t'){
+            if (measurement_running ==0){
+		printf("===================================================\n");
+                printf("start measurement\n");
+
+                // start reception
+                startSerialCommunication();
+
+                // start udp thread
+                startUDPCommunication();
+
+                measurement_running = 1;
+            }else{
+                printf("measurement already running\n");
+            }
+
+
+
+        }else if (buffer[0]=='s' && buffer[1]=='t' && buffer[2]=='o' && buffer[3]=='p'){
+            if (measurement_running ==1){
+                
+
+                //printf("stop serial communication.\n");
+                // stop serial reception
+                stopSerialCommunication();
+                //stop udp communication
+                //printf("stop udp communication.\n");
+                stopUDPCommunication();
+
+                measurement_running = 0;
+
+		printf("stop measurement\n");
+		printf("===================================================\n");
+
+            }else{
+                printf("no measurement running to stop.\n");
+            }
+
+        }
+
+    }
+
+    close(sockfd);
+
+
+}
+
+
 
 int main() {
-    // serial port
-    const char *portname = "/dev/ttyACM0";
-    struct termios tty;
-    double stream_time = 3; // seconds
+   
 
 
-    // open and configure serial port
-    serial_port = open_serial_port(portname, &tty);
-
-    // initialize udp communication
-    socket_desc = socket(AF_INET,SOCK_DGRAM,IPPROTO_UDP);
-
-    if (socket_desc<0){
-        printf("Error while creating udp socket\n");
-        close(serial_port);
-        return -1;
-    }
-
-    // Set port and IP
-    server_addr.sin_family = AF_INET;
-    server_addr.sin_port = htons(5006);
-    server_addr.sin_addr.s_addr = INADDR_ANY;
-
-
-    // start reception
-    startSerialCommunication();
-
-    // start udp thread
-    startUDPCommunication();
+    udpReceive();
 
     // wait until user inputs q
-    while(1){
-        char userInput = getchar();
-        if (userInput =='q'){
-            break;
-        }
-    }
-
-    stopSerialCommunication();
-    startUDPCommunication();
-
-    // Close the serial port
-    close(serial_port);
-
-    
-
-
-    
+    //while(1){
+      //  char userInput = getchar();
+        //if (userInput =='q'){
+          //  break;
+        //}
+    //}
 
 
     return 0;

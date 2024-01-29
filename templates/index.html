@@ -7,17 +7,66 @@
         h1 {
             background-color: #097479;
             color: #ffffff;
-            font-family: 'Arial', sans-serif;
-            font-size: 20px;
+            font-family: 'Verdanda', sans-serif;
+            font-size: 26px;
         }
+        .header {
+            background-color: #097479; /* Set your desired header background color */
+            color: #ffffff; /* Set text color for the header */
+            padding: 20px; /* Adjust padding as needed */
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            
+        }
+
+        .header h1 {
+            margin-bottom: 10px; /* Add a bottom margin to create space between the title and buttons */
+        }
+
+        .logo {
+            max-width: 100px;
+            margin: 0 auto 10px; /* Center the logo horizontally and add margin below */
+            display: block; /* Ensure block-level behavior for margin */
+        }
+
+        .title-container {
+            flex-grow: 1; /* Allow the title container to grow and take available space */
+            text-align: center;
+        }
+
+        .buttons-container {
+
+            margin: 20px; /* Add a margin to create space between the header and buttons */
+            text-align: left;
+        }
+
+        .buttons-container button {
+            margin: 5px; /* Add a margin to create space between the buttons */
+            font-size: 14px; /* Set your desired font size for the buttons */
+            padding: 10px 20px; /* Set padding for the buttons as needed */
+        }
+      
     </style>
-    <title>Live Data Plot with FIFO Buffer</title>
+    
     <script src="{{ url_for('static', filename='chart.min.js') }}"></script>
     <script src="{{ url_for('static', filename='socket.io.js') }}"></script>
+    <script src="{{ url_for('static', filename='jquery-3.6.4.min.js') }}"></script>
    
 </head>
 <body>
-    <h1>Live Data Plot with FIFO Buffer</h1>
+    <div class="header">
+        <div class = "title-container">
+            <h1>Digital Wolfram</h1>
+        </div>
+    </div>
+    
+
+    <div class="buttons-container">
+        <button id="btnStart">Start</button>
+        <button id="btnStop">Stop</button>
+        <button id="btnClear">Clear</button>
+    </div>
     <canvas id="live-chart" width="800" height="300"></canvas>
 
     <script>
@@ -37,6 +86,10 @@
                     this.buffer.shift()
                     this.buffer.push(data);
                 }
+            }
+
+            reset(){
+                this.buffer = Array(this.size).fill();
             }
 
             toArray() {
@@ -144,6 +197,63 @@
             chart.data.datasets[1].data = fifoBuffer2.toArray();
 
             chart.update();
+        });
+
+         // JavaScript code to handle button click
+         $(document).ready(function () {
+            $('#btnStart').on('click', function () {
+                // Send an AJAX request to the Flask route
+                $.ajax({
+                    type: 'POST',
+                    url: '/btn_start_click',
+                    error: function (error) {
+                        console.error('Error:', error);
+                    }
+                });
+            });
+        });
+
+          // JavaScript code to handle button click
+          $(document).ready(function () {
+            $('#btnStop').on('click', function () {
+                // Send an AJAX request to the Flask route
+                $.ajax({
+                    type: 'POST',
+                    url: '/btn_stop_click',
+                    //success: function (response) {
+                        //alert(response.message);
+                        // You can perform other actions here based on the server response
+                    //},
+                    error: function (error) {
+                        console.error('Error:', error);
+                    }
+                });
+            });
+        });
+
+          // JavaScript code to handle button click
+          $(document).ready(function () {
+            $('#btnClear').on('click', function () {
+                // Send an AJAX request to the Flask route
+                $.ajax({
+                    type: 'POST',
+                    url: '/btn_clear_click',
+                    error: function (error) {
+                        console.error('Error:', error);
+                    }
+                });
+                // clear chart
+                 // Update the chart with the data from the FIFO buffer
+                chart.data.datasets[0].data = Array(40000).fill(null);
+                chart.data.datasets[1].data = Array(40000).fill(null);
+
+                chart.update();
+
+
+                fifoBuffer1.reset();
+                fifoBuffer2.reset();
+            
+            });
         });
     </script>
 </body>
