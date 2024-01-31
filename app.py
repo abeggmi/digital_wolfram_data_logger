@@ -54,8 +54,8 @@ def udp_receiver():
         
         if (i==100):
             i= 0;
-            print(float_array[0:10])
-            print("time: ", time.time()-start)
+            #print(float_array[0:10])
+            #print("time: ", time.time()-start)
         else:
             i+=1;
         
@@ -89,13 +89,18 @@ def button_start_click():
     
     UDP_IP = "127.0.0.1"
     UDP_PORT = 8585
-    message_buffer = "start333333333333333333333333333";
+    message_buffer = bytearray(b'\x00'*32)
+    message_buffer[:5]=b'start'
+    message_buffer[5:]=textfield_value.encode()
+    print(message_buffer)
     sock = socket.socket(socket.AF_INET,socket.SOCK_DGRAM)
-    sock.sendto(message_buffer.encode(),(UDP_IP,UDP_PORT))
+    sock.sendto(message_buffer,(UDP_IP,UDP_PORT))
 
     sock.close()
         
     return jsonify({'message': 'Button Start Clicked!'})
+
+
       
 
 @app.route('/btn_stop_click', methods=['POST'])
@@ -106,9 +111,29 @@ def button_stop_click():
     
     UDP_IP = "127.0.0.1"
     UDP_PORT = 8585
-    message_buffer = "stop3333333333333333333333333333";
+    message_buffer = bytearray(b'\x00'*32)
+    message_buffer[:4]=b'stop'
     sock = socket.socket(socket.AF_INET,socket.SOCK_DGRAM)
-    sock.sendto(message_buffer.encode(),(UDP_IP,UDP_PORT))
+    sock.sendto(message_buffer,(UDP_IP,UDP_PORT))
+    sock.close()
+        
+    return jsonify({'message': 'Button Stop Clicked!'})
+
+@app.route('/btn_auto_trig_click', methods=['POST'])
+def button_auto_trig_click():
+    # send stop to C Programm
+    textfield_value = request.form.get('textfield', '')
+    print("measurement Name", textfield_value)
+    
+    print('Button Auto Trig Stop Clicked! State:')  
+    
+    UDP_IP = "127.0.0.1"
+    UDP_PORT = 8585
+    message_buffer = bytearray(b'\x00'*32)
+    message_buffer[:5]=b'autos'
+    message_buffer[5:]=textfield_value.encode()
+    sock = socket.socket(socket.AF_INET,socket.SOCK_DGRAM)
+    sock.sendto(message_buffer,(UDP_IP,UDP_PORT))
     sock.close()
         
     return jsonify({'message': 'Button Stop Clicked!'})

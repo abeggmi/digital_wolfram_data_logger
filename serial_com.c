@@ -10,6 +10,7 @@
 #include <pthread.h>
 #include <sys/socket.h>
 #include <arpa/inet.h>
+#include <sys/time.h>
 
 #define PORT_UDP_RECEIVE 8585
 #define BUFFER_SIZE_UDP_RECEIVE 32
@@ -39,6 +40,59 @@ int send_udp = 0;
 int udp_thread_running = 0;
 int udp_readout_index = 0;
 int udp_receive_thread_running = 0;
+
+
+// file operations
+char* filename;
+char file_name_current[50];
+char file_name_voltage[50];
+char file_name_timestamps[50];
+
+char folder_path;
+char file_path_current[75];
+char file_path_voltage[75];
+char file_path_timestamps[75];
+
+// measurement mode & state machine
+uint8_t autotrigger_mode = 0;
+uint8_t continuous_autotr_mode =0;
+typedef enum{
+    IDLE_STATE,
+    SAVE_STATE,
+    STOP_STATE,
+    SAVE_REST_STATE
+}State;
+
+typedef struct{
+    State current_state;
+    float start_time;
+    int counter;
+}StateMachine;
+
+StateMachine machine = {IDLE_STATE,0.0f,0};
+uint8_t software_stop = 0;
+uint8_t measurement_running = 0;
+
+void prepareFiles(char* filename){
+     time_t t = time(NULL);
+    struct tm *time_info = localtime(&t);
+    char timestamp[15];
+
+    strftime(timestamp,sizeof(timestamp),"%y%m%d%H%M%S",time_info);
+
+    snprintf(file_name_current,sizeof(file_name_current),"%s_%s_current.bin",timestamp,filename);
+    snprintf(file_name_voltage,sizeof(file_name_voltage),"%s_%s_voltage.bin",timestamp,filename);
+    snprintf(file_name_timestamps,sizeof(file_name_timestamps),"%s_%s_timestamps.bin",timestamp,filename);
+
+
+    snprintf(file_path_current, sizeof(file_path_current),"/media/isc/KINGSTON/%s", file_name_current);
+    snprintf(file_path_voltage, sizeof(file_path_voltage),"/media/isc/KINGSTON/%s", file_name_voltage);
+    snprintf(file_path_timestamps, sizeof(file_path_timestamps),"/media/isc/KINGSTON/%s", file_name_timestamps);
+
+    printf("file path current %s\n", file_path_current);
+
+}
+
 
 
 int read_paket(int serial_port, char* buffer, int bytes_to_read){
@@ -193,28 +247,9 @@ void *serialThread(void *arg){
     tcflush(serial_port,TCIOFLUSH);
 
    
-
-    // file to save data
-    time_t t = time(NULL);
-    struct tm *tm_info = localtime(&t);
-    char timestamp[15];
-    strftime(timestamp,sizeof(timestamp),"%Y%m%d%H%M%S",tm_info);
-
-    char file_name_current[50];//="./result/current.bin";
-    snprintf(file_name_current, sizeof(file_name_current),"./result/%s_current.bin", timestamp);
-
-
-    char file_name_voltage[50];//= "./result/voltage.bin";
-    snprintf(file_name_voltage, sizeof(file_name_voltage),"./result/%s_voltage.bin", timestamp);
-
-
-    char file_name_timestamps[50];// = "./result/timestamps.bin";
-    snprintf(file_name_timestamps, sizeof(file_name_timestamps),"./result/%s_timestamps.bin", timestamp);
-
-
-    FILE *file_current = fopen(file_name_current, "ab");
-    FILE *file_voltage = fopen(file_name_voltage, "ab");
-    FILE *file_timestamps = fopen(file_name_timestamps, "ab");
+    FILE *file_current = fopen(file_path_current, "ab");
+    FILE *file_voltage = fopen(file_path_voltage, "ab");
+    FILE *file_timestamps = fopen(file_path_timestamps, "ab");
 
     
     
@@ -238,9 +273,8 @@ void *serialThread(void *arg){
    
     int k = 0;
     char sentence;
-    clock_t start, end;
-    start = clock();
-    end = clock();
+    struct timeval tv;
+    
 
     // flush the serial port
     tcflush(serial_port,TCIOFLUSH);
@@ -254,6 +288,7 @@ void *serialThread(void *arg){
         }
     }
     int nr_of_resyncs = 0;
+
 
     while (serial_thread_running){
 
@@ -297,18 +332,101 @@ void *serialThread(void *arg){
             tmpstmp |= (uint32_t)buffer[USB_BUFFER_SIZE-9]<<8;
             tmpstmp |= (uint32_t)buffer[USB_BUFFER_SIZE-10];
 
-            printf("timestamp %u: \n",tmpstmp);
+            //printf("timestamp %u: \n",tmpstmp);
 
 
             offset_reception = NR_OF_DATAPOINTS_PER_RECEPTION*k;
-
+            
             // extract current data 
             for (int t=0;t<NR_OF_DATAPOINTS_PER_RECEPTION;t++){
                 current_data[offset_reception+t]= (int16_t)((buffer[2*t+1]<<8) | buffer[2*t] );
                 voltage_data[offset_reception+t]=(int16_t)((buffer[2*NR_OF_DATAPOINTS_PER_RECEPTION+2*t+1]<<8)|buffer[2*NR_OF_DATAPOINTS_PER_RECEPTION+2*t]);
                 timestamp_data[offset_reception+t]=tmpstmp;
+
             }
 
+
+            int16_t max_voltage_value = 0;
+            uint8_t keep_state = 0;
+            // autotrigger statemachine
+            if (autotrigger_mode==1){
+
+                switch(machine.current_state){
+                    case IDLE_STATE:
+                        
+                        // if max voltage value of last 1000 value is above 5 V --> start saving 5V = 12500
+                        
+                        for (int t = 0;t<NR_OF_DATAPOINTS_PER_RECEPTION;t++){
+                            if (voltage_data[offset_reception+t]>max_voltage_value){
+                                max_voltage_value= voltage_data[offset_reception+t];
+                            }
+                        }
+                        if (max_voltage_value>12500){
+                            machine.current_state = SAVE_STATE;
+                            printf("SAVE STATE\n");
+                        }
+                        break;
+                    case SAVE_STATE:
+                        
+                        // find stop condition: if all values are lower than 1250
+                        
+                        for (int t=0;t<NR_OF_DATAPOINTS_PER_RECEPTION;t++){
+                            if (voltage_data[offset_reception+t]>1250){
+                                keep_state = 1;
+                                break;
+                            }
+                        }
+
+                        if (keep_state==0){
+                            machine.current_state = STOP_STATE;
+                            printf("STOP STATE\n");
+                            machine.counter = 0;
+                        }
+                        
+                        break;
+                        
+                    case STOP_STATE:
+                       
+                        // if max voltage value of last 1000 value is above 5 V --> start saving 5V = 12500
+                        
+                        for (int t = 0;t<NR_OF_DATAPOINTS_PER_RECEPTION;t++){
+                            if (voltage_data[offset_reception+t]>max_voltage_value){
+                                max_voltage_value= voltage_data[offset_reception+t];
+                            }
+                        }
+
+                        // check time elapsed since stop condition was detected
+                        if (max_voltage_value>12500){
+                            machine.current_state = SAVE_STATE;
+
+                            printf("SAVE STATE\n");
+                        }else if (machine.counter>80){
+                            machine.current_state = SAVE_REST_STATE;
+                            machine.start_time = 0.0f;
+                            machine.counter = 0;
+                            printf("SAVE_RESET_STATE\n");
+                        }
+
+                        machine.counter+=1;
+
+
+
+
+
+                        break;
+                    case SAVE_REST_STATE:
+                        
+                        break;
+
+                }
+                // if idle_mode --> if max voltage value of last 1000 values is above 3.5 V --> start saving
+
+                // if save mode --> if mean voltage of last 1000 values is lower than 0.5 V --> stop condition detected
+                // --> if max voltage value of last 1000 values is above 3.5V --> go to saving mode again. 
+                // if timer value is above 2 s set flag for final_save
+
+
+            }
             // // print last 8 bytes
             // for (int i = USB_BUFFER_SIZE-10; i<USB_BUFFER_SIZE;i++){
             //     printf("%02X ", buffer[i]&0xFF);
@@ -316,8 +434,10 @@ void *serialThread(void *arg){
             // printf("\n");
 
             // increment k
+            
             k+=1;
         }else{ 
+
             udp_readout_index = (NR_OF_RECEPTIONS-2)*NR_OF_DATAPOINTS_PER_RECEPTION;
             send_udp=1;
 
@@ -325,39 +445,86 @@ void *serialThread(void *arg){
             k=0;
 
             //printf("Write and Save File.\n");
+            if (autotrigger_mode==0 || machine.current_state==SAVE_STATE || machine.current_state==STOP_STATE || (machine.current_state==SAVE_REST_STATE&&continuous_autotr_mode==1)){
+                // write buffers to file
+                for (int t = 0;t<NR_OF_DATAPOINTS_PER_RECEPTION*NR_OF_RECEPTIONS;t++){
+                    fwrite(&current_data[t],sizeof(int16_t),1,file_current);
+                    fwrite(&voltage_data[t],sizeof(int16_t),1,file_voltage);
+                    fwrite(&timestamp_data[t],sizeof(uint32_t),1,file_timestamps);
+                }
 
-            // write buffers to file
-            for (int t = 0;t<NR_OF_DATAPOINTS_PER_RECEPTION*NR_OF_RECEPTIONS;t++){
-                fwrite(&current_data[t],sizeof(int16_t),1,file_current);
-                fwrite(&voltage_data[t],sizeof(int16_t),1,file_voltage);
-                fwrite(&timestamp_data[t],sizeof(uint32_t),1,file_timestamps);
+                // save file
+                fclose(file_current);
+                fclose(file_voltage);
+                fclose(file_timestamps);
+
+                
+
+                if (autotrigger_mode==1 && machine.current_state==SAVE_REST_STATE){
+                    prepareFiles(filename);
+                    machine.current_state = IDLE_STATE;
+                    printf("IDLE STATE\n");
+                }
+
+                file_current = fopen(file_path_current, "ab");
+                file_voltage = fopen(file_path_voltage, "ab");
+                file_timestamps = fopen(file_path_timestamps, "ab");
+
+                    // if autotrigger mode && final save
+                    // generate new filename and open afterwards
+                    // go to idel state in auto trigger mode
+
+
+                if (file_current==NULL | file_voltage==NULL | file_timestamps ==NULL){
+                    perror("Error opening file for write");
+                    serial_thread_running=0;
+                }
+               
+            }else if (autotrigger_mode==1 && continuous_autotr_mode==0 && machine.current_state==SAVE_REST_STATE){
+
+                // write buffers to file
+                for (int t = 0;t<NR_OF_DATAPOINTS_PER_RECEPTION*NR_OF_RECEPTIONS;t++){
+                    fwrite(&current_data[t],sizeof(int16_t),1,file_current);
+                    fwrite(&voltage_data[t],sizeof(int16_t),1,file_voltage);
+                    fwrite(&timestamp_data[t],sizeof(uint32_t),1,file_timestamps);
+                }
+
+                software_stop=1;
+                machine.current_state = IDLE_STATE;
+                machine.counter = 0;
+                autotrigger_mode =0;
+                continuous_autotr_mode = 0;
+                serial_thread_running = 0;
+                udp_thread_running=0;
+                measurement_running = 0;
+                printf("software stop\n");
+
             }
-
-            // save file
-            fclose(file_current);
-            fclose(file_voltage);
-            fclose(file_timestamps);
-
-            file_current = fopen(file_name_current, "ab");
-            file_voltage = fopen(file_name_voltage, "ab");
-            file_timestamps = fopen(file_name_timestamps, "ab");
-
-
-            if (file_current==NULL | file_voltage==NULL | file_timestamps ==NULL){
-                perror("Error opening file for write");
-                serial_thread_running=0;
-            }
+            
 
         }
 
 
     }
 
-    //printf("Nr of resyncs: %d \n", nr_of_resyncs);
+    printf("Nr of resyncs: %d \n", nr_of_resyncs);
     printf("Final save.\n");
-    printf("File name current: %s\n",file_name_current);
-    printf("File name voltage: %s\n",file_name_voltage);
-    printf("File name timestamps: %s\n",file_name_timestamps);
+    printf("File path current: %s\n",file_path_current);
+    printf("File path voltage: %s\n",file_path_voltage);
+    printf("File path timestamps: %s\n",file_path_timestamps);
+
+    if (software_stop==1){
+        software_stop = 0;
+        printf("===============================================\n");
+    }
+
+    printf("k %d\n",k);
+    for (int t = 0;t<k*NR_OF_RECEPTIONS;t++){
+        fwrite(&current_data[t],sizeof(int16_t),1,file_current);
+        fwrite(&voltage_data[t],sizeof(int16_t),1,file_voltage);
+        fwrite(&timestamp_data[t],sizeof(uint32_t),1,file_timestamps);
+    }
+
 
     // Close the file
     fclose(file_current);
@@ -365,7 +532,7 @@ void *serialThread(void *arg){
     fclose(file_timestamps);
     close(serial_port);
    
-    //printf("bye from serial thread.\n");
+    printf("bye from serial thread.\n");
     pthread_exit(NULL);
 }
 
@@ -467,13 +634,15 @@ void stopSerialCommunication(){
     }
 }
 
+
+
 void udpReceive(){
 
     // setup communication
     int sockfd;
     struct sockaddr_in server_addr, client_addr;
     socklen_t addr_len = sizeof(server_addr);
-    int measurement_running = 0;
+    measurement_running = 0;
 
     char buffer[BUFFER_SIZE_UDP_RECEIVE];
 
@@ -508,12 +677,17 @@ void udpReceive(){
             close(sockfd);
             exit(EXIT_FAILURE);
         }
+        
 
 
         if (buffer[0]=='s' && buffer[1]=='t' && buffer[2]=='a' && buffer[3]=='r' && buffer[4]=='t'){
             if (measurement_running ==0){
-		printf("===================================================\n");
+		        printf("===================================================\n");
                 printf("start measurement\n");
+
+                // extract filename and add timestamp to it
+                filename = buffer+5;
+                prepareFiles(filename);
 
                 // start reception
                 startSerialCommunication();
@@ -525,9 +699,6 @@ void udpReceive(){
             }else{
                 printf("measurement already running\n");
             }
-
-
-
         }else if (buffer[0]=='s' && buffer[1]=='t' && buffer[2]=='o' && buffer[3]=='p'){
             if (measurement_running ==1){
                 
@@ -540,6 +711,10 @@ void udpReceive(){
                 stopUDPCommunication();
 
                 measurement_running = 0;
+                autotrigger_mode = 0;
+                continuous_autotr_mode = 0;
+                machine.current_state = IDLE_STATE;
+                machine.counter =0;
 
 		printf("stop measurement\n");
 		printf("===================================================\n");
@@ -547,6 +722,40 @@ void udpReceive(){
             }else{
                 printf("no measurement running to stop.\n");
             }
+
+        }else if (buffer[0]=='a' && buffer[1]=='u' && buffer[2]=='t' && buffer[3]=='o'){
+            if (measurement_running ==0){
+                printf("===================================================\n");
+                printf("auto trigger measurement\n");
+
+                // set mode to autotrig
+                autotrigger_mode=1;
+
+                if (buffer[4]=='c'){
+                    continuous_autotr_mode=1;
+                    printf("continuous_mode activated\n");
+                }
+
+                // set state to idle state
+                //machine.current_state = IDLE_STATE;
+
+                // extract filename and add timestamp to it
+                filename = buffer+5;
+                prepareFiles(filename);
+                printf("hello world\n");
+                printf("filename %s\n", filename);
+
+                // start reception
+                startSerialCommunication();
+
+                // start udp thread
+                startUDPCommunication();
+
+                measurement_running = 1;
+            }else{
+                printf("measurement already running\n");
+            }
+
 
         }
 

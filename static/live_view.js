@@ -148,6 +148,15 @@ $(document).ready(function () {
                 console.error('Error:', error);
             }
         });
+
+        fifoBuffer1.reset();
+        fifoBuffer2.reset();
+        
+        chart.data.datasets[0].data = fifoBuffer1.toArray();
+        chart.data.datasets[1].data = fifoBuffer2.toArray();
+
+
+        chart.update();
     
     });
 });
@@ -169,6 +178,40 @@ $(document).ready(function () {
                 console.error('Error:', error);
             }
         });
+    });
+});
+
+// JavaScript code to handle button click
+$(document).ready(function () {
+    $('#btnAutoTrig').on('click', function () {
+
+        running = 0;
+        var textfieldValue = $('#measurementName').val();
+        // Send an AJAX request to the Flask route
+        $.ajax({
+            type: 'POST',
+            url: '/btn_auto_trig_click',
+            data: { textfield: textfieldValue },
+            success: function(response) {
+                console.log(response);
+            },
+            //success: function (response) {
+                //alert(response.message);
+                // You can perform other actions here based on the server response
+            //},
+            error: function (error) {
+                console.error('Error:', error);
+            }
+        });
+
+        fifoBuffer1.reset();
+        fifoBuffer2.reset();
+        
+        chart.data.datasets[0].data = fifoBuffer1.toArray();
+        chart.data.datasets[1].data = fifoBuffer2.toArray();
+
+
+        chart.update();
     });
 });
 
