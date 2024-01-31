@@ -70,8 +70,8 @@ void extractData(uint8_t* buffer){
 
      // extract current data 
     for (int t=0;t<VALUES_PER_BLOCK;t++){
-        current_data[offset_reception+t]= (int16_t)((buffer[2*t+1]<<8) | buffer[2*t] );
-        voltage_data[offset_reception+t]=(int16_t)((buffer[2*VALUES_PER_BLOCK+2*t+1]<<8)|buffer[2*VALUES_PER_BLOCK+2*t]);
+        voltage_data[offset_reception+t]= (int16_t)((buffer[2*t+1]<<8) | buffer[2*t] );
+        current_data[offset_reception+t]=(int16_t)((buffer[2*VALUES_PER_BLOCK+2*t+1]<<8)|buffer[2*VALUES_PER_BLOCK+2*t]);
         timestamp_data[offset_reception+t]=tmpstmp;
 
     }
@@ -84,16 +84,15 @@ void extractData(uint8_t* buffer){
 * - write Data to the prepared file
 * 
 */
-
 void writeBlockToFile(FILE *file){
 
     uint32_t offset_reception = VALUES_PER_BLOCK*block_index;
 
      // extract current data 
     for (int t=0;t<VALUES_PER_BLOCK;t++){
-        fwrite(&timestamp_data[t],sizeof(int16_t),1,file);
-        fwrite(&voltage_data[t],sizeof(int16_t),1,file);
-        fwrite(&current_data[t],sizeof(uint32_t),1,file);
+        fwrite(&timestamp_data[offset_reception+t],sizeof(uint32_t),1,file);
+        fwrite(&voltage_data[offset_reception+t],sizeof(int16_t),1,file);
+        fwrite(&current_data[offset_reception+t],sizeof(int16_t),1,file);
     }
 
 }
@@ -136,6 +135,7 @@ void *fileThread(void *argument){
     
     FILE *file = fopen(file_path, "ab");
 
+
     if (file==NULL){
         perror("Error opening current file.");
         file_thread_running=0;
@@ -170,36 +170,42 @@ void *fileThread(void *argument){
         if (!(read_index<RING_BUFFER_SIZE))read_index = 0;
         pthread_mutex_unlock(&index_mutex);
 
-        // process temporary buffer
+        // process temporary buffer but only if a new block was read
+        if (distance>=READ_BLOCK){
+            if (synchronized){
+                // check if control sequence is stil alright
+                if (tmp_buffer[READ_BLOCK-5]==0xFF && tmp_buffer[READ_BLOCK-4]==0x00 && tmp_buffer[READ_BLOCK-3]==0xFF && tmp_buffer[READ_BLOCK-2]==0x00 && tmp_buffer[READ_BLOCK-1]==0xFF){
+                    // extract data
+                    
+                    if (!(block_index<NR_OF_BLOCKS))block_index=0;
+                    
+                    extractData(tmp_buffer);
+                    
+                    // write data to file
+                    writeBlockToFile(file);
 
-        if (synchronized){
-            // check if control sequence is stil alright
-            if (tmp_buffer[READ_BLOCK-5]==0xFF && tmp_buffer[READ_BLOCK-4]==0x00 && tmp_buffer[READ_BLOCK-3]==0xFF && tmp_buffer[READ_BLOCK-2]==0x00 && tmp_buffer[READ_BLOCK-1]==0xFF){
-                // extract data
-                if (!(block_index<NR_OF_BLOCKS))block_index=0;
-                extractData(tmp_buffer);
-                
-                // write data to file
-                writeBlockToFile(file);
+                    block_index +=1;
 
 
+                }else{
+                    synchronized = 0;
+                    synchronized=synchronize_reception(tmp_buffer);
+                    nr_of_resyncs +=1;
+
+                }
+                // extract data or resyncrhonize
             }else{
-                synchronized = 0;
                 synchronized=synchronize_reception(tmp_buffer);
-                nr_of_resyncs +=1;
-
             }
-            // extract data or resyncrhonize
-        }else{
-            synchronized=synchronize_reception(tmp_buffer);
         }
 
         usleep(10000);
     }
 
-    printf("Final Save: \n");
+    printf("Final Save: %s\n", file_name);
     // save file
     fclose(file);
+
 
     printf("Nr of resyncs: %u\n", nr_of_resyncs);
     printf("Bye from file Thread\n");
