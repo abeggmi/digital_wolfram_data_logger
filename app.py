@@ -54,7 +54,10 @@ def udp_receiver():
         
         if (i==100):
             i= 0;
-            #print(float_array[0:10])
+            print("voltage data: ")
+            print(float_array[0:10])
+            print("voltage data: ")
+            print(float_array[500:510])
             #print("time: ", time.time()-start)
         else:
             i+=1;

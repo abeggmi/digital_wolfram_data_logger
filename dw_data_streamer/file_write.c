@@ -185,7 +185,22 @@ void *fileThread(void *argument){
                     writeBlockToFile(file);
 
                     block_index +=1;
+                    if (!(block_index<NR_OF_BLOCKS)){
+                        block_index=0;
 
+                        // file close and open again to save data
+                        fclose(file);
+                        file = fopen(file_path, "ab");
+
+                        if (file==NULL){
+                            perror("Error opening file for write");
+                            file_thread_running=0;
+                        }
+
+
+
+                    }
+                    
 
                 }else{
                     synchronized = 0;

@@ -3,7 +3,7 @@ import struct
 import matplotlib.pyplot as plt
 import numpy as np
 # load data
-file_path = "/home/isc/temp/240131202350_mirjama.bin"
+file_path = "/home/isc/temp/240208142927_voltage.bin"
 
 with open(file_path,"rb") as file:
      binary_data = file.read()

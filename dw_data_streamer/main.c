@@ -9,10 +9,13 @@
 #include <pthread.h>
 #include <sys/time.h>
 #include <signal.h>
+#include <sys/socket.h>
+#include <arpa/inet.h>
 
 #include "config.h"
 #include "serial_com.h"
 #include "file_write.h"
+#include "udp_com.h"
 
 // global buffers
 uint8_t ring_buffer[RING_BUFFER_SIZE];
@@ -27,6 +30,14 @@ pthread_t serial_thread;
 uint8_t file_thread_running = 0;
 pthread_t file_thread;
 
+// udp thread global variables
+uint8_t udp_thread_running = 0;
+pthread_t udp_thread;
+
+// udp receive thread global variables
+uint8_t udp_receive_thread_running = 0;
+pthread_t udp_receive_thread;
+
 // pthread mutext for read write index 
 pthread_mutex_t index_mutex;
 pthread_mutex_t index_mutex_st;
@@ -38,8 +49,12 @@ uint32_t timestamp_data[NR_OF_BLOCKS*VALUES_PER_BLOCK];
 uint32_t block_index = 0;
 
 
-// flag to exit main function
+// flag to exit main function and main control variable measurement running
 uint8_t exit_requested=0;
+uint8_t measurement_running = 0;
+
+// function declaration
+void *udpReceiveThread(void *arg);
 
 void signal_handler(int signo){
     if (signo ==SIGINT){
@@ -79,30 +94,198 @@ void stopFileWrite(){
     }
 }
 
+void startUDPCommunication(){
+    udp_thread_running=1;
+    if (pthread_create(&udp_thread,NULL,udpThread,NULL)!=0){
+        perror("Error creating udp thread");
+        exit(EXIT_FAILURE);
+    }
+}
+
+void stopUDPCommunication(){
+    udp_thread_running=0;
+    if (pthread_join(udp_thread,NULL)!=0){
+        perror("Error joingin udp thread");
+        exit(EXIT_FAILURE);
+    }
+}
+
+
+void startUDPReceiveCommunication(){
+    udp_receive_thread_running=1;
+    if (pthread_create(&udp_receive_thread,NULL,udpReceiveThread,NULL)!=0){
+        perror("Error creating udp thread");
+        exit(EXIT_FAILURE);
+    }
+}
+
+void stopUDPReceiveCommunication(){
+    udp_receive_thread_running=0;
+    if (pthread_join(udp_receive_thread,NULL)!=0){
+        perror("Error joingin udp thread");
+        exit(EXIT_FAILURE);
+    }
+}
+
+
+
+
+void *udpReceiveThread(void *arg){
+
+    // setup communication
+    int sockfd;
+    struct sockaddr_in server_addr, client_addr;
+    socklen_t addr_len = sizeof(server_addr);
+    measurement_running = 0;
+    char *filename;
+
+    
+
+    char buffer[BUFFER_SIZE_UDP_RECEIVE];
+
+    if ((sockfd=socket(AF_INET,SOCK_DGRAM,0))==-1){
+        perror("Sockjet creation failed.");
+        exit(EXIT_FAILURE);
+
+    }
+
+     // non blocking reception option for socket
+    int flags = fcntl(sockfd, F_GETFL);
+    flags |= O_NONBLOCK;
+    fcntl(sockfd, F_SETFL, flags);
+
+
+
+
+    memset(&server_addr,0, sizeof(server_addr));
+    server_addr.sin_family = AF_INET;
+    server_addr.sin_addr.s_addr = INADDR_ANY;
+    server_addr.sin_port = htons(PORT_UDP_RECEIVE);
+
+   
+
+
+
+    if (bind(sockfd, (const struct sockaddr*) &server_addr, sizeof(server_addr))==-1){
+        perror("Bind failed.\n");
+        close(sockfd);
+        exit(EXIT_FAILURE);
+        udp_receive_thread_running = 0;
+    }
+
+
+    printf("Hello from UDP receive thread.\n");
+
+    while(udp_receive_thread_running){
+
+        ssize_t received_bytes = recvfrom(sockfd, buffer, BUFFER_SIZE_UDP_RECEIVE,0,(struct sockaddr*)&client_addr,&addr_len);
+        // if (received_bytes ==-1){
+        //     perror("Receive failed.");
+        //     udp_receive_thread_running = 0;
+        //     close(sockfd);
+        //     exit(EXIT_FAILURE);
+        // }
+
+
+        
+
+        if (received_bytes>0){
+            if (buffer[0]=='s' && buffer[1]=='t' && buffer[2]=='a' && buffer[3]=='r' && buffer[4]=='t'){
+                if (measurement_running ==0){
+                    printf("===================================================\n");
+                    printf("start measurement\n");
+
+                    // extract filename and add timestamp to it
+                    filename = buffer+5;
+
+                    // start file write
+                    startFileWrite(filename);
+
+                    // start serial thread
+                    startSerialCommunication();
+
+                    // start udp thread
+                    startUDPCommunication();
+
+                    measurement_running = 1;
+                }else{
+                    printf("measurement already running\n");
+                }
+            }else if (buffer[0]=='s' && buffer[1]=='t' && buffer[2]=='o' && buffer[3]=='p'){
+                if (measurement_running ==1){
+                    
+                    // stop udp thread
+                    stopUDPCommunication();
+
+                    //stop serial Communication
+                    stopSerialCommunication();
+
+                    // stop file write
+                    stopFileWrite();
+
+
+                    measurement_running = 0;
+                    block_index = 0;
+                    write_index = 0;
+                    read_index = 0;
+                    
+
+                    printf("stop measurement\n");
+                    printf("===================================================\n");
+
+                }else{
+                    printf("no measurement running to stop.\n");
+                }
+
+            }
+        }
+
+        usleep(50000);
+    }// while(udp_receive_thread_running)
+
+    if (measurement_running ==1){
+                
+        // stop udp thread
+        stopUDPCommunication();
+
+        //stop serial Communication
+        stopSerialCommunication();
+
+        // stop file write
+        stopFileWrite();
+
+
+        measurement_running = 0;
+        
+
+        printf("stop measurement\n");
+        printf("===================================================\n");
+    }
+
+    close(sockfd);
+    printf("Bye from udp receive thread.\n");
+    pthread_exit(NULL);
+
+
+
+}
+
 int main(){
-
-
-
-    // start file write
-    startFileWrite("mirjama");
-
-    // start serial thread
-    startSerialCommunication();
 
     // configure exit of main programm
     signal(SIGINT,signal_handler);
+
+    // start UDP Receive
+    startUDPReceiveCommunication();
 
     while(!exit_requested){
         //printf("Hello from main thread.\n");
     }
 
-    //stop serial Communication
-    stopSerialCommunication();
+    // stop UDP Receive
+    stopUDPReceiveCommunication();
 
-    // stop file write
-    stopFileWrite();
-
-    printf("bye from main programm\n");
+    printf("Bye from main programm\n");
 
     return 0;
 

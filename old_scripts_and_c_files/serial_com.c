@@ -266,6 +266,7 @@ void *serialThread(void *arg){
     // local variables
     char buffer[USB_BUFFER_SIZE];
     uint32_t tmpstmp = 0;
+    uint32_t tmpstmp_prev = 0;
     int status = 0;
     int offset_reception = 0;
 
@@ -320,7 +321,9 @@ void *serialThread(void *arg){
                     printf("Error in Synchronization.\n");
                     serial_thread_running = 0;
                 }
-                nr_of_resyncs +=1;
+		        nr_of_resyncs +=1;
+		        //printf("Resync nr: %d\n", nr_of_resyncs);
+                
             }
 
 
@@ -334,6 +337,11 @@ void *serialThread(void *arg){
 
             //printf("timestamp %u: \n",tmpstmp);
 
+          
+            if ((tmpstmp-tmpstmp_prev)>500){
+                printf("timestamp > 500: diff = %u\n",(tmpstmp-tmpstmp_prev));
+            }
+            tmpstmp_prev = tmpstmp;
 
             offset_reception = NR_OF_DATAPOINTS_PER_RECEPTION*k;
             
@@ -409,10 +417,6 @@ void *serialThread(void *arg){
 
                         machine.counter+=1;
 
-
-
-
-
                         break;
                     case SAVE_REST_STATE:
                         
@@ -453,22 +457,22 @@ void *serialThread(void *arg){
                     fwrite(&timestamp_data[t],sizeof(uint32_t),1,file_timestamps);
                 }
 
-                // save file
-                fclose(file_current);
-                fclose(file_voltage);
-                fclose(file_timestamps);
+                // // save file
+                // fclose(file_current);
+                // fclose(file_voltage);
+                // fclose(file_timestamps);
 
                 
 
-                if (autotrigger_mode==1 && machine.current_state==SAVE_REST_STATE){
-                    prepareFiles(filename);
-                    machine.current_state = IDLE_STATE;
-                    printf("IDLE STATE\n");
-                }
+                // if (autotrigger_mode==1 && machine.current_state==SAVE_REST_STATE){
+                //     prepareFiles(filename);
+                //     machine.current_state = IDLE_STATE;
+                //     printf("IDLE STATE\n");
+                // }
 
-                file_current = fopen(file_path_current, "ab");
-                file_voltage = fopen(file_path_voltage, "ab");
-                file_timestamps = fopen(file_path_timestamps, "ab");
+                // file_current = fopen(file_path_current, "ab");
+                // file_voltage = fopen(file_path_voltage, "ab");
+                // file_timestamps = fopen(file_path_timestamps, "ab");
 
                     // if autotrigger mode && final save
                     // generate new filename and open afterwards
