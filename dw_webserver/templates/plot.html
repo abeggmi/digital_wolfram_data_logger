@@ -8,6 +8,9 @@
   <link rel="stylesheet" href="{{ url_for('static', filename='all.min.css') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
   <script src="{{ url_for('static', filename='chart.min.js') }}"></script>
+  <link rel="stylesheet" href="{{ url_for('static', filename='fontawesome/css/fontawesome.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='fontawesome/css/brands.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='fontawesome/css/solid.css') }}">
   <!--<script src="https://cdn.plot.ly/plotly-latest.min.js"></script>-->
   <script src="{{ url_for('static', filename='socket.io.js') }}"></script>
   
@@ -34,6 +37,11 @@
               </a>
             </li>
             <li class="nav-item">
+              <a class="nav-link" href="{{ url_for('replay') }}">
+                <i class="fas fa-chart-bar"></i> Replay
+              </a>
+            </li>
+            <li class="nav-item">
               <a class="nav-link" href="{{ url_for('settings') }}">
                 <i class="fas fa-cogs"></i> Settings
               </a>
@@ -50,13 +58,19 @@
         <div class = "button-line">
           <button type ="button" class="btn btn-light" id="btnStart">Start</button>
           <button type ="button" class="btn btn-light" id="btnStop">Stop</button>
-          <button type ="button" class="btn btn-light" id="btnAutoTrig">Auto Trigger</button>
           <button type ="button" class="btn btn-light" id="btnClear">Clear</button>
           <label for="measurementName">Measurement Name:</label>
           <input type="text" id="measurementName" name="measurementName">
           
       </div>
-      <canvas id="live-chart" width="800" height="300"></canvas> 
+      <div class="chart-container">
+        <canvas id="live-chart"></canvas>
+     </div>
+
+     
+    
+    
+   
       <!--<div id="plot"></div>-->
       
     </main>
@@ -66,7 +80,7 @@
 
 
 
-  <script src="{{ url_for('static', filename='jquery-3.6.4.min.js') }}"></script>
+  <script src="https://code.jquery.com/jquery-3.6.4.min.js"></script>
   <script src="{{ url_for('static', filename='live_view.js') }}"></script>
   <script src="{{ url_for('static', filename='popper.min.js') }}"></script>
   <script src="{{ url_for('static', filename='bootstrap.min.js') }}"></script>

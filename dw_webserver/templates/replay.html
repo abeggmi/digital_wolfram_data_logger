@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  
+  <link rel="stylesheet" href="{{ url_for('static', filename='bootstrap.min.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='all.min.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='fontawesome/css/fontawesome.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='fontawesome/css/brands.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='fontawesome/css/solid.css') }}">
+  <script src="{{ url_for('static', filename='chart.min.js') }}"></script>
+  <!--<script src="https://cdn.plot.ly/plotly-latest.min.js"></script>-->
+  <script src="{{ url_for('static', filename='socket.io.js') }}"></script>
+  
+</head>
+<body>
+
+  <nav class="navbar navbar-expand-lg navbar-dark custom-navbar fixed-top">
+    <a class="navbar-brand" href="#">Digital Wolfram</a>
+  </nav>
+
+  <div class="container-fluid">
+    <div class="row">
+      <nav class="col-md-2 d-none d-md-block sidebar">
+        <div class="sidebar-sticky">
+          <ul class="nav flex-column">
+            <li class="nav-item">
+              <a class="nav-link" href="{{ url_for('index') }}">
+                <i class="fas fa-home"></i> Home
+              </a>
+            </li>
+            <li class="nav-item">
+              <a class="nav-link" href="{{ url_for('plot') }}">
+                <i class="fas fa-chart-bar"></i> Live View
+              </a>
+            </li>
+            <li class="nav-item">
+              <a class="nav-link" href="{{ url_for('replay') }}">
+                <i class="fas fa-chart-bar"></i> Replay
+              </a>
+            </li>
+            <li class="nav-item">
+              <a class="nav-link" href="{{ url_for('settings') }}">
+                <i class="fas fa-cogs"></i> Settings
+              </a>
+            </li>
+            <!-- Add more links as needed -->
+          </ul>
+        </div>
+      </nav>
+
+      <main role="main" class="col-md-10 ml-sm-auto col-lg-11 px-4">
+        <!-- Your main content goes here -->
+        <h1>Replay</h1>
+
+      <div class ="navigation-header">
+        <div class = "button-line">
+
+          
+            <button type ="button" class="btn btn-light" id="btnStartPause">Start</button>
+            <button type ="button" class="btn btn-light" id="btnClear">Clear</button>
+            <button type="button" class="btn btn-light" id="btnBack">
+              <i class="fa fa-angle-double-left"></i>
+            </button>
+            <button type="button" class="btn btn-light" id="btnForward">
+              <i class="fa fa-angle-double-right"></i>
+            </button>
+        </div>
+
+        <!-- File Select Form -->
+        <form id="uploadForm" enctype="multipart/form-data">
+          <label for="fileInput">Select a file:</label>
+          <select id="fileInput" name="fileInput" onchange="loadFile()">
+              <!-- Option to select a file from the server -->
+              <option value="">Select a file from the server</option>
+          </select>
+        </form>
+        <!-- Select Speed Form -->
+        <form id="speedForm" enctype="multipart/form-data">
+          <label for="speedInput">Speed:</label>
+          <select id="speedInput" name="speedInput" onchange="speedSelect()">
+            <option value="0.25">0.25</option>
+            <option value="0.5">0.5</option>
+            <option value="0.75">0.75</option>
+            <option value="1">1</option>
+          </select>
+        </form>
+
+      </div>
+
+     
+        <div class="chart-container">
+          <canvas id="replay-chart"></canvas>
+        </div>
+
+
+        <script>
+          function fetchAvailableFiles() {
+            fetch('/get_files')
+            .then(function(response) {
+                return response.json();
+            })
+            .then(function(data) {
+                // Update the options in the file input dropdown
+                var fileInput = document.getElementById('fileInput');
+                fileInput.innerHTML = '<option value="">Select a file from the server</option>';
+                data.available_files.forEach(function(file) {
+                    var option = document.createElement('option');
+                    option.value = file;
+                    option.text = file;
+                    fileInput.add(option);
+                });
+            })
+            .catch(function(error) {
+                console.error('Error fetching available files:', error);
+            });
+        }
+
+        // Function to be called when the page loads
+        window.onload = function() {
+            fetchAvailableFiles();
+        };
+
+        function loadFile() {
+          var selectedFile = document.getElementById('fileInput').value;
+
+          console.log("Selected File", selectedFile);
+
+          $.ajax({
+            type: 'POST',
+            url: '/load_file',
+            data: { textfield: selectedFile },
+            success: function(response) {
+                console.log(response);
+            },
+            error: function(error) {
+                console.error('Error:', error);
+            }
+        });
+      }
+
+      function speedSelect() {
+        var selectedFile = document.getElementById('speedInput').value;
+
+        console.log("Selected File", selectedFile);
+
+        $.ajax({
+          type: 'POST',
+          url: '/speed_select',
+          data: { textfield: selectedFile },
+          success: function(response) {
+              console.log(response);
+          },
+          error: function(error) {
+              console.error('Error:', error);
+          }
+        });
+      }
+
+      
+
+        </script>
+    
+
+
+     
+    
+    
+   
+      <!--<div id="plot"></div>-->
+      
+    </main>
+    </div>
+  </div>
+
+
+
+
+  <script src="https://code.jquery.com/jquery-3.6.4.min.js"></script>
+  <script src="{{ url_for('static', filename='replay_mode.js') }}"></script>
+  <script src="{{ url_for('static', filename='popper.min.js') }}"></script>
+  <script src="{{ url_for('static', filename='bootstrap.min.js') }}"></script>
+</body>
+</html>

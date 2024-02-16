@@ -6,16 +6,26 @@ import time
 import numpy as np
 import socket
 import struct
+from load_data import load_data
+import os
 
 app = Flask(__name__)
 socketio = SocketIO(app)
 
-system_status = 0
-
+# Parameters
 nr_of_datapoints = 500
 
+# Parameters and Variables for Replay Mode
+UPLOAD_FOLDER = 'E:\\temp\\example_data'  # Set the fixed path on the server
+app.config['UPLOAD_FOLDER'] = UPLOAD_FOLDER
 
-data = np.zeros(nr_of_datapoints*2)
+voltage_data = None
+current_data = None
+emit_index = 0;
+replay_running=0;
+replay_thread_running = 0;
+replay_speed = 0.25;
+
 
 
 # Function to generate random data and emit it via WebSocket
@@ -32,9 +42,39 @@ def emit_random_data():
         time.sleep(0.050)  # Adjust the sleep time based on your desired update rate
         print("hello world")
         
+               
+#======================================================================
+# GENERAL
+#======================================================================
+
+@app.route('/')
+def index():
+    return render_template('index.html')
+
+@app.route('/plot')
+def plot():
+    return render_template('plot.html')
+
+@app.route('/settings')
+def settings():
+    return render_template('settings.html')
+
+@app.route('/replay')
+def replay():
+    return render_template('replay.html')
+
+# SocketIO event handler
+@socketio.on('connect', namespace='/test')
+def handle_connect():
+    print('Client connected')
+    emit('update_data', {'data': 0})  # Initial data on connection
+    
+#======================================================================
+# Live View
+#======================================================================
+
 def udp_receiver():
     
-   
     UDP_IP = "127.0.0.1"
     UDP_PORT = 5006
     sock = socket.socket(socket.AF_INET,socket.SOCK_DGRAM)
@@ -61,27 +101,6 @@ def udp_receiver():
             #print("time: ", time.time()-start)
         else:
             i+=1;
-        
-                
-# Route for the main web page1    start = time.time()
-
-@app.route('/')
-def index():
-    return render_template('index.html')
-
-# SocketIO event handler
-@socketio.on('connect', namespace='/test')
-def handle_connect():
-    print('Client connected')
-    emit('update_data', {'data': 0})  # Initial data on connection
-    
-@app.route('/plot')
-def plot():
-    return render_template('plot.html')
-
-@app.route('/settings')
-def settings():
-    return render_template('settings.html')
  
 @app.route('/btn_start_click', methods=['POST'])
 def button_start_click():
@@ -103,8 +122,6 @@ def button_start_click():
         
     return jsonify({'message': 'Button Start Clicked!'})
 
-
-      
 
 @app.route('/btn_stop_click', methods=['POST'])
 def button_stop_click():
@@ -149,6 +166,147 @@ def button_clear_click():
     print('Button Clear Clicked on the server side!')
     # You can perform other actions here
     return jsonify({'message': 'Button Clear Clicked!'})   
+
+#======================================================================
+# REPLAY
+#======================================================================
+
+def get_available_files():
+    # Get a list of available files in the specified directory
+    return [f for f in os.listdir(app.config['UPLOAD_FOLDER']) if os.path.isfile(os.path.join(app.config['UPLOAD_FOLDER'], f))]
+
+
+# emit file routine for replay mode
+def emit_file_data():
+    print("hello from replay thread")
+    global emit_index
+    global replay_running
+    global replay_speed
+    nr_of_pakets = len(voltage_data)//nr_of_datapoints
+    print(nr_of_pakets)
+    data = np.zeros(2*nr_of_datapoints)
+    
+    while(replay_thread_running==1):
+
+        while(replay_running==1 and emit_index<nr_of_pakets):
+
+            data[0:nr_of_datapoints]= voltage_data[emit_index*nr_of_datapoints:emit_index*nr_of_datapoints+nr_of_datapoints];
+            data[nr_of_datapoints:2*nr_of_datapoints]=current_data[emit_index*nr_of_datapoints:emit_index*nr_of_datapoints+nr_of_datapoints];
+            socketio.emit('update_data_replay', {'data': data.tolist()}, namespace='/test')
+            time.sleep(0.05*1/replay_speed)  # Adjust the sleep time based on your desired update rate
+            
+            emit_index+=1
+            
+    emit_index=0;
+        
+    print("bye from emit file data thread");
+
+# Get the list of available files
+@app.route('/get_files', methods=['GET'])
+def get_files():
+    print("hello from get files")
+    # Provide the list of available files as a JSON response
+    return jsonify({'available_files': get_available_files()})
+
+# Replay Start/Pause Button
+@app.route('/btn_replay_start_click', methods=['POST'])
+def button_replay_start_click():
+    global replay_running
+    
+    # check if replay is running
+    if (replay_running==0):
+        # Start the data emission in a separate thread
+        replay_running = 1
+        print('Button Replay Start Clicked! State:')
+    elif (replay_running==1):
+        replay_running =0;
+        print('Button Replay Pause Clicked! State:')
+    
+    return jsonify({'message': 'Button Replay Start/Pause Clicked!'})
+
+# Replay Clear Button
+@app.route('/btn_replay_clear_click', methods=['POST'])
+def button_replay_clear_click():
+
+    print('Button Replay Clear Clicked!')
+    return jsonify({'message': 'Button Replay Clear Clicked!'})
+
+# Replay Back Button
+@app.route('/btn_replay_back_click', methods=['POST'])
+def button_replay_back_click():
+
+    print('Button Replay Back Clicked!')
+    return jsonify({'message': 'Button Replay Back Clicked!'})
+
+# Replay Forward Button
+@app.route('/btn_replay_forward_click', methods=['POST'])
+def button_replay_forward_click():
+
+    print('Button Replay Forward Clicked!')
+    return jsonify({'message': 'Button Replay Forward Clicked!'})
+
+# load file
+@app.route('/load_file', methods=['POST'])
+def load_file():
+    global voltage_data,current_data
+    global replay_running
+    global replay_thread_running
+    
+    # if replay is running stop replay
+    if (replay_thread_running==1):
+        replay_thread_running= 0;
+        print("replay stopped")
+        time.sleep(0.5)
+        
+    # get the file name
+    textfield_value = request.form.get('textfield', '')
+    
+    file_path = os.path.join(UPLOAD_FOLDER, textfield_value);
+    print(file_path)
+    
+    voltage_data=None
+    current_data=None
+    dusk = time.time()
+    voltage_data, current_data = load_data(file_path)
+    dawn = time.time()
+    print("time to load file: ", dawn-dusk)
+    
+    # start replay thread
+    print("start replay thread")
+    replay_thread_running=1;
+    dusk = time.time()
+    data_thread = threading.Thread(target=emit_file_data)
+    data_thread.daemon = True
+    data_thread.start()
+    dawn = time.time()
+    print("time to start replay thread: ", dawn-dusk)
+    
+    
+    print("measurement Name", textfield_value)
+    return jsonify({'message': f'Textfield Value: {textfield_value}'})  
+    
+# File selected
+@app.route('/file_selected', methods=['POST'])
+def file_selected():
+    
+    print('File Selected! State:')
+    
+    textfield_value = request.form.get('textfield', '')
+    
+    print("measurement Name", textfield_value)
+    return jsonify({'message': f'Textfield Value: {textfield_value}'})  
+
+# Speed selected
+@app.route('/speed_select', methods=['POST'])
+def speed_selected():
+    global replay_speed
+    
+    print('Speed Select:')
+    
+    textfield_value = request.form.get('textfield', '')
+    replay_speed = float(textfield_value)
+    print("selected speed", replay_speed)
+    return jsonify({'message': f'Textfield Value: {textfield_value}'})  
 
 
 if __name__ == '__main__':
