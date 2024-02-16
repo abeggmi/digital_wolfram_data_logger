@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  
+  <link rel="stylesheet" href="{{ url_for('static', filename='bootstrap.min.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='all.min.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  <script src="{{ url_for('static', filename='chart.min.js') }}"></script>
+  <!--<script src="https://cdn.plot.ly/plotly-latest.min.js"></script>-->
+  <script src="{{ url_for('static', filename='socket.io.js') }}"></script>
+  
+</head>
+<body>
+
+  <nav class="navbar navbar-expand-lg navbar-dark custom-navbar fixed-top">
+    <a class="navbar-brand" href="#">Digital Wolfram</a>
+  </nav>
+
+  <div class="container-fluid">
+    <div class="row">
+      <nav class="col-md-2 d-none d-md-block sidebar">
+        <div class="sidebar-sticky">
+          <ul class="nav flex-column">
+            <li class="nav-item">
+              <a class="nav-link" href="{{ url_for('index') }}">
+                <i class="fas fa-home"></i> Home
+              </a>
+            </li>
+            <li class="nav-item">
+              <a class="nav-link" href="{{ url_for('plot') }}">
+                <i class="fas fa-chart-bar"></i> Live View
+              </a>
+            </li>
+            <li class="nav-item">
+              <a class="nav-link" href="{{ url_for('settings') }}">
+                <i class="fas fa-cogs"></i> Settings
+              </a>
+            </li>
+            <!-- Add more links as needed -->
+          </ul>
+        </div>
+      </nav>
+
+      <main role="main" class="col-md-10 ml-sm-auto col-lg-11 px-4">
+        <!-- Your main content goes here -->
+        <h1>Live View</h1>
+
+        <div class = "button-line">
+          <button type ="button" class="btn btn-light" id="btnStart">Start</button>
+          <button type ="button" class="btn btn-light" id="btnStop">Stop</button>
+          <button type ="button" class="btn btn-light" id="btnAutoTrig">Auto Trigger</button>
+          <button type ="button" class="btn btn-light" id="btnClear">Clear</button>
+          <label for="measurementName">Measurement Name:</label>
+          <input type="text" id="measurementName" name="measurementName">
+          
+      </div>
+      <canvas id="live-chart" width="800" height="300"></canvas> 
+      <!--<div id="plot"></div>-->
+      
+    </main>
+    </div>
+  </div>
+
+
+
+
+  <script src="{{ url_for('static', filename='jquery-3.6.4.min.js') }}"></script>
+  <script src="{{ url_for('static', filename='live_view.js') }}"></script>
+  <script src="{{ url_for('static', filename='popper.min.js') }}"></script>
+  <script src="{{ url_for('static', filename='bootstrap.min.js') }}"></script>
+</body>
+</html>
