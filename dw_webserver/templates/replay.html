@@ -88,6 +88,12 @@
           </select>
         </form>
 
+        <div class="status-label">
+          <label for="status">Status:</label>
+          <div class="lamp" id="statusLamp"></div>
+        </div>
+        
+
       </div>
 
      
@@ -97,6 +103,19 @@
 
 
         <script>
+
+            // Function to update the lamp color based on conditions
+          function updateLampColor() {
+            // Your conditions here
+            var conditionsMet = true; // Replace this with your actual conditions
+
+            // Get the lamp element
+            var lamp = document.getElementById("statusLamp");
+
+            // Update the class to change the color
+            lamp.classList.toggle("green", conditionsMet);
+          }
+
           function fetchAvailableFiles() {
             fetch('/get_files')
             .then(function(response) {

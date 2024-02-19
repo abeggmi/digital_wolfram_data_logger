@@ -44,4 +44,4 @@ def load_data(file_path):
 
    
     
-    return voltage_values, current_values
+    return voltage_values, current_values, legal_data

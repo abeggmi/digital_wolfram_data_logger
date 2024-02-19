@@ -267,9 +267,17 @@ def load_file():
     voltage_data=None
     current_data=None
     dusk = time.time()
-    voltage_data, current_data = load_data(file_path)
+    voltage_data, current_data, legal_data = load_data(file_path)
     dawn = time.time()
     print("time to load file: ", dawn-dusk)
+    
+    # notify legality of data
+    if legal_data:
+        status = "Data is legal"
+    else:
+        status = "Data is not legal"
+
+    socketio.emit('update_status', {'data': legal_data}, namespace='/test')
     
     # start replay thread
     print("start replay thread")

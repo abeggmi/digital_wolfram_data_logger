@@ -111,5 +111,19 @@ h1 {
 
 }
 
+.lamp {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background-color: red; /* Default color */
+  display: inline-block;
+  margin-left: 10px;
+}
+
+
+ /* Styles for the green color */
+ .lamp.green {
+  background-color: green;
+}
 
 

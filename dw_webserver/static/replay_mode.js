@@ -133,11 +133,33 @@ socket.on('update_data_replay', function(msg) {
     chart.update();
 });
 
+socket.on('update_status', function(msg) {
+    console.log('Received data:', msg.data);
+    updateLampColor();
+
+
+});
+
 // JavaScript code to handle button click start
 $(document).ready(function () {
     $('#btnStartPause').on('click', function () {
 
-        // running = 1;
+        // Get the button element
+        var button = document.getElementById("btnStartPause");
+
+         // Toggle between "Start" and "Pause" labels
+      if (button.textContent === "Start") {
+        button.textContent = "Pause";
+      } else if (button.textContent === "Pause") {
+        button.textContent = "Start";
+      }
+
+
+        // Retrieve and display the label (text content) of the button
+        var buttonLabel = button.textContent || button.innerText;
+        console.log("Button label: " + buttonLabel);
+
+
         
         // var textfieldValue = $('#measurementName').val();
         $.ajax({
