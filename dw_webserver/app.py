@@ -1,3 +1,5 @@
+import eventlet
+eventlet.monkey_patch()
 from flask import Flask, render_template, jsonify, request
 from flask_socketio import SocketIO, emit
 import random
@@ -9,6 +11,7 @@ import struct
 from load_data import load_data
 import os
 
+
 app = Flask(__name__)
 socketio = SocketIO(app)
 
@@ -16,7 +19,7 @@ socketio = SocketIO(app)
 nr_of_datapoints = 500
 
 # Parameters and Variables for Replay Mode
-UPLOAD_FOLDER = 'E:\\temp\\example_data'  # Set the fixed path on the server
+UPLOAD_FOLDER = '/home/isc/temp'  # Set the fixed path on the server
 app.config['UPLOAD_FOLDER'] = UPLOAD_FOLDER
 
 voltage_data = None
@@ -89,6 +92,7 @@ def udp_receiver():
         
         data,addr = sock.recvfrom(ARRAY_SIZE*4);
         float_array = struct.unpack(f'{ARRAY_SIZE}f',data)
+      
         
         socketio.emit('update_data', {'data': list(float_array)}, namespace='/test')
         
@@ -186,16 +190,25 @@ def emit_file_data():
     print(nr_of_pakets)
     data = np.zeros(2*nr_of_datapoints)
     
+    print(replay_thread_running)
+    print(replay_running)
+    
+    
     while(replay_thread_running==1):
+        print("while 1")
 
         while(replay_running==1 and emit_index<nr_of_pakets):
-
+            print("emit data")
             data[0:nr_of_datapoints]= voltage_data[emit_index*nr_of_datapoints:emit_index*nr_of_datapoints+nr_of_datapoints];
             data[nr_of_datapoints:2*nr_of_datapoints]=current_data[emit_index*nr_of_datapoints:emit_index*nr_of_datapoints+nr_of_datapoints];
             socketio.emit('update_data_replay', {'data': data.tolist()}, namespace='/test')
             time.sleep(0.05*1/replay_speed)  # Adjust the sleep time based on your desired update rate
             
             emit_index+=1
+            
+        time.sleep(0.5)
+            
+        
             
     emit_index=0;
         

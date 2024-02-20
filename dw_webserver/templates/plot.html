@@ -54,18 +54,23 @@
       <main role="main" class="col-md-10 ml-sm-auto col-lg-11 px-4">
         <!-- Your main content goes here -->
         <h1>Live View</h1>
-
-        <div class = "button-line">
-          <button type ="button" class="btn btn-light" id="btnStart">Start</button>
-          <button type ="button" class="btn btn-light" id="btnStop">Stop</button>
-          <button type ="button" class="btn btn-light" id="btnClear">Clear</button>
-          <label for="measurementName">Measurement Name:</label>
-          <input type="text" id="measurementName" name="measurementName">
-          
-      </div>
-      <div class="chart-container">
-        <canvas id="live-chart"></canvas>
+        <div class ="navigation-header">
+          <div class = "button-line">
+            <button type ="button" class="btn btn-light" id="btnStart">Start</button>
+            <button type ="button" class="btn btn-light" id="btnStop">Stop</button>
+            <button type ="button" class="btn btn-light" id="btnClear">Clear</button>
+            <label for="measurementName">Measurement Name:</label>
+            <input type="text" id="measurementName" name="measurementName">
+            
+        </div>
+        </div>
+    <!--<div class="chart-container">
+        <canvas id="live-chart" ></canvas>
      </div>
+     -->
+    
+     
+     <canvas id="live-chart" width="800" height="300"></canvas> 
 
      
     
