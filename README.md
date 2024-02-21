@@ -10,7 +10,7 @@
 
 ## Installation and Use of Webserver 
 
-* Clone Repo `git clone https://github.zhaw.ch/abem/digital_wolfram_data_logger.git`
+* Clone Repo `git clone --recurse-submodules https://github.zhaw.ch/abem/digital_wolfram_data_logger.git`
 * Navigate inside folder `cd digital_wolfram_data_logger`
 * Create python environment `python -m venv venv`
 * Activate python enviornment `.\venv\Scripts\activate` (On Windows)
