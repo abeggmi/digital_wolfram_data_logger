@@ -28,19 +28,21 @@ def load_data(file_path):
     
     
     if np.all(((diff >= 245) & (diff <= 255))|(diff==0)):
-        print("All diff values lie between 250 and 255")
+        # print("All diff values lie between 250 and 255")
         legal_data=1
     else:
-        print("Not all diff values lie between 250 and 255")
-        print("Elements of diff outside the range [245, 255]:")
+        # print("Not all diff values lie between 250 and 255")
+        # print("Elements of diff outside the range [245, 255]:")
         out_of_range_diff = diff[(diff < 245) | (diff > 255)]
-        print(out_of_range_diff)
+        # print(out_of_range_diff)
         legal_data=0
 
-    print("max diff in timestamps: ", np.max(diff[0:200000]))
+    # print("max diff in timestamps: ", np.max(diff[0:200000]))
     
-    voltage_values= signal.decimate(voltage_values, 4)/2500
-    current_values = signal.decimate(current_values, 4)/2500
+    voltage_values= voltage_values/250;#signal.decimate(voltage_values, 4)/2500
+    current_values = current_values/2500#signal.decimate(current_values, 4)/2500
+    
+    
 
    
     

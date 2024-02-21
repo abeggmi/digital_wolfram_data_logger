@@ -100,90 +100,25 @@
         <div class="chart-container">
           <canvas id="replay-chart"></canvas>
         </div>
+          <div class="navigation-header">
+          <div class="status-label">
+            <label for="status">ASA</label>
+            <div class="lamp" id="statusLampASA"></div>
+          </div>
+          <div class="status-label">
+            <label for="status">ARC</label>
+            <div class="lamp" id="statusLampARC"></div>
+          </div>
+
+          <label for="asMethod">Arc Start Method</label>
+          <output type="text" id="textASM">Example</output>
+        </div>
+        
         
         
 <!--canvas id="replay-chart" width="800" height="300"></canvas> -->
 
 
-        <script>
-
-            // Function to update the lamp color based on conditions
-          function updateLampColor() {
-            // Your conditions here
-            var conditionsMet = true; // Replace this with your actual conditions
-
-            // Get the lamp element
-            var lamp = document.getElementById("statusLamp");
-
-            // Update the class to change the color
-            lamp.classList.toggle("green", conditionsMet);
-          }
-
-          function fetchAvailableFiles() {
-            fetch('/get_files')
-            .then(function(response) {
-                return response.json();
-            })
-            .then(function(data) {
-                // Update the options in the file input dropdown
-                var fileInput = document.getElementById('fileInput');
-                fileInput.innerHTML = '<option value="">Select a file from the server</option>';
-                data.available_files.forEach(function(file) {
-                    var option = document.createElement('option');
-                    option.value = file;
-                    option.text = file;
-                    fileInput.add(option);
-                });
-            })
-            .catch(function(error) {
-                console.error('Error fetching available files:', error);
-            });
-        }
-
-        // Function to be called when the page loads
-        window.onload = function() {
-            fetchAvailableFiles();
-        };
-
-        function loadFile() {
-          var selectedFile = document.getElementById('fileInput').value;
-
-          console.log("Selected File", selectedFile);
-
-          $.ajax({
-            type: 'POST',
-            url: '/load_file',
-            data: { textfield: selectedFile },
-            success: function(response) {
-                console.log(response);
-            },
-            error: function(error) {
-                console.error('Error:', error);
-            }
-        });
-      }
-
-      function speedSelect() {
-        var selectedFile = document.getElementById('speedInput').value;
-
-        console.log("Selected File", selectedFile);
-
-        $.ajax({
-          type: 'POST',
-          url: '/speed_select',
-          data: { textfield: selectedFile },
-          success: function(response) {
-              console.log(response);
-          },
-          error: function(error) {
-              console.error('Error:', error);
-          }
-        });
-      }
-
-      
-
-        </script>
     
 
 

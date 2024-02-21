@@ -93,10 +93,11 @@ socket.on('connect', function() {
 var lastUpdateTimestamp = performance.now();
 
 socket.on('update_data', function(msg) {
-    //console.log('Received data:', msg.data);
+    //console.log('Received data:', msg.data.length);
 
 
-    if (msg == null) {
+
+    if (msg == null || msg.data==0) {
         // If the length is not as expected, do not update the chart
         console.warn('no valid message');
         return;

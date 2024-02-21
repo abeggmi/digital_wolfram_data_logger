@@ -112,8 +112,8 @@ h1 {
 }
 
 .lamp {
-  width: 20px;
-  height: 20px;
+  width: 14px;
+  height: 14px;
   border-radius: 50%;
   background-color: red; /* Default color */
   display: inline-block;
@@ -125,5 +125,12 @@ h1 {
  .lamp.green {
   background-color: green;
 }
+
+.lamp-on{
+  background-color: green;
+}
+
+
+
 
 

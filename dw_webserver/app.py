@@ -10,7 +10,11 @@ import socket
 import struct
 from load_data import load_data
 import os
-
+import sys
+sys.path.append('./DW_Classes')
+from DW_Condition_Classes import DataHandler
+import argparse
+from  scipy import signal
 
 app = Flask(__name__)
 socketio = SocketIO(app)
@@ -19,8 +23,8 @@ socketio = SocketIO(app)
 nr_of_datapoints = 500
 
 # Parameters and Variables for Replay Mode
-UPLOAD_FOLDER = '/home/isc/temp'  # Set the fixed path on the server
-app.config['UPLOAD_FOLDER'] = UPLOAD_FOLDER
+UPLOAD_FOLDER = 'E:/temp/example_data/'  # Set the fixed path on the server
+
 
 voltage_data = None
 current_data = None
@@ -28,7 +32,10 @@ emit_index = 0;
 replay_running=0;
 replay_thread_running = 0;
 replay_speed = 0.25;
-
+resample_factor = 4;
+asm = []
+arc = []
+asa = []
 
 
 # Function to generate random data and emit it via WebSocket
@@ -78,12 +85,13 @@ def handle_connect():
 
 def udp_receiver():
     
+    print("UDP Receiver started")
     UDP_IP = "127.0.0.1"
     UDP_PORT = 5006
     sock = socket.socket(socket.AF_INET,socket.SOCK_DGRAM)
     sock.bind((UDP_IP,UDP_PORT))
    
-    print("hello from receiver")
+    
     ARRAY_SIZE = 1000
     i = 0;
     start = time.time()
@@ -93,35 +101,28 @@ def udp_receiver():
         data,addr = sock.recvfrom(ARRAY_SIZE*4);
         float_array = struct.unpack(f'{ARRAY_SIZE}f',data)
       
-        
         socketio.emit('update_data', {'data': list(float_array)}, namespace='/test')
         
-        if (i==100):
-            i= 0;
-            print("voltage data: ")
-            print(float_array[0:10])
-            print("voltage data: ")
-            print(float_array[500:510])
-            #print("time: ", time.time()-start)
-        else:
-            i+=1;
  
 @app.route('/btn_start_click', methods=['POST'])
 def button_start_click():
-    textfield_value = request.form.get('textfield', '')
-    print("measurement Name", textfield_value)
-    # send start to C Programm
-    print('Button Start Clicked! State:')  
+    print('Button Start Measurement Clicked!')  
     
+    # get File Name
+    textfield_value = request.form.get('textfield', '')
+    print("Measurement Name", textfield_value)
+ 
+    # Open UDP Socket and send start message
     UDP_IP = "127.0.0.1"
     UDP_PORT = 8585
     message_buffer = bytearray(b'\x00'*32)
     message_buffer[:5]=b'start'
     message_buffer[5:]=textfield_value.encode()
-    print(message_buffer)
+
     sock = socket.socket(socket.AF_INET,socket.SOCK_DGRAM)
     sock.sendto(message_buffer,(UDP_IP,UDP_PORT))
-
+    
+    # close socket
     sock.close()
         
     return jsonify({'message': 'Button Start Clicked!'})
@@ -129,10 +130,10 @@ def button_start_click():
 
 @app.route('/btn_stop_click', methods=['POST'])
 def button_stop_click():
-    # send stop to C Programm
     
-    print('Button Stop Clicked! State:')  
+    print('Button Stop Measurement Clicked!')  
     
+    # Open UDP Socket and send stop message
     UDP_IP = "127.0.0.1"
     UDP_PORT = 8585
     message_buffer = bytearray(b'\x00'*32)
@@ -145,12 +146,12 @@ def button_stop_click():
 
 @app.route('/btn_auto_trig_click', methods=['POST'])
 def button_auto_trig_click():
-    # send stop to C Programm
-    textfield_value = request.form.get('textfield', '')
-    print("measurement Name", textfield_value)
     
     print('Button Auto Trig Stop Clicked! State:')  
+    textfield_value = request.form.get('textfield', '')
+    print("Measurement Name", textfield_value)
     
+    # Open UDP Socket and send auto trigger message   
     UDP_IP = "127.0.0.1"
     UDP_PORT = 8585
     message_buffer = bytearray(b'\x00'*32)
@@ -177,32 +178,105 @@ def button_clear_click():
 
 def get_available_files():
     # Get a list of available files in the specified directory
-    return [f for f in os.listdir(app.config['UPLOAD_FOLDER']) if os.path.isfile(os.path.join(app.config['UPLOAD_FOLDER'], f))]
+    return [f for f in os.listdir(app.config['UPLOAD_FOLDER']) if os.path.isfile(os.path.join(app.config['UPLOAD_FOLDER'], f)) and f.endswith('.bin')]
+    # return [f for f in os.listdir(app.config['UPLOAD_FOLDER']) if os.path.isfile(os.path.join(app.config['UPLOAD_FOLDER'], f))]
 
 
 # emit file routine for replay mode
 def emit_file_data():
-    print("hello from replay thread")
+    print("Hello from replay thread!")
     global emit_index
     global replay_running
     global replay_speed
-    nr_of_pakets = len(voltage_data)//nr_of_datapoints
-    print(nr_of_pakets)
+    global resample_factor
+    global asm, arc, asa
+    nr_of_pakets = len(voltage_data)//nr_of_datapoints//resample_factor
+    
+    # instantiate condition finder class
+    conditionFinder = DataHandler()
+    
+    # reset status lamps
+    socketio.emit('update_status_ARC', {'data': "red"}, namespace='/test')
+    socketio.emit('update_status_ASA', {'data': "red"}, namespace='/test')
+    socketio.emit('update_status_ASM', {'data': ""}, namespace='/test')
+    
     data = np.zeros(2*nr_of_datapoints)
     
-    print(replay_thread_running)
-    print(replay_running)
+    # arrays for conditions with initialisation
+    asm.append(0)
+    arc.append(0)
+    asa.append(0)
+
     
     
     while(replay_thread_running==1):
-        print("while 1")
 
         while(replay_running==1 and emit_index<nr_of_pakets):
-            print("emit data")
-            data[0:nr_of_datapoints]= voltage_data[emit_index*nr_of_datapoints:emit_index*nr_of_datapoints+nr_of_datapoints];
-            data[nr_of_datapoints:2*nr_of_datapoints]=current_data[emit_index*nr_of_datapoints:emit_index*nr_of_datapoints+nr_of_datapoints];
+
+            data[0:nr_of_datapoints]= signal.decimate(voltage_data[emit_index*nr_of_datapoints*resample_factor:emit_index*nr_of_datapoints*resample_factor+nr_of_datapoints*resample_factor],resample_factor);
+            data[nr_of_datapoints:2*nr_of_datapoints]=signal.decimate(current_data[emit_index*nr_of_datapoints*resample_factor:emit_index*nr_of_datapoints*resample_factor+nr_of_datapoints*resample_factor], resample_factor);
             socketio.emit('update_data_replay', {'data': data.tolist()}, namespace='/test')
             time.sleep(0.05*1/replay_speed)  # Adjust the sleep time based on your desired update rate
+            
+            for i in range(2):
+                offset = emit_index*nr_of_datapoints*resample_factor+i*1000
+                condition = conditionFinder.run(voltage_data[offset:offset+1000])
+                asm.append(condition['ASM'])
+                arc.append(condition['Arc'])
+                asa.append(condition['ASA'])
+                print("condition for ", emit_index, " ", condition)
+                
+        
+   
+            # check if something did change
+            if (arc[-2]!=arc[-3]):
+                if (arc[-2]==1):
+                    socketio.emit('update_status_ARC', {'data': "green"}, namespace='/test')
+                    print("ARC on")
+                if (arc[-2]==0):
+                    socketio.emit('update_status_ARC', {'data': "red"}, namespace='/test')
+                    print("ARC off")
+            if (asa[-2]!=asa[-3]):
+                if (asa[-2]==1):
+                    socketio.emit('update_status_ASA', {'data': "green"}, namespace='/test')
+                    print("ASA on")
+                if (asa[-2]==0):
+                    socketio.emit('update_status_ASA', {'data': "red"}, namespace='/test')
+                    print("ASA off")
+                    
+            
+            if (arc[-1]!=arc[-2]):
+                if (arc[-1]==1):
+                    socketio.emit('update_status_ARC', {'data': "green"}, namespace='/test')
+                    print("ARC on")
+                if (arc[-1]==0):
+                    socketio.emit('update_status_ARC', {'data': "red"}, namespace='/test')
+                    print("ARC off")
+                    
+            if (asa[-1]!=asa[-2]):
+                if (asa[-1]==1):
+                    socketio.emit('update_status_ASA', {'data': "green"}, namespace='/test')
+                    print("ASA on")
+                if (asa[-1]==0):
+                    socketio.emit('update_status_ASA', {'data': "red"}, namespace='/test')
+                    print("ASA off")
+                    
+            # check ASM
+            if (asm[-2]!=asm[-3]):
+                if (asm[-2]==1):
+                    socketio.emit('update_status_ASM', {'data': "HF"}, namespace='/test')
+                    print("HF detected")
+                if (asm[-2]==2):
+                    socketio.emit('update_status_ASM', {'data': "TOUCH"}, namespace='/test')
+                    print("TOUCH detected")
+                    
+            if (asm[-1]!=asm[-2]):
+                if (asm[-1]==1):
+                    socketio.emit('update_status_ASM', {'data': "HF"}, namespace='/test')
+                    print("HF detected")
+                if (asm[-1]==2):
+                    socketio.emit('update_status_ASM', {'data': "TOUCH"}, namespace='/test')
+                    print("TOUCH detected")
             
             emit_index+=1
             
@@ -212,12 +286,12 @@ def emit_file_data():
             
     emit_index=0;
         
-    print("bye from emit file data thread");
+    print("Bye from replay thread");
 
 # Get the list of available files
 @app.route('/get_files', methods=['GET'])
 def get_files():
-    print("hello from get files")
+    print("Get Files!")
     # Provide the list of available files as a JSON response
     return jsonify({'available_files': get_available_files()})
 
@@ -230,16 +304,47 @@ def button_replay_start_click():
     if (replay_running==0):
         # Start the data emission in a separate thread
         replay_running = 1
-        print('Button Replay Start Clicked! State:')
+        print('Button Replay Start Clicked!')
     elif (replay_running==1):
         replay_running =0;
-        print('Button Replay Pause Clicked! State:')
+        print('Button Replay Pause Clicked!')
     
     return jsonify({'message': 'Button Replay Start/Pause Clicked!'})
+
+# Replay Start/Pause Button
+@app.route('/btn_replay_stop_click', methods=['POST'])
+def button_replay_stop_click():
+    global replay_thread_running
+    
+    replay_thread_running=0;
+    
+    print('Button Replay Stop Clicked! State:')
+    
+    
+    return jsonify({'message': 'Replay Unloaded!'})
+
 
 # Replay Clear Button
 @app.route('/btn_replay_clear_click', methods=['POST'])
 def button_replay_clear_click():
+    global emit_index, replay_running
+    global asm, arc, asa
+    
+    # reset all replay related variables
+    replay_running = 0;
+    emit_index = 0;
+  
+    asm = []
+    arc = []
+    asa = []
+    asm.append(0)
+    arc.append(0)
+    asa.append(0)
+    
+    # reset status lamps
+    socketio.emit('update_status_ARC', {'data': "red"}, namespace='/test')
+    socketio.emit('update_status_ASA', {'data': "red"}, namespace='/test')
+    socketio.emit('update_status_ASM', {'data': ""}, namespace='/test')
 
     print('Button Replay Clear Clicked!')
     return jsonify({'message': 'Button Replay Clear Clicked!'})
@@ -261,6 +366,7 @@ def button_replay_forward_click():
 # load file
 @app.route('/load_file', methods=['POST'])
 def load_file():
+    print("Load File!")
     global voltage_data,current_data
     global replay_running
     global replay_thread_running
@@ -268,42 +374,38 @@ def load_file():
     # if replay is running stop replay
     if (replay_thread_running==1):
         replay_thread_running= 0;
-        print("replay stopped")
+        print("Replay Stopped")
         time.sleep(0.5)
         
     # get the file name
     textfield_value = request.form.get('textfield', '')
     
     file_path = os.path.join(UPLOAD_FOLDER, textfield_value);
-    print(file_path)
     
     voltage_data=None
     current_data=None
     dusk = time.time()
     voltage_data, current_data, legal_data = load_data(file_path)
     dawn = time.time()
-    print("time to load file: ", dawn-dusk)
     
     # notify legality of data
     if legal_data:
         status = "Data is legal"
+        print("Data is legal")
     else:
         status = "Data is not legal"
+        print("Data is not legal")
 
     socketio.emit('update_status', {'data': legal_data}, namespace='/test')
     
     # start replay thread
-    print("start replay thread")
     replay_thread_running=1;
     dusk = time.time()
     data_thread = threading.Thread(target=emit_file_data)
     data_thread.daemon = True
     data_thread.start()
     dawn = time.time()
-    print("time to start replay thread: ", dawn-dusk)
-    
-    
-    print("measurement Name", textfield_value)
+
     return jsonify({'message': f'Textfield Value: {textfield_value}'})  
     
 # File selected
@@ -331,7 +433,23 @@ def speed_selected():
 
 
 if __name__ == '__main__':
+
+    # Create ArgumentParser object
+    parser = argparse.ArgumentParser(description="Script with two arguments")
+    
+     # Add arguments to the parser
+    parser.add_argument("--replay_folder_path", type=str, default=".", help="Path argument (default: current directory)")
+    
+    # Parse the command line arguments
+    args = parser.parse_args()
+    
+    # Validate and normalize the path
+    UPLOAD_FOLDER = os.path.abspath(args.replay_folder_path)
+    app.config['UPLOAD_FOLDER'] = UPLOAD_FOLDER
+    print("replay folder path: ",UPLOAD_FOLDER)
+    
     # Start the data emission in a separate thread
+    print("Starting Python Webserver...")
     data_thread = threading.Thread(target=udp_receiver)
     #data_thread.daemon = True
     data_thread.start()

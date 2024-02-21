@@ -74,8 +74,8 @@ var chart = new Chart(ctx, {
             },
             y:{
                 type:'linear',
-                min : -10,
-                max : 10,
+                min : -100,
+                max : 100,
             },
             y2:{
                 type:'linear',
@@ -134,10 +134,25 @@ socket.on('update_data_replay', function(msg) {
 });
 
 socket.on('update_status', function(msg) {
-    console.log('Received data:', msg.data);
+    
     updateLampColor();
 
 
+});
+
+socket.on('update_status_ASA', function(msg) {
+    console.log("ASA Message", msg.data)
+    updateLampColorASA(msg.data);
+});
+
+socket.on('update_status_ARC', function(msg) {
+    console.log("ARC Message", msg.data)
+    updateLampColorARC(msg.data);
+});
+
+socket.on('update_status_ASM', function(msg) {
+    console.log("ASM Message", msg.data)
+    updateLampColorASM(msg.data);
 });
 
 // JavaScript code to handle button click start
@@ -228,6 +243,135 @@ $(document).ready(function () {
     });
 });
 
+   // Function to update the lamp color based on conditions
+   function updateLampColor() {
+    // Your conditions here
+    var conditionsMet = true; // Replace this with your actual conditions
+
+    // Get the lamp element
+    var lamp = document.getElementById("statusLamp");
+
+    // Update the class to change the color
+    lamp.classList.toggle("green", conditionsMet);
+  }
 
 
+  function updateLampColorASA(color) {
+
+
+    // Get the lamp element
+    var lamp = document.getElementById("statusLampASA");
+
+    // Update the class to change the color
+    if (color=="green"){
+      if (!lamp.classList.contains('lamp-on')){
+        lamp.classList.add('lamp-on');
+      } 
+    } else {
+      if (lamp.classList.contains('lamp-on')){
+        lamp.classList.remove('lamp-on');
+      }
+    }
+  }
+
+  function updateLampColorARC(color) {
+
+    // Get the lamp element
+    var lamp = document.getElementById("statusLampARC");
+
+    // Update the class to change the color
+    if (color=="green"){
+      if (!lamp.classList.contains('lamp-on')){
+        lamp.classList.add('lamp-on');
+      } 
+    } else {
+      if (lamp.classList.contains('lamp-on')){
+        lamp.classList.remove('lamp-on');
+      }
+    }
+  }
+
+  function updateLampColorASM(text) {
+    console.log("Set ASM Text", text);
+    document.getElementById("textASM").value = text;
+  }
+
+  function fetchAvailableFiles() {
+    fetch('/get_files')
+    .then(function(response) {
+        return response.json();
+    })
+    .then(function(data) {
+        // Update the options in the file input dropdown
+        var fileInput = document.getElementById('fileInput');
+        fileInput.innerHTML = '<option value="">Select a file from the server</option>';
+        data.available_files.forEach(function(file) {
+            var option = document.createElement('option');
+            option.value = file;
+            option.text = file;
+            fileInput.add(option);
+        });
+    })
+    .catch(function(error) {
+        console.error('Error fetching available files:', error);
+    });
+}
+
+// Function to be called when the page loads
+window.onload = function() {
+    fetchAvailableFiles();
+};
+
+window.onunload=function(){
+  console.log("Unload Replay Page");
+
+  $.ajax({
+    type: 'POST',
+    url: '/btn_replay_stop_click',
+    //data: { textfield: textfieldValue },
+    success: function(response) {
+        console.log(response);
+    },
+    error: function(error) {
+        console.error('Error:', error);
+    }
+  });
+}
+
+
+function loadFile() {
+  var selectedFile = document.getElementById('fileInput').value;
+
+  console.log("Selected File", selectedFile);
+
+  $.ajax({
+    type: 'POST',
+    url: '/load_file',
+    data: { textfield: selectedFile },
+    success: function(response) {
+        console.log(response);
+    },
+    error: function(error) {
+        console.error('Error:', error);
+    }
+});
+}
+
+function speedSelect() {
+var selectedFile = document.getElementById('speedInput').value;
+
+console.log("Selected File", selectedFile);
+
+$.ajax({
+  type: 'POST',
+  url: '/speed_select',
+  data: { textfield: selectedFile },
+  success: function(response) {
+      console.log(response);
+  },
+  error: function(error) {
+      console.error('Error:', error);
+  }
+});
+}
 
