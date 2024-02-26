@@ -65,7 +65,7 @@ var chart = new Chart(ctx, {
         spanGaps: true,
         animation: false,
         showLines: false,
-        maintainAspectRatio: false,
+
         scales: {
             x: {
                 type: 'linear',

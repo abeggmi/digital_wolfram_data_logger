@@ -2,6 +2,17 @@
   --main-color:#097479 ; /* Default color #333 #097479*/
 }
 
+.custom-background {
+  background-color: #097479; /* Replace with your desired color */
+  color: #ffffff; /* Optional: Set text color for better contrast */
+ 
+}
+
+.icon-color{
+  color:#ffffff;
+}
+
+
 
 body {
     padding-top: 56px; /* Adjust this value based on your fixed navbar height */
@@ -12,6 +23,15 @@ body {
 .custom-navbar {
   background-color: var(--main-color); /* Replace with your desired color code */
 }
+.nav >li>a:hover{
+  color:rgb(160, 155, 155);
+}
+
+.nav >li>a{
+  color:white;
+  background-color:#097479;
+}
+
 
 .sidebar {
     height: 100vh;

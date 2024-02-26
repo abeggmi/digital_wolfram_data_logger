@@ -7,11 +7,12 @@
   <link rel="stylesheet" href="{{ url_for('static', filename='bootstrap.min.css') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='all.min.css') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
-  <script src="{{ url_for('static', filename='chart.min.js') }}"></script>
+  
   <link rel="stylesheet" href="{{ url_for('static', filename='fontawesome/css/fontawesome.css') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='fontawesome/css/brands.css') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='fontawesome/css/solid.css') }}">
   <!--<script src="https://cdn.plot.ly/plotly-latest.min.js"></script>-->
+  <script src="{{ url_for('static', filename='chart.min.js') }}"></script>
   <script src="{{ url_for('static', filename='socket.io.js') }}"></script>
   
 </head>
@@ -23,35 +24,37 @@
 
   <div class="container-fluid">
     <div class="row">
-      <nav class="col-md-2 d-none d-md-block sidebar">
-        <div class="sidebar-sticky">
-          <ul class="nav flex-column">
-            <li class="nav-item">
-              <a class="nav-link" href="{{ url_for('index') }}">
-                <i class="fas fa-home"></i> Home
-              </a>
-            </li>
-            <li class="nav-item">
-              <a class="nav-link" href="{{ url_for('plot') }}">
-                <i class="fas fa-chart-bar"></i> Live View
-              </a>
-            </li>
-            <li class="nav-item">
-              <a class="nav-link" href="{{ url_for('replay') }}">
-                <i class="fas fa-chart-bar"></i> Replay
-              </a>
-            </li>
-            <li class="nav-item">
-              <a class="nav-link" href="{{ url_for('settings') }}">
-                <i class="fas fa-cogs"></i> Settings
-              </a>
-            </li>
-            <!-- Add more links as needed -->
-          </ul>
-        </div>
-      </nav>
 
-      <main role="main" class="col-md-10 ml-sm-auto col-lg-11 px-4">
+      <div class="col-auto col-md-2 col-xl-1 px-sm-2 px-0 text-white custom-background">
+        <div class="d-flex flex-column align-items-center align-items-sm-start px-3 pt-2 min-vh-100 ">
+            <ul class="nav nav-pills flex-column mb-sm-auto mb-0 align-items-center align-items-sm-start" id="menu">
+              <li class="nav-item ">
+                <a class="nav-link align-middle px-0" href="{{ url_for('index') }}">
+                  <i class="fas fa-home "></i>  <span class="ms-1 d-none d-sm-inline ">Home</span>
+                </a>
+              </li>
+              <li class="nav-item">
+                <a class="nav-link align-middle px-0" href="{{ url_for('plot') }}">
+                  <i class="fas fa-chart-bar "></i> <span class="ms-1 d-none d-sm-inline ">Live View</span>
+                </a>
+              </li>
+              <li class="nav-item">
+                <a class="nav-link align-middle px-0" href="{{ url_for('replay') }}">
+                  <i class="fas fa-chart-bar "></i> <span class="ms-1 d-none d-sm-inline">Replay</span>
+                </a>
+              </li>
+              <li class="nav-item">
+                <a class="nav-link align-middle px-0" href="{{ url_for('settings') }}">
+                  <i class="fas fa-cogs icon-color"></i> <span class="ms-1 d-none d-sm-inline text-white">Settings</span>
+                </a>
+              </li>
+            </ul>
+        </div>
+      </div>
+      
+
+      <div class="col py-3">
+      
         <!-- Your main content goes here -->
         <h1>Live View</h1>
         <div class ="navigation-header">
@@ -62,23 +65,23 @@
             <label for="measurementName">Measurement Name:</label>
             <input type="text" id="measurementName" name="measurementName">
             
+          </div>
         </div>
+        <!-- <div class="chart-container">
+            <canvas id="live-chart" ></canvas>
         </div>
-    <!--<div class="chart-container">
-        <canvas id="live-chart" ></canvas>
-     </div>
-     -->
+         -->
     
-     
-     <canvas id="live-chart" width="800" height="300"></canvas> 
-
+        
+         <div>
+          <canvas id="live-chart" height="100"></canvas>  
+        </div>
      
     
     
-   
-      <!--<div id="plot"></div>-->
       
-    </main>
+ 
+      </div>
     </div>
   </div>
 

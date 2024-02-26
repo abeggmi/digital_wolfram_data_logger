@@ -23,7 +23,7 @@ socketio = SocketIO(app)
 nr_of_datapoints = 500
 
 # Parameters and Variables for Replay Mode
-UPLOAD_FOLDER = 'E:/temp/example_data/'  # Set the fixed path on the server
+UPLOAD_FOLDER = 'C:/Users/Mirjam/work/example_data/'  # Set the fixed path on the server
 
 
 voltage_data = None
@@ -438,7 +438,7 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser(description="Script with two arguments")
     
      # Add arguments to the parser
-    parser.add_argument("--replay_folder_path", type=str, default=".", help="Path argument (default: current directory)")
+    parser.add_argument("--replay_folder_path", type=str, default="C:/Users/Mirjam/work/example_data/", help="Path argument (default: current directory)")
     
     # Parse the command line arguments
     args = parser.parse_args()

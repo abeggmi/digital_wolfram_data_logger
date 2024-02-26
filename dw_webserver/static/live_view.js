@@ -73,13 +73,13 @@ var chart = new Chart(ctx, {
             },
             y:{
                 type:'linear',
-                min : -25000,
-                max : 25000,
+                min : -10,
+                max : 10,
             },
             y2:{
                 type:'linear',
-                min : -25000,
-                max : 25000,
+                min : -10,
+                max : 10,
             }
         }
         
