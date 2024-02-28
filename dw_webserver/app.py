@@ -15,6 +15,8 @@ sys.path.append('./DW_Classes')
 from DW_Condition_Classes import DataHandler
 import argparse
 from  scipy import signal
+import psutil
+import shutil
 
 app = Flask(__name__)
 socketio = SocketIO(app)
@@ -24,7 +26,7 @@ nr_of_datapoints = 500
 
 # Parameters and Variables for Replay Mode
 UPLOAD_FOLDER = 'C:/Users/Mirjam/work/example_data/'  # Set the fixed path on the server
-
+USB_DRIVE = ''
 
 voltage_data = None
 current_data = None
@@ -72,6 +74,10 @@ def settings():
 @app.route('/replay')
 def replay():
     return render_template('replay.html')
+
+@app.route('/file_transfer')
+def file_transfer():
+    return render_template('file_transfer.html')
 
 # SocketIO event handler
 @socketio.on('connect', namespace='/test')
@@ -431,6 +437,100 @@ def speed_selected():
     print("selected speed", replay_speed)
     return jsonify({'message': f'Textfield Value: {textfield_value}'})  
 
+#======================================================================
+# FILE TRANSFER
+#======================================================================
+def list_usb_drives():
+    usb_drives = []
+
+    for partition in psutil.disk_partitions():
+        if 'removable' in partition.opts or 'usb' in partition.opts:
+            usb_drives.append(partition.device)
+
+    return usb_drives
+
+# Get the list of available files
+@app.route('/get_drives', methods=['GET'])
+def get_usb_drives():
+    global USB_DRIVE
+    print("Get Drives!")
+    # Provide the list of available files as a JcSON response
+    list_of_drives = list_usb_drives()
+    print(len(list_of_drives))
+    
+    USB_DRIVE = ''
+
+        
+    return jsonify({'available_drives': list_usb_drives()})
+
+def copy_file_safely(source_path, destination_path):
+    # Check if the source file exists
+    if not os.path.exists(source_path):
+        print(f"Error: Source file '{source_path}' does not exist.")
+        return
+
+    # Check if the destination path is valid
+    if not os.path.isdir(destination_path):
+        print(f"Error: Destination path '{destination_path}' is not a valid directory.")
+        return
+    
+    # check if file in destination path already exists
+    if os.path.exists(os.path.join(destination_path, os.path.basename(source_path))):
+        print(f"Error: File '{os.path.basename(source_path)}' already exists in '{destination_path}'.")
+        return
+
+    # Copy the file if both checks pass
+    shutil.copy2(source_path, os.path.join(destination_path, os.path.basename(source_path)))
+    print(f"File copied successfully from '{source_path}' to '{destination_path}'.")
+    return True
+
+@app.route('/copy_files', methods=['POST'])
+def handle_selected_values():
+    data = request.get_json()
+    selected_values = data.get('selectedValues', [])
+    copied_files = []
+    
+    print(selected_values)
+    
+    if USB_DRIVE == "":
+        print("No USB Drive selected")
+        return jsonify({'error': 'No USB Drive selected!'})
+    else:
+        # copy selected files to USB drive
+        for file in selected_values:
+            
+            if (copy_file_safely(os.path.join(UPLOAD_FOLDER, file), USB_DRIVE)):
+                copied_files.append(file)
+
+
+    # Return a response if necessary
+    
+    return jsonify({'message': copied_files})
+
+# File selected
+@app.route('/select_drive', methods=['POST'])
+def select_drive():
+    global USB_DRIVE
+    print('Drive selected!')
+    
+    textfield_value = request.form.get('textfield', '')
+    
+    print("usb drive ", textfield_value)
+    USB_DRIVE= textfield_value
+    
+    # check if USB_Drive is valid
+    if os.path.isdir(USB_DRIVE):
+        print("USB Drive is valid")
+        
+        # get list of all binary files in USB Drive
+        usb_files = [f for f in os.listdir(USB_DRIVE) if os.path.isfile(os.path.join(USB_DRIVE, f)) and f.endswith('.bin')]
+        print(usb_files)
+        
+    else:
+        print("USB Drive is not valid")
+    
+    return jsonify({'message': usb_files})  
+
 
 if __name__ == '__main__':
 
@@ -438,7 +538,7 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser(description="Script with two arguments")
     
      # Add arguments to the parser
-    parser.add_argument("--replay_folder_path", type=str, default="C:/Users/Mirjam/work/example_data/", help="Path argument (default: current directory)")
+    parser.add_argument("--replay_folder_path", type=str, default="E:/temp/example_data", help="Path argument (default: current directory)")
     
     # Parse the command line arguments
     args = parser.parse_args()

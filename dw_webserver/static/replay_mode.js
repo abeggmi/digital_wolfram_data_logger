@@ -320,6 +320,7 @@ $(document).ready(function () {
 // Function to be called when the page loads
 window.onload = function() {
     fetchAvailableFiles();
+    console.log("Hello from Fetch Files");
 };
 
 window.onunload=function(){
