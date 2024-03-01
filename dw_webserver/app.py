@@ -226,9 +226,9 @@ def emit_file_data():
             
             for i in range(2):
                 offset = emit_index*nr_of_datapoints*resample_factor+i*1000
-                condition = conditionFinder.run(voltage_data[offset:offset+1000])
+                condition = conditionFinder.run(voltage_data[offset:offset+1000],current_data[offset:offset+1000])
                 asm.append(condition['ASM'])
-                arc.append(condition['Arc'])
+                arc.append(condition['AON'])
                 asa.append(condition['ASA'])
                 print("condition for ", emit_index, " ", condition)
                 
