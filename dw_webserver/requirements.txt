@@ -4,3 +4,4 @@ eventlet
 numpy
 matplotlib
 scipy
+psutil
