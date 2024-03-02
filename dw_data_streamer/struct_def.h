@@ -14,6 +14,7 @@ struct channelData{
     uint32_t write_index;
     uint32_t read_index;
     uint32_t timestamps[NR_OF_BLOCKS*VALUES_PER_BLOCK];
+    uint16_t values_per_block;
 };
 
 #endif

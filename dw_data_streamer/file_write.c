@@ -73,11 +73,12 @@ void extractAndWriteDataFilter(uint8_t* buffer,FILE *file){
         // check channels 
         for (uint8_t i = 0;i<8;i++){
             if (buffer[FILTER_BLOCK-(header_channel_offset+3*i)]==1){ // channel is set
-                printf("channel %d set.\n", i);
+                // printf("channel %d set.\n", i);
                 
                 // extract number of bytes to read for this channel
                 number_of_values_to_read = (buffer[FILTER_BLOCK-(header_channel_offset+3*i+1)]<<8)|(buffer[FILTER_BLOCK-(header_channel_offset+3*i+2)]);
-                printf("number_of_bytes to read %d\n",number_of_values_to_read);
+                // printf("number_of_bytes to read %d\n",number_of_values_to_read);
+                channelDataArray[i]->values_per_block=number_of_values_to_read; // write the values
 
                 // write to file
                 fwrite(&i,sizeof(uint8_t),1,file);                         // write channel number
@@ -101,8 +102,7 @@ void extractAndWriteDataFilter(uint8_t* buffer,FILE *file){
                     fwrite(&(channelDataArray[i]->data[write_index_channel]),sizeof(int16_t), 1, file);
 
                     // incrrement indices
-                    write_index_channel+=1
-                    ; 
+                    write_index_channel+=1; 
                     read_index+=2;          // since read buffer is uint8
 
                 }
@@ -115,6 +115,8 @@ void extractAndWriteDataFilter(uint8_t* buffer,FILE *file){
 
                 // update write index again
                 channelDataArray[i]->write_index = write_index_channel;
+
+                
 
             }
         }

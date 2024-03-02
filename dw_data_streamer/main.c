@@ -233,6 +233,24 @@ void *udpReceiveThread(void *arg){
                     // extract filename and add timestamp to it
                     filename = buffer+5;
 
+                    dataCH0 = createChannelData();
+                    dataCH1 = createChannelData();
+                    dataCH2 = createChannelData();
+                    dataCH3 = createChannelData();
+                    dataCH4 = createChannelData();
+                    dataCH5 = createChannelData();
+                    dataCH6 = createChannelData();
+                    dataCH7 = createChannelData();
+
+                    channelDataArray[0]=dataCH0;
+                    channelDataArray[1]=dataCH1;
+                    channelDataArray[2]=dataCH2;
+                    channelDataArray[3]=dataCH3;
+                    channelDataArray[4]=dataCH4;
+                    channelDataArray[5]=dataCH5;
+                    channelDataArray[6]=dataCH6;
+                    channelDataArray[7]=dataCH7;
+
                     // start file write
                     startFileWrite(filename);
 
@@ -263,6 +281,15 @@ void *udpReceiveThread(void *arg){
                     block_index = 0;
                     write_index = 0;
                     read_index = 0;
+
+                    destroyChannelData(dataCH0);
+                    destroyChannelData(dataCH1);
+                    destroyChannelData(dataCH2);
+                    destroyChannelData(dataCH3);
+                    destroyChannelData(dataCH4);
+                    destroyChannelData(dataCH5);
+                    destroyChannelData(dataCH6);
+                    destroyChannelData(dataCH7);
                     
 
                     printf("stop measurement\n");
@@ -307,79 +334,22 @@ void *udpReceiveThread(void *arg){
 
 int main(){
 
-    dataCH0 = createChannelData();
-    dataCH1 = createChannelData();
-    dataCH2 = createChannelData();
-    dataCH3 = createChannelData();
-    dataCH4 = createChannelData();
-    dataCH5 = createChannelData();
-    dataCH6 = createChannelData();
-    dataCH7 = createChannelData();
+   
 
-    channelDataArray[0]=dataCH0;
-    channelDataArray[1]=dataCH1;
-    channelDataArray[2]=dataCH2;
-    channelDataArray[3]=dataCH3;
-    channelDataArray[4]=dataCH4;
-    channelDataArray[5]=dataCH5;
-    channelDataArray[6]=dataCH6;
-    channelDataArray[7]=dataCH7;
-
-
-    
-
-
-
-    
 
     // configure exit of main programm
     signal(SIGINT,signal_handler);
 
     // start UDP Receive
-    //startUDPReceiveCommunication();
-
-    // DEBUG
-    printf("===================================================\n");
-    printf("start measurement\n");
-
-    // extract filename and add timestamp to it
-    char* filename = "dummy";
-
-    // start file write
-    startFileWrite(filename);
-
-    // start serial thread
-    startSerialCommunication();
-
-    // start udp thread
-    //startUDPCommunication();
-
+    startUDPReceiveCommunication();
 
 
     while(!exit_requested){
         //printf("Hello from main thread.\n");
     }
 
-    // stop udp thread
-    //stopUDPCommunication();
-
-    //stop serial Communication
-    stopSerialCommunication();
-
-    // stop file write
-    stopFileWrite();
-
-    // stop UDP Receive
-    //stopUDPReceiveCommunication();
-
-    destroyChannelData(dataCH0);
-    destroyChannelData(dataCH1);
-    destroyChannelData(dataCH2);
-    destroyChannelData(dataCH3);
-    destroyChannelData(dataCH4);
-    destroyChannelData(dataCH5);
-    destroyChannelData(dataCH6);
-    destroyChannelData(dataCH7);
+   
+    stopUDPReceiveCommunication();
 
 
 

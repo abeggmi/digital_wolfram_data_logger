@@ -12,5 +12,6 @@ extern int16_t voltage_data[NR_OF_BLOCKS*VALUES_PER_BLOCK];
 extern uint32_t timestamp_data[NR_OF_BLOCKS*VALUES_PER_BLOCK];
 
 extern uint32_t block_index;
+extern struct channelData* channelDataArray[8];
 
 #endif
