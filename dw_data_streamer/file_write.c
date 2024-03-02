@@ -48,33 +48,110 @@ int synchronize_reception(uint8_t* buffer){
     return control_sequence_found;
 }
 
-/* Function: extractData
+/* Function: extractFilter
 * ---------------------------------------------------------------
-* - extractData from legal buffer (control sequence must be checked before)
-* - bytes 0-2000 correspond to 1000 in16_t values for voltage
-* - bytes 2000-4000 correspond to 1000 int16_t values for current
-* - bytes READ_BLOCK-7:READ_BLOCK-10 correspond to the timestamp
+* - extractData from one Filter (2048) bytes
+* - read header and check which channel data is included
+* - extract channel Data
 */
 
-void extractData(uint8_t* buffer){
-
+void extractAndWriteDataFilter(uint8_t* buffer,FILE *file){
 
     uint32_t tmpstmp = 0;
 
-    tmpstmp |= (uint32_t)buffer[READ_BLOCK-7]<<24;
-    tmpstmp |= (uint32_t)buffer[READ_BLOCK-8]<<16;
-    tmpstmp |= (uint32_t)buffer[READ_BLOCK-9]<<8;
-    tmpstmp |= (uint32_t)buffer[READ_BLOCK-10];
+    tmpstmp |= (uint32_t)buffer[FILTER_BLOCK-45]<<24;
+    tmpstmp |= (uint32_t)buffer[FILTER_BLOCK-46]<<16;
+    tmpstmp |= (uint32_t)buffer[FILTER_BLOCK-47]<<8;
+    tmpstmp |= (uint32_t)buffer[FILTER_BLOCK-48];
 
-    uint32_t offset_reception = VALUES_PER_BLOCK*block_index;
+    uint8_t header_channel_offset=20;
+    uint32_t read_index = 0;
+    uint16_t number_of_values_to_read = 0;
+    // check control sequence again
+    if (buffer[FILTER_BLOCK-5]==0xFF && buffer[FILTER_BLOCK-4]==0x00 && buffer[FILTER_BLOCK-3]==0xFF && buffer[FILTER_BLOCK-2]==0x00 && buffer[FILTER_BLOCK-1]==0xFF){
+    
+        // check channels 
+        for (uint8_t i = 0;i<8;i++){
+            if (buffer[FILTER_BLOCK-(header_channel_offset+3*i)]==1){ // channel is set
+                printf("channel %d set.\n", i);
+                
+                // extract number of bytes to read for this channel
+                number_of_values_to_read = (buffer[FILTER_BLOCK-(header_channel_offset+3*i+1)]<<8)|(buffer[FILTER_BLOCK-(header_channel_offset+3*i+2)]);
+                printf("number_of_bytes to read %d\n",number_of_values_to_read);
 
-     // extract current data 
-    for (int t=0;t<VALUES_PER_BLOCK;t++){
-        voltage_data[offset_reception+t]= (int16_t)((buffer[2*t+1]<<8) | buffer[2*t] );
-        current_data[offset_reception+t]=(int16_t)((buffer[2*VALUES_PER_BLOCK+2*t+1]<<8)|buffer[2*VALUES_PER_BLOCK+2*t]);
-        timestamp_data[offset_reception+t]=tmpstmp;
+                // write to file
+                fwrite(&i,sizeof(uint8_t),1,file);                         // write channel number
+                fwrite(&number_of_values_to_read,sizeof(uint16_t),1,file); // write number of bytes for this channel
+                fwrite(&tmpstmp,sizeof(uint32_t),1,file);                 // write timestmp
 
+                uint32_t write_index_channel = channelDataArray[i]->write_index;
+                for (int k = 0;k<number_of_values_to_read; k++){
+
+                    // check if read index is legal
+                    if (!(read_index<READ_BLOCK))read_index = 0;
+
+                    // reset channel index if necessary
+                    if (!(write_index_channel < (NR_OF_BLOCKS*VALUES_PER_BLOCK))) write_index_channel=0;
+
+                    channelDataArray[i]->data[write_index_channel]=(int16_t)((buffer[read_index+1]<<8) | buffer[read_index] );
+
+                    channelDataArray[i]->timestamps[write_index_channel]=tmpstmp;
+
+                    // write to file
+                    fwrite(&(channelDataArray[i]->data[write_index_channel]),sizeof(int16_t), 1, file);
+
+                    // incrrement indices
+                    write_index_channel+=1
+                    ; 
+                    read_index+=2;          // since read buffer is uint8
+
+                }
+
+                // check if read index is legal
+                if (!(read_index<READ_BLOCK))read_index = 0;
+
+                // reset channel index if necessary
+                if (!(channelDataArray[i]->write_index< (NR_OF_BLOCKS*VALUES_PER_BLOCK))) channelDataArray[i]->write_index=0;
+
+                // update write index again
+                channelDataArray[i]->write_index = write_index_channel;
+
+            }
+        }
     }
+
+}
+
+/* Function: extractData
+* ---------------------------------------------------------------
+* - extractData from legal buffer (control sequence must be checked before)
+* - the buffer contains READ_BLOCK bytes, this inturn consists of NR_OF_DFSDM_FILTER*BUFFER_LENGTH_USB
+* - which means for each Filter on the Microcontroller we have a Block of BUFFER_LENGTH_USB (2048)
+* - we have to 
+*/
+
+void extractData(uint8_t* buffer, FILE *file){
+
+    for (int i = 0;i<3;i++){
+        extractAndWriteDataFilter(&buffer[i*FILTER_BLOCK], file);
+    }
+
+    // uint32_t tmpstmp = 0;
+
+    // tmpstmp |= (uint32_t)buffer[READ_BLOCK-7]<<24;
+    // tmpstmp |= (uint32_t)buffer[READ_BLOCK-8]<<16;
+    // tmpstmp |= (uint32_t)buffer[READ_BLOCK-9]<<8;
+    // tmpstmp |= (uint32_t)buffer[READ_BLOCK-10];
+
+    // uint32_t offset_reception = VALUES_PER_BLOCK*block_index;
+
+    //  // extract current data 
+    // for (int t=0;t<VALUES_PER_BLOCK;t++){
+    //     voltage_data[offset_reception+t]= (int16_t)((buffer[2*t+1]<<8) | buffer[2*t] );
+    //     current_data[offset_reception+t]=(int16_t)((buffer[2*VALUES_PER_BLOCK+2*t+1]<<8)|buffer[2*VALUES_PER_BLOCK+2*t]);
+    //     timestamp_data[offset_reception+t]=tmpstmp;
+
+    // }
 
 }
 
@@ -167,8 +244,10 @@ void *fileThread(void *argument){
             }
         }
 
+
         if (!(read_index<RING_BUFFER_SIZE))read_index = 0;
         pthread_mutex_unlock(&index_mutex);
+
 
         // process temporary buffer but only if a new block was read
         if (distance>=READ_BLOCK){
@@ -179,10 +258,10 @@ void *fileThread(void *argument){
                     
                     if (!(block_index<NR_OF_BLOCKS))block_index=0;
                     
-                    extractData(tmp_buffer);
+                    extractData(tmp_buffer, file); // ToDo extract should have logic for different channels
                     
                     // write data to file
-                    writeBlockToFile(file);
+                    //writeBlockToFile(file);
 
                     block_index +=1;
                     if (!(block_index<NR_OF_BLOCKS)){

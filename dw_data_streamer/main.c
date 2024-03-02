@@ -16,11 +16,46 @@
 #include "serial_com.h"
 #include "file_write.h"
 #include "udp_com.h"
+#include "struct_def.h"
+
+struct channelData* createChannelData(void){
+    struct channelData* chData = (struct channelData*)malloc(sizeof(struct channelData));
+
+    if (chData!=NULL){
+        chData->write_index=0;
+        chData->read_index=0;
+    }
+
+    return chData;
+
+}
+
+void destroyChannelData(struct channelData* obj){
+    if (obj!=NULL){
+        free(obj);
+    }
+}
+
+
 
 // global buffers
 uint8_t ring_buffer[RING_BUFFER_SIZE];
 uint32_t write_index = 0;
 uint32_t read_index = 0;
+
+
+// global structs for channel data
+struct channelData* dataCH0;
+struct channelData* dataCH1;
+struct channelData* dataCH2;
+struct channelData* dataCH3;
+struct channelData* dataCH4;
+struct channelData* dataCH5;
+struct channelData* dataCH6;
+struct channelData* dataCH7;
+
+struct channelData* channelDataArray[8];
+
 
 // serial thread global variables
 uint8_t serial_thread_running = 0;
@@ -272,18 +307,81 @@ void *udpReceiveThread(void *arg){
 
 int main(){
 
+    dataCH0 = createChannelData();
+    dataCH1 = createChannelData();
+    dataCH2 = createChannelData();
+    dataCH3 = createChannelData();
+    dataCH4 = createChannelData();
+    dataCH5 = createChannelData();
+    dataCH6 = createChannelData();
+    dataCH7 = createChannelData();
+
+    channelDataArray[0]=dataCH0;
+    channelDataArray[1]=dataCH1;
+    channelDataArray[2]=dataCH2;
+    channelDataArray[3]=dataCH3;
+    channelDataArray[4]=dataCH4;
+    channelDataArray[5]=dataCH5;
+    channelDataArray[6]=dataCH6;
+    channelDataArray[7]=dataCH7;
+
+
+    
+
+
+
+    
+
     // configure exit of main programm
     signal(SIGINT,signal_handler);
 
     // start UDP Receive
-    startUDPReceiveCommunication();
+    //startUDPReceiveCommunication();
+
+    // DEBUG
+    printf("===================================================\n");
+    printf("start measurement\n");
+
+    // extract filename and add timestamp to it
+    char* filename = "dummy";
+
+    // start file write
+    startFileWrite(filename);
+
+    // start serial thread
+    startSerialCommunication();
+
+    // start udp thread
+    //startUDPCommunication();
+
+
 
     while(!exit_requested){
         //printf("Hello from main thread.\n");
     }
 
+    // stop udp thread
+    //stopUDPCommunication();
+
+    //stop serial Communication
+    stopSerialCommunication();
+
+    // stop file write
+    stopFileWrite();
+
     // stop UDP Receive
-    stopUDPReceiveCommunication();
+    //stopUDPReceiveCommunication();
+
+    destroyChannelData(dataCH0);
+    destroyChannelData(dataCH1);
+    destroyChannelData(dataCH2);
+    destroyChannelData(dataCH3);
+    destroyChannelData(dataCH4);
+    destroyChannelData(dataCH5);
+    destroyChannelData(dataCH6);
+    destroyChannelData(dataCH7);
+
+
 
     printf("Bye from main programm\n");
 

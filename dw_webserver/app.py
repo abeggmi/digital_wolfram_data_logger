@@ -446,6 +446,8 @@ def list_usb_drives():
     for partition in psutil.disk_partitions():
         if 'removable' in partition.opts or 'usb' in partition.opts:
             usb_drives.append(partition.device)
+        if partition.mountpoint.startswith('/media'):
+            usb_drives.append(partition.mountpoint)
 
     return usb_drives
 
@@ -538,7 +540,7 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser(description="Script with two arguments")
     
      # Add arguments to the parser
-    parser.add_argument("--replay_folder_path", type=str, default="E:/temp/example_data", help="Path argument (default: current directory)")
+    parser.add_argument("--replay_folder_path", type=str, default="/home/isc/temp", help="Path argument (default: current directory)")
     
     # Parse the command line arguments
     args = parser.parse_args()
