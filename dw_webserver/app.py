@@ -33,7 +33,7 @@ USB_DRIVE = ''
 channelDataContainer = None
 conditionTracker = ConditionTracker(socketio)
 
-sensor = 'HKS'
+sensor = 'Roman'
 voltage_data = None
 current_data = None
 emit_index = 0;
@@ -115,6 +115,8 @@ def udp_receiver():
     send_data2 = np.zeros(20*4,np.float32);
     start = time.time()
 
+    global sensor
+
     while True:
 
         data, addr = sock.recvfrom(ARRAY_SIZE)
@@ -125,16 +127,26 @@ def udp_receiver():
 
         if (k==0):
             print(len(channelDataContainer.dataCH2))
-            send_data[0:250]=signal.decimate(np.float32(channelDataContainer.dataCH2), 4)/2500;
-            send_data[500:750]=signal.decimate(np.float32(channelDataContainer.dataCH3),4)/2500;
+            # SKALIERUNG
+            if (sensor == 'Roman'):
+                send_data[0:250]=(signal.decimate(np.float32(channelDataContainer.dataCH2), 4)/25000-0.5)/(4.24*10**-3);
+                send_data[500:750]=signal.decimate(np.float32(channelDataContainer.dataCH3),4)/25000*512.8;
+            else:
+                send_data[0:250]=signal.decimate(np.float32(channelDataContainer.dataCH2), 4)/250;
+                send_data[500:750]=signal.decimate(np.float32(channelDataContainer.dataCH3),4)/250;
             send_data[1000:1010]=np.float32(channelDataContainer.dataCH1)/2500;
             send_data[1020:1030]=np.float32(channelDataContainer.dataCH4)/2500;
             send_data[1040:1050]=np.float32(channelDataContainer.dataCH0)/2500;
             send_data[1060:1070]=np.float32(channelDataContainer.dataCH7)/2500;
             k+=1;
         elif (k==1):
-            send_data[250:500]=signal.decimate(np.float32(channelDataContainer.dataCH2), 4)/2500;
-            send_data[750:1000]=signal.decimate(np.float32(channelDataContainer.dataCH3), 4)/2500;
+            # SKALIERUNG
+            if (sensor=='Roman'):
+                send_data[250:500]=(signal.decimate(np.float32(channelDataContainer.dataCH2), 4)/25000-0.5)/(4.24*10**-3);
+                send_data[750:1000]=signal.decimate(np.float32(channelDataContainer.dataCH3),4)/250;
+            else:
+                send_data[250:500]=signal.decimate(np.float32(channelDataContainer.dataCH2), 4)/250;
+                send_data[750:1000]=signal.decimate(np.float32(channelDataContainer.dataCH3), 4)/250;
             send_data[1010:1020]=np.float32(channelDataContainer.dataCH1)/2500;
             send_data[1030:1040]=np.float32(channelDataContainer.dataCH4)/2500;
             send_data[1050:1060]=np.float32(channelDataContainer.dataCH0)/2500;
@@ -408,8 +420,13 @@ def load_file():
         
     # dawn = time.time()
 
-    voltage_data = np.float32(channelDataContainer.dataCH2)/250
-    current_data = np.float32(channelDataContainer.dataCH3)/2500
+    # SKALIERUNG   
+    if (sensor=='Roman'):
+        voltage_data = (np.float32(channelDataContainer.dataCH2)/25000-0.5)/(4.24*10**-3)
+        current_data = np.float32(channelDataContainer.dataCH3)/25000*512.8
+    else:
+        voltage_data = np.float32(channelDataContainer.dataCH2)/250
+        current_data = np.float32(channelDataContainer.dataCH3)/250
 
 
     
@@ -559,7 +576,7 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser(description="Script with two arguments")
     
      # Add arguments to the parser
-    parser.add_argument("--replay_folder_path", type=str, default="E:\\temp\\example_data", help="Path argument (default: current directory)")
+    parser.add_argument("--replay_folder_path", type=str, default="/home/isc/temp", help="Path argument (default: current directory)")
     
     # Parse the command line arguments
     args = parser.parse_args()
