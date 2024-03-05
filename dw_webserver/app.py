@@ -17,6 +17,7 @@ import argparse
 from  scipy import signal
 import psutil
 import shutil
+from load_data import ChannelDataContainer
 
 app = Flask(__name__)
 socketio = SocketIO(app)
@@ -28,6 +29,8 @@ nr_of_datapoints = 500
 UPLOAD_FOLDER = 'C:/Users/Mirjam/work/example_data/'  # Set the fixed path on the server
 USB_DRIVE = ''
 
+channelDataContainer = None
+sensor = 'HKS'
 voltage_data = None
 current_data = None
 emit_index = 0;
@@ -98,16 +101,73 @@ def udp_receiver():
     sock.bind((UDP_IP,UDP_PORT))
    
     
-    ARRAY_SIZE = 1000
+    ARRAY_SIZE = 6000
     i = 0;
+
+    channelDataContainer = ChannelDataContainer()
+   
+    nr_of_receptions = 0;
+    k = 0;
+
+    send_data = np.zeros(1080,dtype=np.float32);
+    send_data2 = np.zeros(20*4,np.float32);
     start = time.time()
-    
+
     while True:
+
+        data, addr = sock.recvfrom(ARRAY_SIZE)
         
-        data,addr = sock.recvfrom(ARRAY_SIZE*4);
-        float_array = struct.unpack(f'{ARRAY_SIZE}f',data)
+        channelDataContainer.runParsing(data, 4122)
+        
+        nr_of_receptions+=1;
+
+        if (k==0):
+            print(len(channelDataContainer.dataCH2))
+            send_data[0:250]=signal.decimate(np.float32(channelDataContainer.dataCH2), 4)/2500;
+            send_data[500:750]=signal.decimate(np.float32(channelDataContainer.dataCH3),4)/2500;
+            send_data[1000:1010]=np.float32(channelDataContainer.dataCH1)/2500;
+            send_data[1020:1030]=np.float32(channelDataContainer.dataCH4)/2500;
+            send_data[1040:1050]=np.float32(channelDataContainer.dataCH0)/2500;
+            send_data[1060:1070]=np.float32(channelDataContainer.dataCH7)/2500;
+            k+=1;
+        elif (k==1):
+            send_data[250:500]=signal.decimate(np.float32(channelDataContainer.dataCH2), 4)/2500;
+            send_data[750:1000]=signal.decimate(np.float32(channelDataContainer.dataCH3), 4)/2500;
+            send_data[1010:1020]=np.float32(channelDataContainer.dataCH1)/2500;
+            send_data[1030:1040]=np.float32(channelDataContainer.dataCH4)/2500;
+            send_data[1050:1060]=np.float32(channelDataContainer.dataCH0)/2500;
+            send_data[1070:1080]=np.float32(channelDataContainer.dataCH7)/2500;
+            k=0;
+
+            # send data to client
+            socketio.emit('update_data', {'data': send_data.tolist()}, namespace='/test')
+            
+        stop = time.time()
+        elapsed_time = stop-start;
+        print(f"reception {nr_of_receptions} took {elapsed_time}")
+        start = stop;
+
+        # print(len(channelDataContainer.dataCH1))
+        # send_data2[0:10]=np.float32(channelDataContainer.dataCH1)/2500;
+        # send_data2[10:20]=np.float32(channelDataContainer.dataCH4)/2500;
+        # send_data2[20:30]=np.float32(channelDataContainer.dataCH0)/2500;
+        # send_data2[30:40]=np.float32(channelDataContainer.dataCH7)/2500;
+
+        # socketio.emit('update_data2', {'data': send_data2.tolist()}, namespace='/test')
+
+
+        
+
+
+
+
+
+
+        
+        #data,addr = sock.recvfrom(ARRAY_SIZE*4);
+        #float_array = struct.unpack(f'{ARRAY_SIZE}f',data)
       
-        socketio.emit('update_data', {'data': list(float_array)}, namespace='/test')
+        #socketio.emit('update_data', {'data': list(float_array)}, namespace='/test')
         
  
 @app.route('/btn_start_click', methods=['POST'])
@@ -196,6 +256,7 @@ def emit_file_data():
     global replay_speed
     global resample_factor
     global asm, arc, asa
+    global channelDataContainer
     nr_of_pakets = len(voltage_data)//nr_of_datapoints//resample_factor
     
     # instantiate condition finder class
@@ -206,7 +267,7 @@ def emit_file_data():
     socketio.emit('update_status_ASA', {'data': "red"}, namespace='/test')
     socketio.emit('update_status_ASM', {'data': ""}, namespace='/test')
     
-    data = np.zeros(2*nr_of_datapoints)
+    data = np.zeros(2*nr_of_datapoints+80)
     
     # arrays for conditions with initialisation
     asm.append(0)
@@ -221,6 +282,11 @@ def emit_file_data():
 
             data[0:nr_of_datapoints]= signal.decimate(voltage_data[emit_index*nr_of_datapoints*resample_factor:emit_index*nr_of_datapoints*resample_factor+nr_of_datapoints*resample_factor],resample_factor);
             data[nr_of_datapoints:2*nr_of_datapoints]=signal.decimate(current_data[emit_index*nr_of_datapoints*resample_factor:emit_index*nr_of_datapoints*resample_factor+nr_of_datapoints*resample_factor], resample_factor);
+            data[1000:1020]= np.float32(channelDataContainer.dataCH1[emit_index*20:emit_index*20+20])/2500
+            data[1020:1040]= np.float32(channelDataContainer.dataCH4[emit_index*20:emit_index*20+20])/2500
+            data[1040:1060]= np.float32(channelDataContainer.dataCH0[emit_index*20:emit_index*20+20])/2500
+            data[1060:1080]= np.float32(channelDataContainer.dataCH7[emit_index*20:emit_index*20+20])/2500
+
             socketio.emit('update_data_replay', {'data': data.tolist()}, namespace='/test')
             time.sleep(0.05*1/replay_speed)  # Adjust the sleep time based on your desired update rate
             
@@ -374,6 +440,7 @@ def button_replay_forward_click():
 def load_file():
     print("Load File!")
     global voltage_data,current_data
+    global channelDataContainer
     global replay_running
     global replay_thread_running
     
@@ -388,11 +455,18 @@ def load_file():
     
     file_path = os.path.join(UPLOAD_FOLDER, textfield_value);
     
+  
     voltage_data=None
     current_data=None
     dusk = time.time()
-    voltage_data, current_data, legal_data = load_data(file_path)
+
+    channelDataContainer, legal_data = load_data(file_path)
     dawn = time.time()
+
+    voltage_data = np.float32(channelDataContainer.dataCH2)/250
+    current_data = np.float32(channelDataContainer.dataCH3)/2500
+
+
     
     # notify legality of data
     if legal_data:

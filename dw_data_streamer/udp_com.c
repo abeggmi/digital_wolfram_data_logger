@@ -43,7 +43,7 @@ void *udpThread(void* arg){
     server_addr.sin_addr.s_addr = INADDR_ANY;
 
     float floatArray[UDP_SEND_BLOCK];
-    char buffer[12000];
+    char buffer[6000];
     uint32_t buffer_index;
     float float_value = 0.0f;
     while (udp_thread_running){
@@ -115,7 +115,7 @@ void *udpThread(void* arg){
 
             
             // printf("number of udp bytes %d\n", buffer_index);
-            if (sendto(socket_desc_udp_send,buffer, buffer_index,0,(struct sockaddr*)&server_addr,sizeof(server_addr))==-1){
+            if (sendto(socket_desc_udp_send,buffer, 6000,0,(struct sockaddr*)&server_addr,sizeof(server_addr))==-1){
                 perror("Error in sending data.");
                 close(socket_desc_udp_send);
                 udp_thread_running = 0;

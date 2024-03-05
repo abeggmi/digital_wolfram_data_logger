@@ -32,6 +32,10 @@ var socket = io.connect('http://' + document.domain + ':' + location.port + '/te
 
 var fifoBuffer1 = new FifoBuffer(40000);
 var fifoBuffer2 = new FifoBuffer(40000);
+var fifoBuffer3 = new FifoBuffer(1600);
+var fifoBuffer4 = new FifoBuffer(1600);
+var fifoBuffer5 = new FifoBuffer(1600);
+var fifoBuffer6 = new FifoBuffer(1600);
 
 var ctx = document.getElementById('replay-chart').getContext('2d');
 var chart = new Chart(ctx, {
@@ -41,7 +45,7 @@ var chart = new Chart(ctx, {
         datasets: [{
             label: 'Voltage',
             data: fifoBuffer1.toArray(),
-            borderColor: 'rgba(255,0,0, 1)',
+            borderColor: 'rgba(186,12,47, 1)',
             borderWidth: 2,
             pointRadius: 0,
             spanGaps: true,
@@ -51,7 +55,7 @@ var chart = new Chart(ctx, {
         {
             label: 'Current',
             data: fifoBuffer2.toArray(),
-            borderColor: 'rgba(0,0,255, 1)',
+            borderColor: 'rgba(0,123,255, 1)',
             borderWidth: 2,
             pointRadius: 0,
             spanGaps: true,
@@ -78,6 +82,74 @@ var chart = new Chart(ctx, {
                 max : 100,
             },
             y2:{
+                type:'linear',
+                min : -10,
+                max : 10,
+            }
+        }
+        
+    }
+});
+
+var ctx2 = document.getElementById('replay-chart2').getContext('2d');
+var chart2 = new Chart(ctx2, {
+    type: 'line',
+    data: {
+        labels: Array.from({length: 1600},(_,i)=>i),//Array(40000).fill(null).map((_, i) => i),
+        datasets: [{
+            label: 'Analog1',
+            data: fifoBuffer3.toArray(),
+            borderColor: 'rgba(186,12,47, 1)',
+            borderWidth: 2,
+            pointRadius: 0,
+            spanGaps: true,
+            showLines: false,
+            fill: false
+        },
+        {
+            label: 'Analog2',
+            data: fifoBuffer4.toArray(),
+            borderColor: 'rgba(0,123,255, 1)',
+            borderWidth: 2,
+            pointRadius: 0,
+            spanGaps: true,
+            showLines: false,
+            fill: false
+        },
+        {
+            label: 'Analog3',
+            data: fifoBuffer5.toArray(),
+            borderColor: 'rgba(40,167, 69)',
+            borderWidth: 2,
+            pointRadius: 0,
+            spanGaps: true,
+            showLines: false,
+            fill: false
+        },
+        {
+            label: 'Analog4',
+            data: fifoBuffer6.toArray(),
+            borderColor: 'rgba(148,0,211, 1)',
+            borderWidth: 2,
+            pointRadius: 0,
+            spanGaps: true,
+            showLines: false,
+            fill: false
+        }
+        
+        ]
+    },
+    options: {
+        spanGaps: true,
+        animation: false,
+        showLines: false,
+        scales: {
+            x: {
+                type: 'linear',
+                position: 'bottom',
+
+            },
+            y:{
                 type:'linear',
                 min : -10,
                 max : 10,
@@ -117,8 +189,8 @@ socket.on('update_data_replay', function(msg) {
 
     const halfLength = msg.data.length / 2;
 
-    const dataForDataset1 = msg.data.slice(0, halfLength);
-    const dataForDataset2 = msg.data.slice(halfLength);
+    const dataForDataset1 = msg.data.slice(0, 500);
+    const dataForDataset2 = msg.data.slice(500,1000);
 
     // Update the FIFO buffer with the incoming data
     fifoBuffer1.push(dataForDataset1)//dataForDataset1);
@@ -127,6 +199,30 @@ socket.on('update_data_replay', function(msg) {
     // Update the chart with the data from the FIFO buffer
     chart.data.datasets[0].data = fifoBuffer1.toArray();
     chart.data.datasets[1].data = fifoBuffer2.toArray();
+
+    const dataForDataset3 = msg.data.slice(1000, 1020);
+    const dataForDataset4 = msg.data.slice(1020,1040);
+    const dataForDataset5 = msg.data.slice(1040,1060);
+    const dataForDataset6 = msg.data.slice(1060,1080);
+ 
+
+    // Update the FIFO buffer with the incoming data
+    fifoBuffer3.push(dataForDataset3)
+    fifoBuffer4.push(dataForDataset4);
+    fifoBuffer5.push(dataForDataset5);
+    fifoBuffer6.push(dataForDataset6);
+
+
+
+    // Update the chart with the data from the FIFO buffer
+    chart2.data.datasets[0].data = fifoBuffer3.toArray();
+    chart2.data.datasets[1].data = fifoBuffer4.toArray();
+    chart2.data.datasets[2].data = fifoBuffer5.toArray();
+    chart2.data.datasets[3].data = fifoBuffer6.toArray();
+
+
+
+    chart2.update();
 
     
 
