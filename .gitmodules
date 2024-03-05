@@ -1,1 +1,4 @@
 
+[submodule "dw_webserver/DW_Classes"]
+	path = dw_webserver/DW_Classes
+	url = https://github.zhaw.ch/meda/DW_Classes.git
