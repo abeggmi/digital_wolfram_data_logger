@@ -231,25 +231,95 @@ socket.on('update_data_replay', function(msg) {
 
 socket.on('update_status', function(msg) {
     
-    updateLampColor();
+    var lamp = document.getElementById("statusLamp");
+    updateLampColor(lamp, msg.data);
 
 
 });
 
 socket.on('update_status_ASA', function(msg) {
     console.log("ASA Message", msg.data)
-    updateLampColorASA(msg.data);
-});
-
-socket.on('update_status_ARC', function(msg) {
-    console.log("ARC Message", msg.data)
-    updateLampColorARC(msg.data);
+    var lamp = document.getElementById("statusLampASA");
+    updateLampColor(lamp,msg.data);
 });
 
 socket.on('update_status_ASM', function(msg) {
     console.log("ASM Message", msg.data)
-    updateLampColorASM(msg.data);
+    if (msg.data == 1){
+        var text = "HF";
+    }else if (msg.data == 2){
+        var text = "TOUCH";
+    }else{
+        var text = "NONE";
+    }
+    document.getElementById("textASM").value = text;
 });
+
+socket.on('update_status_AON', function(msg) {
+    console.log("ARC Message", msg.data)
+    var lamp = document.getElementById("statusLampAON");
+    updateLampColor(lamp,msg.data);
+});
+
+socket.on('update_status_ASL', function(msg) {
+    console.log("ASL Message", msg.data)
+    var lamp = document.getElementById("statusLampASL");
+    updateLampColor(lamp,msg.data);
+});
+
+socket.on('update_status_ASF', function(msg) {
+    console.log("ASF Message", msg.data)
+    var lamp = document.getElementById("statusLampASF");
+    updateLampColor(lamp,msg.data);
+});
+
+socket.on('update_status_IMO', function(msg) {
+    console.log("IMO Message", msg.data)
+    if (msg.data==1){
+        var text = "DC";
+    }else if (msg.data==2){
+        var text = "AC";
+    }else{
+        var text = "NONE";
+    }
+    document.getElementById("textIMO").value = text;
+});
+
+socket.on('update_status_POL', function(msg) {
+    console.log("POL Message", msg.data)
+    if (msg.data==1){
+        var text = "DCEN";
+    }else if (msg.data==2){
+        var text = "DCEP";
+    }else {
+        var text = "NONE";
+    }
+    
+    document.getElementById("textPOL").value = text;
+});
+
+socket.on('update_status_AUA', function(msg) {
+    console.log("AUA Message", msg.data)
+    if (msg.data==1){
+        var text = "Low Arc Voltage";
+    }else if (msg.data==2){
+        var text = "High Arc Voltage";
+    }else {
+        var text = "NONE";
+    }
+    document.getElementById("textAUA").value = text;
+
+});
+
+socket.on('update_status_TUR', function(msg) {
+    console.log("TUR Message", msg.data)
+    var lamp = document.getElementById("statusLampTUR");
+    updateLampColor(lamp,msg.data);
+});
+
+    
+
+
 
 // JavaScript code to handle button click start
 $(document).ready(function () {
@@ -339,27 +409,12 @@ $(document).ready(function () {
     });
 });
 
-   // Function to update the lamp color based on conditions
-   function updateLampColor() {
-    // Your conditions here
-    var conditionsMet = true; // Replace this with your actual conditions
-
-    // Get the lamp element
-    var lamp = document.getElementById("statusLamp");
-
-    // Update the class to change the color
-    lamp.classList.toggle("green", conditionsMet);
-  }
 
 
-  function updateLampColorASA(color) {
-
-
-    // Get the lamp element
-    var lamp = document.getElementById("statusLampASA");
-
-    // Update the class to change the color
-    if (color=="green"){
+  function updateLampColor(lamp, color){
+    console.log("Lamp Color", color)
+    console.log("Lamp", lamp)
+    if (color==1){
       if (!lamp.classList.contains('lamp-on')){
         lamp.classList.add('lamp-on');
       } 
@@ -370,27 +425,10 @@ $(document).ready(function () {
     }
   }
 
-  function updateLampColorARC(color) {
 
-    // Get the lamp element
-    var lamp = document.getElementById("statusLampARC");
 
-    // Update the class to change the color
-    if (color=="green"){
-      if (!lamp.classList.contains('lamp-on')){
-        lamp.classList.add('lamp-on');
-      } 
-    } else {
-      if (lamp.classList.contains('lamp-on')){
-        lamp.classList.remove('lamp-on');
-      }
-    }
-  }
+ 
 
-  function updateLampColorASM(text) {
-    console.log("Set ASM Text", text);
-    document.getElementById("textASM").value = text;
-  }
 
   function fetchAvailableFiles() {
     fetch('/get_files')

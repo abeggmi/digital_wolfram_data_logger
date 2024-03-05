@@ -79,6 +79,7 @@ body {
   padding: 0px;
   margin: 0px;
   background-color: white;
+  
 }
 
 button {
@@ -90,7 +91,8 @@ button {
 label {
     margin: 5px; /* Add a margin to create space between the buttons --> distance to other buttons*/ 
     font-size: 14px; /* Set your desired font size for the buttons */
-    padding: 10px 20px; /* Set padding for the buttons as needed --> text to box*/
+    padding: 0px 0px;
+    text-align: center;
 }
 
 .chart-container {
@@ -131,13 +133,24 @@ h1 {
 
 }
 
+.lamp-container {
+  text-align: center;
+}
+
 .lamp {
   width: 14px;
   height: 14px;
   border-radius: 50%;
   background-color: red; /* Default color */
   display: inline-block;
-  margin-left: 10px;
+  margin-left: 0px;
+}
+
+.lamp-text {
+  position: absolute;
+  bottom: -25px;
+  left: 50%;
+  transform: translateX(-50%);
 }
 
 
@@ -292,6 +305,49 @@ border:1px solid #C9C9C9;
 -webkit-border-radius: 4px;
 border-radius: 4px;
 }
+
+.status-header {
+  display: flex;
+  justify-content: flex-start;
+  align-items: center;
+  padding: 0px;
+  margin: 0px;
+  background-color: white;
+  border-radius: 5px;
+  
+}
+
+.status-header .status-label{
+  color: #212529;
+  background-color: #F8F9FB;
+  border-color: #a9abb1;
+  font-weight: bold;
+  padding: 6px;
+  border-radius: 5px;
+  margin: 5px;
+  font-size: 14px;
+  
+}
+
+.status-header .status-label .label{
+  color: #212529;
+  background-color: #F8F9FB;
+  border-color: #a9abb1;
+  font-weight: bold;
+  padding: 0px;
+  border-radius: 5px;
+  margin: 0px;
+  font-size: 14px;
+
+  border: solid 1px #000000;
+}
+
+.output {
+  width: 20px;
+  font-weight: normal;
+}
+
+
 
 
 

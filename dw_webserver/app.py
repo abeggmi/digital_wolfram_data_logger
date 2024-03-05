@@ -8,17 +8,18 @@ import time
 import numpy as np
 import socket
 import struct
-from load_data import load_data
+from load_data import load_data, load_data_old
 import os
 import sys
 sys.path.append('./DW_Classes')
-from DW_Condition_Classes import DataHandler
+from DW_Classes.DW_Condition_Classes import DataHandler
+from load_data import file_modified_before
 import argparse
 from  scipy import signal
 import psutil
 import shutil
 from load_data import ChannelDataContainer
-
+from condition_tracker import ConditionTracker
 app = Flask(__name__)
 socketio = SocketIO(app)
 
@@ -30,6 +31,8 @@ UPLOAD_FOLDER = 'C:/Users/Mirjam/work/example_data/'  # Set the fixed path on th
 USB_DRIVE = ''
 
 channelDataContainer = None
+conditionTracker = ConditionTracker(socketio)
+
 sensor = 'HKS'
 voltage_data = None
 current_data = None
@@ -38,9 +41,8 @@ replay_running=0;
 replay_thread_running = 0;
 replay_speed = 0.25;
 resample_factor = 4;
-asm = []
-arc = []
-asa = []
+
+
 
 
 # Function to generate random data and emit it via WebSocket
@@ -255,107 +257,52 @@ def emit_file_data():
     global replay_running
     global replay_speed
     global resample_factor
-    global asm, arc, asa
+    global conditionTracker
     global channelDataContainer
     nr_of_pakets = len(voltage_data)//nr_of_datapoints//resample_factor
     
     # instantiate condition finder class
     conditionFinder = DataHandler()
     
-    # reset status lamps
-    socketio.emit('update_status_ARC', {'data': "red"}, namespace='/test')
-    socketio.emit('update_status_ASA', {'data': "red"}, namespace='/test')
-    socketio.emit('update_status_ASM', {'data': ""}, namespace='/test')
     
     data = np.zeros(2*nr_of_datapoints+80)
-    
-    # arrays for conditions with initialisation
-    asm.append(0)
-    arc.append(0)
-    asa.append(0)
 
-    
-    
     while(replay_thread_running==1):
 
         while(replay_running==1 and emit_index<nr_of_pakets):
-
+            start = time.time()
             data[0:nr_of_datapoints]= signal.decimate(voltage_data[emit_index*nr_of_datapoints*resample_factor:emit_index*nr_of_datapoints*resample_factor+nr_of_datapoints*resample_factor],resample_factor);
             data[nr_of_datapoints:2*nr_of_datapoints]=signal.decimate(current_data[emit_index*nr_of_datapoints*resample_factor:emit_index*nr_of_datapoints*resample_factor+nr_of_datapoints*resample_factor], resample_factor);
-            data[1000:1020]= np.float32(channelDataContainer.dataCH1[emit_index*20:emit_index*20+20])/2500
-            data[1020:1040]= np.float32(channelDataContainer.dataCH4[emit_index*20:emit_index*20+20])/2500
-            data[1040:1060]= np.float32(channelDataContainer.dataCH0[emit_index*20:emit_index*20+20])/2500
-            data[1060:1080]= np.float32(channelDataContainer.dataCH7[emit_index*20:emit_index*20+20])/2500
-
+            if (len(channelDataContainer.dataCH1)>0):
+                data[1000:1020]= np.float32(channelDataContainer.dataCH1[emit_index*20:emit_index*20+20])/2500
+            if (len(channelDataContainer.dataCH4)>0):
+                data[1020:1040]= np.float32(channelDataContainer.dataCH4[emit_index*20:emit_index*20+20])/2500
+            if (len(channelDataContainer.dataCH0)>0):
+                data[1040:1060]= np.float32(channelDataContainer.dataCH0[emit_index*20:emit_index*20+20])/2500
+            if (len(channelDataContainer.dataCH7)>0):
+                data[1060:1080]= np.float32(channelDataContainer.dataCH7[emit_index*20:emit_index*20+20])/2500
+            
             socketio.emit('update_data_replay', {'data': data.tolist()}, namespace='/test')
-            time.sleep(0.05*1/replay_speed)  # Adjust the sleep time based on your desired update rate
+
             
             for i in range(2):
                 offset = emit_index*nr_of_datapoints*resample_factor+i*1000
                 condition = conditionFinder.run(voltage_data[offset:offset+1000],current_data[offset:offset+1000])
-                asm.append(condition['ASM'])
-                arc.append(condition['AON'])
-                asa.append(condition['ASA'])
-                print("condition for ", emit_index, " ", condition)
                 
-        
-   
-            # check if something did change
-            if (arc[-2]!=arc[-3]):
-                if (arc[-2]==1):
-                    socketio.emit('update_status_ARC', {'data': "green"}, namespace='/test')
-                    print("ARC on")
-                if (arc[-2]==0):
-                    socketio.emit('update_status_ARC', {'data': "red"}, namespace='/test')
-                    print("ARC off")
-            if (asa[-2]!=asa[-3]):
-                if (asa[-2]==1):
-                    socketio.emit('update_status_ASA', {'data': "green"}, namespace='/test')
-                    print("ASA on")
-                if (asa[-2]==0):
-                    socketio.emit('update_status_ASA', {'data': "red"}, namespace='/test')
-                    print("ASA off")
-                    
-            
-            if (arc[-1]!=arc[-2]):
-                if (arc[-1]==1):
-                    socketio.emit('update_status_ARC', {'data': "green"}, namespace='/test')
-                    print("ARC on")
-                if (arc[-1]==0):
-                    socketio.emit('update_status_ARC', {'data': "red"}, namespace='/test')
-                    print("ARC off")
-                    
-            if (asa[-1]!=asa[-2]):
-                if (asa[-1]==1):
-                    socketio.emit('update_status_ASA', {'data': "green"}, namespace='/test')
-                    print("ASA on")
-                if (asa[-1]==0):
-                    socketio.emit('update_status_ASA', {'data': "red"}, namespace='/test')
-                    print("ASA off")
-                    
-            # check ASM
-            if (asm[-2]!=asm[-3]):
-                if (asm[-2]==1):
-                    socketio.emit('update_status_ASM', {'data': "HF"}, namespace='/test')
-                    print("HF detected")
-                if (asm[-2]==2):
-                    socketio.emit('update_status_ASM', {'data': "TOUCH"}, namespace='/test')
-                    print("TOUCH detected")
-                    
-            if (asm[-1]!=asm[-2]):
-                if (asm[-1]==1):
-                    socketio.emit('update_status_ASM', {'data': "HF"}, namespace='/test')
-                    print("HF detected")
-                if (asm[-1]==2):
-                    socketio.emit('update_status_ASM', {'data': "TOUCH"}, namespace='/test')
-                    print("TOUCH detected")
+                conditionTracker.add_condition(condition)
+                flag = conditionTracker.check_condition_changed()
+                if (flag):
+                    print("condition for time: ", emit_index*0.05, " : ", condition)
+                
+            stop = time.time()
+            elapsed_time = stop-start;
+            time.sleep(0.05*1/replay_speed-elapsed_time)  # Adjust the sleep time based on your desired update rate
+
             
             emit_index+=1
             
         time.sleep(0.5)
-            
-        
-            
+                
     emit_index=0;
         
     print("Bye from replay thread");
@@ -400,24 +347,14 @@ def button_replay_stop_click():
 @app.route('/btn_replay_clear_click', methods=['POST'])
 def button_replay_clear_click():
     global emit_index, replay_running
-    global asm, arc, asa
     
     # reset all replay related variables
     replay_running = 0;
     emit_index = 0;
   
-    asm = []
-    arc = []
-    asa = []
-    asm.append(0)
-    arc.append(0)
-    asa.append(0)
+    # reset conditions
+    conditionTracker.reset_conditions()
     
-    # reset status lamps
-    socketio.emit('update_status_ARC', {'data': "red"}, namespace='/test')
-    socketio.emit('update_status_ASA', {'data': "red"}, namespace='/test')
-    socketio.emit('update_status_ASM', {'data': ""}, namespace='/test')
-
     print('Button Replay Clear Clicked!')
     return jsonify({'message': 'Button Replay Clear Clicked!'})
 
@@ -455,13 +392,21 @@ def load_file():
     
     file_path = os.path.join(UPLOAD_FOLDER, textfield_value);
     
+    target_date = '2024-02-28'
   
     voltage_data=None
     current_data=None
     dusk = time.time()
-
-    channelDataContainer, legal_data = load_data(file_path)
-    dawn = time.time()
+    
+   
+    if (file_modified_before(file_path, target_date)):
+        print("File created before ", target_date)
+        channelDataContainer, legal_data = load_data_old(file_path)
+    else:
+        print("File created after ", target_date)
+        channelDataContainer, legal_data = load_data(file_path)
+        
+    # dawn = time.time()
 
     voltage_data = np.float32(channelDataContainer.dataCH2)/250
     current_data = np.float32(channelDataContainer.dataCH3)/2500
@@ -513,7 +458,7 @@ def speed_selected():
 
 #======================================================================
 # FILE TRANSFER
-#======================================================================
+#=====================================================================
 def list_usb_drives():
     usb_drives = []
 
@@ -614,7 +559,7 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser(description="Script with two arguments")
     
      # Add arguments to the parser
-    parser.add_argument("--replay_folder_path", type=str, default="/home/isc/temp", help="Path argument (default: current directory)")
+    parser.add_argument("--replay_folder_path", type=str, default="E:\\temp\\example_data", help="Path argument (default: current directory)")
     
     # Parse the command line arguments
     args = parser.parse_args()
