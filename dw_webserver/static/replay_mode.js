@@ -366,6 +366,18 @@ $(document).ready(function () {
         chart.data.datasets[0].data = fifoBuffer1.toArray();
 	    chart.data.datasets[1].data = fifoBuffer2.toArray();
 
+        fifoBuffer3.reset();
+        fifoBuffer4.reset();
+        fifoBuffer5.reset();
+        fifoBuffer6.reset();
+    
+        chart2.data.datasets[0].data = fifoBuffer3.toArray();
+        chart2.data.datasets[1].data = fifoBuffer3.toArray();
+        chart2.data.datasets[2].data = fifoBuffer3.toArray();
+        chart2.data.datasets[3].data = fifoBuffer3.toArray();
+    
+        chart2.update();
+
         chart.update();
         // Send an AJAX request to the Flask route
         $.ajax({

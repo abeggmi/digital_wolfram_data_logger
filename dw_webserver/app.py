@@ -126,14 +126,18 @@ def udp_receiver():
         nr_of_receptions+=1;
 
         if (k==0):
-            print(len(channelDataContainer.dataCH2))
+           
             # SKALIERUNG
             if (sensor == 'Roman'):
-                send_data[0:250]=(signal.decimate(np.float32(channelDataContainer.dataCH2), 4)/25000-0.5)/(4.24*10**-3);
-                send_data[500:750]=signal.decimate(np.float32(channelDataContainer.dataCH3),4)/25000*512.8;
+                if (len(channelDataContainer.dataCH2)==1000):
+                    send_data[0:250]=(signal.decimate(np.float32(channelDataContainer.dataCH2), 4)/25000-0.5)/(4.24*10**-3);
+                if (len(channelDataContainer.dataCH3)==1000):
+                    send_data[500:750]=signal.decimate(np.float32(channelDataContainer.dataCH3),4)/25000*512.8;
             else:
-                send_data[0:250]=signal.decimate(np.float32(channelDataContainer.dataCH2), 4)/250;
-                send_data[500:750]=signal.decimate(np.float32(channelDataContainer.dataCH3),4)/250;
+                if (len(channelDataContainer.dataCH2)==1000):
+                    send_data[0:250]=signal.decimate(np.float32(channelDataContainer.dataCH2), 4)/250;
+                if (len(channelDataContainer.dataCH3)==1000):
+                    send_data[500:750]=signal.decimate(np.float32(channelDataContainer.dataCH3),4)/250;
             send_data[1000:1010]=np.float32(channelDataContainer.dataCH1)/2500;
             send_data[1020:1030]=np.float32(channelDataContainer.dataCH4)/2500;
             send_data[1040:1050]=np.float32(channelDataContainer.dataCH0)/2500;
@@ -142,8 +146,10 @@ def udp_receiver():
         elif (k==1):
             # SKALIERUNG
             if (sensor=='Roman'):
-                send_data[250:500]=(signal.decimate(np.float32(channelDataContainer.dataCH2), 4)/25000-0.5)/(4.24*10**-3);
-                send_data[750:1000]=signal.decimate(np.float32(channelDataContainer.dataCH3),4)/250;
+                if (len(channelDataContainer.dataCH2)==1000):
+                    send_data[250:500]=(signal.decimate(np.float32(channelDataContainer.dataCH2), 4)/25000-0.5)/(4.24*10**-3);
+                if (len(channelDataContainer.dataCH3)==1000):
+                    send_data[750:1000]=signal.decimate(np.float32(channelDataContainer.dataCH3),4)/250;
             else:
                 send_data[250:500]=signal.decimate(np.float32(channelDataContainer.dataCH2), 4)/250;
                 send_data[750:1000]=signal.decimate(np.float32(channelDataContainer.dataCH3), 4)/250;
@@ -158,7 +164,7 @@ def udp_receiver():
             
         stop = time.time()
         elapsed_time = stop-start;
-        print(f"reception {nr_of_receptions} took {elapsed_time}")
+        #print(f"reception {nr_of_receptions} took {elapsed_time}")
         start = stop;
 
         # print(len(channelDataContainer.dataCH1))
@@ -590,7 +596,7 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser(description="Script with two arguments")
     
      # Add arguments to the parser
-    parser.add_argument("--replay_folder_path", type=str, default="E:\\temp\\example_data", help="Path argument (default: current directory)")
+    parser.add_argument("--replay_folder_path", type=str, default="/home/isc/temp", help="Path argument (default: current directory)")
     
     # Parse the command line arguments
     args = parser.parse_args()
