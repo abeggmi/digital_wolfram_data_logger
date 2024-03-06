@@ -281,6 +281,7 @@ def emit_file_data():
     
     # instantiate condition finder class
     conditionFinder = DataHandler()
+    conditionTracker.reset_conditions()
     
     
     data = np.zeros(2*nr_of_datapoints+80)
@@ -306,7 +307,7 @@ def emit_file_data():
             for i in range(2):
                 offset = emit_index*nr_of_datapoints*resample_factor+i*1000
                 condition = conditionFinder.run(voltage_data[offset:offset+1000],current_data[offset:offset+1000])
-                
+                print("condition for time: ", emit_index*0.05, " : ", condition)
                 conditionTracker.add_condition(condition)
                 flag = conditionTracker.check_condition_changed()
                 if (flag):
@@ -315,7 +316,7 @@ def emit_file_data():
             stop = time.time()
             elapsed_time = stop-start;
             time.sleep(0.05*1/replay_speed-elapsed_time)  # Adjust the sleep time based on your desired update rate
-
+            
             
             emit_index+=1
             
@@ -596,7 +597,7 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser(description="Script with two arguments")
     
      # Add arguments to the parser
-    parser.add_argument("--replay_folder_path", type=str, default="/home/isc/temp", help="Path argument (default: current directory)")
+    parser.add_argument("--replay_folder_path", type=str, default="E:\\temp\\example_data", help="Path argument (default: current directory)")
     
     # Parse the command line arguments
     args = parser.parse_args()
