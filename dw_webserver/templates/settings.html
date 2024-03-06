@@ -52,7 +52,14 @@
 
         <div class="col py-3">
           <h1>Settings</h1>
-          <p>You can do your settings here.</p>
+          <form id="sensorForm" enctype="multipart/form-data">
+            <label for="sensorInput">Sensor:</label>
+            <select id="sensorInput" name="sensorInput" onchange="sensorSelect()">
+              <option value="Roman">Roman</option>
+              <option value="HKS">HKS</option>
+
+            </select>
+          </form>
         </div>
 
     </div>
@@ -61,5 +68,6 @@
   <script src="{{ url_for('static', filename='jquery-3.6.4.min.js') }}"></script>
   <script src="{{ url_for('static', filename='popper.min.js') }}"></script>
   <script src="{{ url_for('static', filename='bootstrap.min.js') }}"></script>
+  <script src="{{ url_for('static', filename='settings.js') }}"></script>
 </body>
 </html>

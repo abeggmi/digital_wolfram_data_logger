@@ -569,6 +569,20 @@ def select_drive():
     
     return jsonify({'message': usb_files})  
 
+#======================================================================
+# SETTINGS
+#=====================================================================
+# Speed selected
+@app.route('/sensor_select', methods=['POST'])
+def sensor_selected():
+    global sensor
+    
+
+    
+    sensor = request.form.get('textfield', '')
+    
+    print("Selected Sensor", sensor)
+    return jsonify({'message': f'Textfield Value: {sensor}'})  
 
 if __name__ == '__main__':
 
@@ -576,7 +590,7 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser(description="Script with two arguments")
     
      # Add arguments to the parser
-    parser.add_argument("--replay_folder_path", type=str, default="/home/isc/temp", help="Path argument (default: current directory)")
+    parser.add_argument("--replay_folder_path", type=str, default="E:\\temp\\example_data", help="Path argument (default: current directory)")
     
     # Parse the command line arguments
     args = parser.parse_args()
