@@ -11,7 +11,7 @@
   <link rel="stylesheet" href="{{ url_for('static', filename='fontawesome/css/brands.css') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='fontawesome/css/solid.css') }}">
   <script src="{{ url_for('static', filename='chart.min.js') }}"></script>
-  <!--<script src="https://cdn.plot.ly/plotly-latest.min.js"></script>-->
+  <script src="https://cdn.plot.ly/plotly-latest.min.js"></script>
   <script src="{{ url_for('static', filename='socket.io.js') }}"></script>
   
 </head>
@@ -101,9 +101,12 @@
           </div>
         </div>
         
-        <div>
-          <canvas id="replay-chart" height="70"></canvas>  
+        <div class="container-fluid">
+          <!-- Your content goes here -->
+          <div id="replay-chart" height="70" width = "100"></div> 
         </div>
+           
+        
         <!-- <canvas id="replay-chart" height="100"></canvas> -->
      
           <div class="status-header">
@@ -144,12 +147,10 @@
             <div class="lamp" id="statusLampTUR"></div>
           </div>
 
-        </div>
-
         
         
-          <canvas id="replay-chart2" height="70"></canvas>  
-        </div>
+        
+     
      
         
         

@@ -293,13 +293,17 @@ def emit_file_data():
             data[0:nr_of_datapoints]= signal.decimate(voltage_data[emit_index*nr_of_datapoints*resample_factor:emit_index*nr_of_datapoints*resample_factor+nr_of_datapoints*resample_factor],resample_factor);
             data[nr_of_datapoints:2*nr_of_datapoints]=signal.decimate(current_data[emit_index*nr_of_datapoints*resample_factor:emit_index*nr_of_datapoints*resample_factor+nr_of_datapoints*resample_factor], resample_factor);
             if (len(channelDataContainer.dataCH1)>0):
-                data[1000:1020]= np.float32(channelDataContainer.dataCH1[emit_index*20:emit_index*20+20])/2500
+                data[1000:1020]=random.random()*np.ones(20)
+                # data[1000:1020]= np.float32(channelDataContainer.dataCH1[emit_index*20:emit_index*20+20])/2500
             if (len(channelDataContainer.dataCH4)>0):
-                data[1020:1040]= np.float32(channelDataContainer.dataCH4[emit_index*20:emit_index*20+20])/2500
+                data[1020:1040]=random.random()*np.ones(20)
+                # data[1020:1040]= np.float32(channelDataContainer.dataCH4[emit_index*20:emit_index*20+20])/2500
             if (len(channelDataContainer.dataCH0)>0):
-                data[1040:1060]= np.float32(channelDataContainer.dataCH0[emit_index*20:emit_index*20+20])/2500
+                data[1040:1060]=random.random()*np.ones(20)
+                # data[1040:1060]= np.float32(channelDataContainer.dataCH0[emit_index*20:emit_index*20+20])/2500
             if (len(channelDataContainer.dataCH7)>0):
-                data[1060:1080]= np.float32(channelDataContainer.dataCH7[emit_index*20:emit_index*20+20])/2500
+                data[1060:1080]=random.random()*np.ones(20)
+                # data[1060:1080]= np.float32(channelDataContainer.dataCH7[emit_index*20:emit_index*20+20])/2500
             
             socketio.emit('update_data_replay', {'data': data.tolist()}, namespace='/test')
 

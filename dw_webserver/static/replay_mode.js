@@ -28,6 +28,7 @@ class FifoBuffer {
     }
 }
 var running = 0;
+var nr_of_points = 40000;
 var socket = io.connect('http://' + document.domain + ':' + location.port + '/test');
 
 var fifoBuffer1 = new FifoBuffer(40000);
@@ -37,127 +38,109 @@ var fifoBuffer4 = new FifoBuffer(1600);
 var fifoBuffer5 = new FifoBuffer(1600);
 var fifoBuffer6 = new FifoBuffer(1600);
 
-var ctx = document.getElementById('replay-chart').getContext('2d');
-var chart = new Chart(ctx, {
-    type: 'line',
-    data: {
-        labels: Array(40000).fill(null).map((_, i) => i),
-        datasets: [{
-            label: 'Voltage',
-            data: fifoBuffer1.toArray(),
-            borderColor: 'rgba(186,12,47, 1)',
-            borderWidth: 2,
-            pointRadius: 0,
-            spanGaps: true,
-            showLines: false,
-            fill: false
-        },
-        {
-            label: 'Current',
-            data: fifoBuffer2.toArray(),
-            borderColor: 'rgba(0,123,255, 1)',
-            borderWidth: 2,
-            pointRadius: 0,
-            spanGaps: true,
-            showLines: false,
-            fill: false,
-            yAxisID: 'y2'
-        }
-        ]
-    },
-    options: {
-        spanGaps: true,
-        animation: false,
-        showLines: false,
 
-        scales: {
-            x: {
-                type: 'linear',
-                position: 'bottom',
 
-            },
-            y:{
-                type:'linear',
-                min : -100,
-                max : 100,
-            },
-            y2:{
-                type:'linear',
-                min : -100,
-                max : 100,
-            }
-        }
-        
-    }
+socket.on('connect', function() {
+    console.log('Connected to server');
 });
 
-var ctx2 = document.getElementById('replay-chart2').getContext('2d');
-var chart2 = new Chart(ctx2, {
-    type: 'line',
-    data: {
-        labels: Array.from({length: 1600},(_,i)=>i),//Array(40000).fill(null).map((_, i) => i),
-        datasets: [{
-            label: 'Analog1',
-            data: fifoBuffer3.toArray(),
-            borderColor: 'rgba(186,12,47, 1)',
-            borderWidth: 2,
-            pointRadius: 0,
-            spanGaps: true,
-            showLines: false,
-            fill: false
-        },
-        {
-            label: 'Analog2',
-            data: fifoBuffer4.toArray(),
-            borderColor: 'rgba(0,123,255, 1)',
-            borderWidth: 2,
-            pointRadius: 0,
-            spanGaps: true,
-            showLines: false,
-            fill: false
-        },
-        {
-            label: 'Analog3',
-            data: fifoBuffer5.toArray(),
-            borderColor: 'rgba(40,167, 69)',
-            borderWidth: 2,
-            pointRadius: 0,
-            spanGaps: true,
-            showLines: false,
-            fill: false
-        },
-        {
-            label: 'Analog4',
-            data: fifoBuffer6.toArray(),
-            borderColor: 'rgba(148,0,211, 1)',
-            borderWidth: 2,
-            pointRadius: 0,
-            spanGaps: true,
-            showLines: false,
-            fill: false
-        }
-        
-        ]
-    },
-    options: {
-        spanGaps: true,
-        animation: false,
-        showLines: false,
-        scales: {
-            x: {
-                type: 'linear',
-                position: 'bottom',
+var lastUpdateTimestamp = performance.now();
 
-            },
-            y:{
-                type:'linear',
-                min : -10,
-                max : 10,
-            }
-        }
-        
-    }
-});
+const samplingRate = 10000; // 10 kHz
+
+// Calculate the number of samples
+const duration = 4; // seconds
+const numSamples = duration * samplingRate;
+
+// Create the time vector
+const timeVector = [];
+for (let i = 0; i < numSamples; i++) {
+const time = i / samplingRate; // time in seconds
+timeVector.push(time);
+}
+
+const samplingRate2 =400; // 10 kHz
+
+// Calculate the number of samples
+const numSamples2 = duration * samplingRate2;
+
+// Create the time vector
+const timeVector2 = [];
+for (let i = 0; i < numSamples2; i++) {
+const time2 = i / samplingRate2; // time in seconds
+timeVector2.push(time2);
+}
+
+var layout = {
+    title: 'Replay Data',
+    xaxis: { title: 'time [s]', range: [0, 4] },
+    yaxis1: { title: 'V / A', range: [-100, 100] },
+    yaxis2: { title: 'Analog', range: [-1, 1] ,overlaying:'y1',side:'right'},
+    //responsive: false,
+    //editable: false,
+    //displayModeBar: false,
+    //staticPlot: true,
+    //showlegend:false
+};
+
+// Generate random line data
+var randomLineData = [];
+for (let i = 0; i < nr_of_points; i++) {
+    randomLineData.push(Math.random());
+}
+var randomLineData2 = [];
+for (let i = 0; i < 1600; i++) {
+    randomLineData2.push(Math.random());
+}
+var data = [{
+    x: timeVector, 
+    y: fifoBuffer1.toArray(), 
+    type: 'scattergl',
+    name: 'Voltage',
+    yaxis: 'y1'
+},
+{
+    x: timeVector, 
+    y: fifoBuffer2.toArray(), 
+    type: 'scattergl',
+    name: 'Current',
+    yaxis: 'y1'
+},
+{
+    x: timeVector2, 
+    y: fifoBuffer3.toArray(), 
+    type: 'scattergl',
+    name: 'An1',
+    yaxis: 'y2'
+},
+{
+    x: timeVector2, 
+    y: fifoBuffer4.toArray(), 
+    type: 'scattergl',
+    name: 'An2',
+    yaxis: 'y2'
+},
+{
+    x: timeVector2, 
+    y: fifoBuffer5.toArray(), 
+    type: 'scattergl',
+    name: 'An3',
+    yaxis: 'y2'
+},
+{
+    x: timeVector2, 
+    y: fifoBuffer6.toArray(), 
+    type: 'scattergl',
+    name: 'An4',
+    yaxis: 'y2'
+}
+
+]; 
+
+Plotly.newPlot("replay-chart", data, layout, {staticPlot:true});
+
+
+
 
 socket.on('connect', function() {
     console.log('Connected to server');
@@ -166,16 +149,14 @@ socket.on('connect', function() {
 var lastUpdateTimestamp = performance.now();
 
 socket.on('update_data_replay', function(msg) {
-    //console.log('Received data:', msg.data);
-
-    
-
-    if (msg == null) {
+    var plot = document.getElementById('replay-chart');
+    console.log(plot)
+    if (msg == null || msg.data.length != 1080) {
         // If the length is not as expected, do not update the chart
         console.warn('no valid message');
         return;
     }
-
+    console.log("received data: ",msg.data.length, "bytes");
     // Calculate the time elapsed since the last update
     const currentTime = performance.now();
     const timeElapsed = currentTime - lastUpdateTimestamp;
@@ -191,43 +172,156 @@ socket.on('update_data_replay', function(msg) {
 
     const dataForDataset1 = msg.data.slice(0, 500);
     const dataForDataset2 = msg.data.slice(500,1000);
-
-    // Update the FIFO buffer with the incoming data
-    fifoBuffer1.push(dataForDataset1)//dataForDataset1);
-    fifoBuffer2.push(dataForDataset2);
-
-    // Update the chart with the data from the FIFO buffer
-    chart.data.datasets[0].data = fifoBuffer1.toArray();
-    chart.data.datasets[1].data = fifoBuffer2.toArray();
-
-    const dataForDataset3 = msg.data.slice(1000, 1020);
+    const dataForDataset3 = msg.data.slice(1000,1020);
     const dataForDataset4 = msg.data.slice(1020,1040);
     const dataForDataset5 = msg.data.slice(1040,1060);
     const dataForDataset6 = msg.data.slice(1060,1080);
- 
 
-    // Update the FIFO buffer with the incoming data
-    fifoBuffer3.push(dataForDataset3)
+
+    // Update the fifoBuffer with the new data
+    fifoBuffer1.push(dataForDataset1);
+    fifoBuffer2.push(dataForDataset2);
+    fifoBuffer3.push(dataForDataset3);
     fifoBuffer4.push(dataForDataset4);
     fifoBuffer5.push(dataForDataset5);
     fifoBuffer6.push(dataForDataset6);
 
 
+    // Get the data arrays from the fifoBuffer
+    const dataArray1 = fifoBuffer1.toArray();
+    const dataArray2 = fifoBuffer2.toArray();
+    const dataArray3 = fifoBuffer3.toArray();
+    const dataArray4 = fifoBuffer4.toArray();
+    const dataArray5 = fifoBuffer5.toArray();
+    const dataArray6 = fifoBuffer6.toArray();
 
-    // Update the chart with the data from the FIFO buffer
-    chart2.data.datasets[0].data = fifoBuffer3.toArray();
-    chart2.data.datasets[1].data = fifoBuffer4.toArray();
-    chart2.data.datasets[2].data = fifoBuffer5.toArray();
-    chart2.data.datasets[3].data = fifoBuffer6.toArray();
 
-
-
-    chart2.update();
+    // Update the Plotly plot with the new data
 
     
+    
+    data = [{
+        x: timeVector, 
+        y: dataArray1, 
+        type: 'scattergl',
+        name: 'Voltage',
+        yaxis: 'y1'
+    },
+    {
+        x: timeVector, 
+        y: dataArray2, 
+        type: 'scattergl',
+        name: 'Current',
+        yaxis: 'y1'
 
-    chart.update();
+    },
+    {
+        x: timeVector2, 
+        y: dataArray3, 
+        type: 'scattergl',
+        name: 'An1',
+        yaxis: 'y2'
+    },
+    {
+        x: timeVector2, 
+        y: dataArray4, 
+        type: 'scattergl',
+        name: 'An2',
+        yaxis: 'y2'
+    },
+    {
+        x: timeVector2, 
+        y: dataArray5, 
+        type: 'scattergl',
+        name: 'An3',
+        yaxis: 'y2'
+    },
+    {
+        x: timeVector2, 
+        y: dataArray6, 
+        type: 'scattergl',
+        name: 'An4',
+        yaxis: 'y2'
+    }
+    ]; 
+    
+    Plotly.react(plot,data,layout, {staticPlot:true});
+
+
+
+
 });
+
+function resetPlot(){
+    // Update the fifoBuffer with the new data
+    fifoBuffer1.reset();
+    fifoBuffer2.reset();
+    fifoBuffer3.reset();
+    fifoBuffer4.reset();
+    fifoBuffer5.reset();
+    fifoBuffer6.reset();
+
+
+    // Get the data arrays from the fifoBuffer
+    const dataArray1 = fifoBuffer1.toArray();
+    const dataArray2 = fifoBuffer2.toArray();
+    const dataArray3 = fifoBuffer3.toArray();
+    const dataArray4 = fifoBuffer4.toArray();
+    const dataArray5 = fifoBuffer5.toArray();
+    const dataArray6 = fifoBuffer6.toArray();
+
+
+    // Update the Plotly plot with the new data
+
+
+    
+    data = [{
+        x: timeVector, 
+        y: dataArray1, 
+        type: 'scattergl',
+        name: 'Voltage',
+        yaxis: 'y1'
+    },
+    {
+        x: timeVector, 
+        y: dataArray2, 
+        type: 'scattergl',
+        name: 'Current',
+        yaxis: 'y1'
+    },
+    {
+        x: timeVector2, 
+        y: dataArray3, 
+        type: 'scattergl',
+        name: 'An1',
+        yaxis: 'y2'
+    },
+    {
+        x: timeVector2, 
+        y: dataArray4, 
+        type: 'scattergl',
+        name: 'An2',
+        yaxis: 'y2'
+    },
+    {
+        x: timeVector2, 
+        y: dataArray5, 
+        type: 'scattergl',
+        name: 'An3',
+        yaxis: 'y2'
+    },
+    {
+        x: timeVector2, 
+        y: dataArray6, 
+        type: 'scattergl',
+        name: 'An4',
+        yaxis: 'y2'
+    }
+    ]; 
+    
+    Plotly.react(plot,data,layout, {staticPlot:true});
+}
+
 
 socket.on('update_status', function(msg) {
     
