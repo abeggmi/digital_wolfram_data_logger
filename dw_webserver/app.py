@@ -275,8 +275,8 @@ def emit_file_data():
     global replay_running
     global replay_speed
     global resample_factor
-    global conditionTracker
     global channelDataContainer
+    global conditionTracker
     nr_of_pakets = len(voltage_data)//nr_of_datapoints//resample_factor
     
     # instantiate condition finder class
@@ -287,7 +287,7 @@ def emit_file_data():
     data = np.zeros(2*nr_of_datapoints+80)
 
     while(replay_thread_running==1):
-
+        
         while(replay_running==1 and emit_index<nr_of_pakets):
             start = time.time()
             data[0:nr_of_datapoints]= signal.decimate(voltage_data[emit_index*nr_of_datapoints*resample_factor:emit_index*nr_of_datapoints*resample_factor+nr_of_datapoints*resample_factor],resample_factor);
@@ -311,11 +311,12 @@ def emit_file_data():
             for i in range(2):
                 offset = emit_index*nr_of_datapoints*resample_factor+i*1000
                 condition = conditionFinder.run(voltage_data[offset:offset+1000],current_data[offset:offset+1000])
-                print("condition for time: ", emit_index*0.05, " : ", condition)
+                # print("condition for time: ", emit_index*0.05, " : ", condition)
                 conditionTracker.add_condition(condition)
                 flag = conditionTracker.check_condition_changed()
                 if (flag):
                     print("condition for time: ", emit_index*0.05, " : ", condition)
+                    print("=====================================")
                 
             stop = time.time()
             elapsed_time = stop-start;
@@ -323,6 +324,7 @@ def emit_file_data():
             
             
             emit_index+=1
+            
             
         time.sleep(0.5)
                 
@@ -370,13 +372,30 @@ def button_replay_stop_click():
 @app.route('/btn_replay_clear_click', methods=['POST'])
 def button_replay_clear_click():
     global emit_index, replay_running
+    global conditionTracker
+    global replay_thread_running 
     
-    # reset all replay related variables
-    replay_running = 0;
-    emit_index = 0;
-  
-    # reset conditions
+    # stop replay thread
+    replay_running = 0
+    emit_index = 0
+    
+    # 
     conditionTracker.reset_conditions()
+    
+    # stop replay thread
+    replay_thread_running=0;
+    
+    time.sleep(1)
+    
+    # start replay thread
+    replay_thread_running=1;
+    data_thread = threading.Thread(target=emit_file_data)
+    data_thread.daemon = True
+    data_thread.start()
+    
+    
+
+    
     
     print('Button Replay Clear Clicked!')
     return jsonify({'message': 'Button Replay Clear Clicked!'})
@@ -425,9 +444,11 @@ def load_file():
     if (file_modified_before(file_path, target_date)):
         print("File created before ", target_date)
         channelDataContainer, legal_data = load_data_old(file_path)
+        sensor='HKS'
     else:
         print("File created after ", target_date)
         channelDataContainer, legal_data = load_data(file_path)
+        sensor='Roman'
         
     # dawn = time.time()
 

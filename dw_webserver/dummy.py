@@ -47,6 +47,3 @@ for emit_index in range(nr_of_pakets):
     
     
     
-
-
-

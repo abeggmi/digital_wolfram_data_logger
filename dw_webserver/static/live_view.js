@@ -1,6 +1,4 @@
- 
-
-
+ // Definition of FIFO Buffer for Data Storage
 class FifoBuffer {
     constructor(size) {
         this.size = size;
@@ -27,30 +25,49 @@ class FifoBuffer {
         return Array.from(this.buffer);
     }
 }
+// global variables
+
 var running = 0;
+var tur_ongoing = 0;
+var nr_of_points = 40000;
+var nr_of_points2 = 1600; 
+var lastUpdateTimestamp = performance.now();   
+var index = 0;  
+var dashboardOut = document.getElementById('dashboardOut');
+
 var socket = io.connect('http://' + document.domain + ':' + location.port + '/test');
-const nr_of_points = 40000;
-var fifoBuffer1 = new FifoBuffer(40000);
-var fifoBuffer2 = new FifoBuffer(40000);
-var fifoBuffer3 = new FifoBuffer(1600);
-var fifoBuffer4 = new FifoBuffer(1600);
-var fifoBuffer5 = new FifoBuffer(1600);
-var fifoBuffer6 = new FifoBuffer(1600);
 
-const samplingRate = 10000; // 10 kHz
+var fifoBuffer1 = new FifoBuffer(nr_of_points);
+var fifoBuffer2 = new FifoBuffer(nr_of_points);
+var fifoBuffer3 = new FifoBuffer(nr_of_points2);
+var fifoBuffer4 = new FifoBuffer(nr_of_points2);
+var fifoBuffer5 = new FifoBuffer(nr_of_points2);
+var fifoBuffer6 = new FifoBuffer(nr_of_points2);
 
-// Calculate the number of samples
+// state of switches
+var voltageSwitchState = 1;
+var currentSwitchState = 1;
+var analogSwitch1State = 0;
+var analogSwitch2State = 0;
+var analogSwitch3State = 0;
+var analogSwitch4State = 0;
+
+// Define Time Vectors for 10 kHz Signal
+const samplingRate1 = 10000; // 10 kHz
 const duration = 4; // seconds
-const numSamples = duration * samplingRate;
 
-// Create the time vector
+// Calculate the number of samples for 10kHz signal
+const numSamples = duration * samplingRate1;
+
+// Create the time vector for 10kHz signal
 const timeVector = [];
 for (let i = 0; i < numSamples; i++) {
-const time = i / samplingRate; // time in seconds
+const time = i / samplingRate1; // time in seconds
 timeVector.push(time);
 }
 
-const samplingRate2 =400; // 10 kHz
+// Derfine Time Vectors for 400 Hz Signal
+const samplingRate2 =400; // 400 Hz
 
 // Calculate the number of samples
 const numSamples2 = duration * samplingRate2;
@@ -62,67 +79,178 @@ const time2 = i / samplingRate2; // time in seconds
 timeVector2.push(time2);
 }
 
+// Prepare Plot
+var shadedRegions = []; // shaded regions for turbulence
 var layout = {
-    title: 'Live Data',
+    shapes: shadedRegions,
+    title:false,
+    margin: {
+        l: 50,
+        r: 50,
+        b: 50,
+        t: 50,
+        pad: 4
+      },
     xaxis: { title: 'time [s]', range: [0, 4] },
-    yaxis: { title: '', range: [-100, 100] },
-    //responsive: false,
-    //editable: false,
-    //displayModeBar: false,
-    //staticPlot: true,
-    //showlegend:false
+    yaxis1: { title: 'V / A', range: [-100, 100] },
+    yaxis2: { title: 'Analog', range: [-1, 1] ,overlaying:'y1',side:'right'},
+    height: 400,
 };
 
-// Generate random line data
-var randomLineData = [];
-for (let i = 0; i < nr_of_points; i++) {
-    randomLineData.push(Math.random());
-}
-var randomLineData2 = [];
-for (let i = 0; i < 1600; i++) {
-    randomLineData2.push(Math.random());
-}
+// data container for chart
 var data = [{
     x: timeVector, 
     y: fifoBuffer1.toArray(), 
     type: 'scattergl',
     name: 'Voltage',
+    yaxis: 'y1'
 },
 {
     x: timeVector, 
     y: fifoBuffer2.toArray(), 
     type: 'scattergl',
     name: 'Current',
+    yaxis: 'y1'
 },
 {
     x: timeVector2, 
     y: fifoBuffer3.toArray(), 
     type: 'scattergl',
     name: 'An1',
+    yaxis: 'y2'
 },
 {
     x: timeVector2, 
     y: fifoBuffer4.toArray(), 
     type: 'scattergl',
     name: 'An2',
+    yaxis: 'y2'
 },
 {
     x: timeVector2, 
     y: fifoBuffer5.toArray(), 
     type: 'scattergl',
     name: 'An3',
+    yaxis: 'y2'
 },
 {
     x: timeVector2, 
     y: fifoBuffer6.toArray(), 
     type: 'scattergl',
     name: 'An4',
+    yaxis: 'y2'
 }
 
 ]; 
 
+
 Plotly.newPlot("live-chart", data, layout, {staticPlot:true});
 
+// general functions
+function updateLampColor(lamp, color){
+
+    if (color==1){
+      if (!lamp.classList.contains('lamp-green')){
+        lamp.classList.add('lamp-green');
+        
+      } 
+    }else if (color==2){
+        if (!lamp.classList.contains('lamp-red')){
+            lamp.classList.add('lamp-red');
+        }
+    } 
+    else {
+      if (lamp.classList.contains('lamp-green')){
+        lamp.classList.remove('lamp-green');
+      }
+      if (lamp.classList.contains('lamp-red')){
+        lamp.classList.remove('lamp-red');
+      }
+    }
+  }
+
+  // Switch event listeners
+function voltageSwitchChanged() {
+    
+    console.log("Voltage Switch Changed");
+    var voltageSwitch = document.getElementById('voltageSwitch');
+    
+    if (voltageSwitch.checked){
+        voltageSwitchState = 1;
+    }else{
+        voltageSwitchState = 0;
+    }
+    
+}
+
+   
+function currentSwitchChanged() {
+    
+    console.log("Current Switch Changed");
+    var currentSwitch = document.getElementById('currentSwitch');
+    
+    if (currentSwitch.checked){
+        currentSwitchState = 1;
+    }else{
+        currentSwitchState = 0;
+    }
+    
+}
+
+function analogSwitch1Changed() {
+   
+    console.log("Analog 1 Switch Changed");
+    var analogSwitch1 = document.getElementById('analogSwitch1');
+
+    if (analogSwitch1.checked){
+        analogSwitch1State = 1;
+    }else{
+        analogSwitch1State = 0;
+    }
+    
+}
+
+function analogSwitch2Changed() {
+
+    console.log("Analog 2 Switch Changed");
+
+    var analogSwitch2 = document.getElementById('analogSwitch2');
+
+    if (analogSwitch2.checked){
+        analogSwitch2State = 1;
+    }else{
+        analogSwitch2State = 0;
+    }
+
+
+}
+
+function analogSwitch3Changed() {
+
+    console.log("Analog 3 Switch Changed");
+
+    var analogSwitch3 = document.getElementById('analogSwitch3');
+
+    if (analogSwitch3.checked){
+        analogSwitch3State = 1;
+    }else{
+        analogSwitch3State = 0;
+    }
+
+}
+
+function analogSwitch4Changed() {
+
+    console.log("Analog 4 Switch Changed");
+
+    var analogSwitch4 = document.getElementById('analogSwitch4');
+
+    if (analogSwitch4.checked){
+        analogSwitch4State = 1;
+    }else{
+        analogSwitch4State = 0;
+    }
+}
 
 
 
@@ -130,27 +258,63 @@ socket.on('connect', function() {
     console.log('Connected to server');
 });
 
-var lastUpdateTimestamp = performance.now();
+socket.on('update_dashboard',function(msg){
+
+    // Dashboard string
+    console.log("Dashboard Message", msg.data);
+    console.log("Dashboard Message color", msg.color);
+
+    const newLine = document.createElement('div');
+    newLine.textContent = msg.data;
+    newLine.style.backgroundColor = msg.color;
+    newLine.style.fontSize = "16px";
+
+
+    dashboardOut.appendChild(newLine);
+    dashboardOut.scrollTop = dashboardOut.scrollHeight;
+   
+});
 
 socket.on('update_data', function(msg) {
+
+    if (running == 0){
+        return;
+    }
     var plot = document.getElementById('live-chart');
-    console.log(plot)
+    
+    
     if (msg == null || msg.data.length != 1080) {
         // If the length is not as expected, do not update the chart
         console.warn('no valid message');
         return;
     }
-    console.log("received data: ",msg.data.length, "bytes");
-    // Calculate the time elapsed since the last update
+
+    // Update shaded Region
+    for (var i = 0; i < shadedRegions.length; i++){
+
+        if (i == shadedRegions.length-1){
+            // check if turbulence is ongoing
+            if (tur_ongoing == 1){
+                console.log("time",index*0.05);
+                shadedRegions[i].x0 = shadedRegions[i].x0-500*1/samplingRate1;
+                shadedRegions[i].x1 = 4;
+            }else{
+                shadedRegions[i].x0 = shadedRegions[i].x0-500*1/samplingRate1;
+                shadedRegions[i].x1 = shadedRegions[i].x1-500*1/samplingRate1;
+            }
+        }else{
+            // move shaded region to the left
+            shadedRegions[i].x0 = shadedRegions[i].x0 - 500/samplingRate1;
+            shadedRegions[i].x1 = shadedRegions[i].x1 - 500/samplingRate1;
+        }
+    }
+
     const currentTime = performance.now();
     const timeElapsed = currentTime - lastUpdateTimestamp;
 
     console.log('Time elapsed:', timeElapsed);
     lastUpdateTimestamp = currentTime;
 
-    // Log the update rate (updates per second)
-    //const updateRate = 1000 / timeElapsed; // Convert to updates per second
-    //console.log('Update rate:', updateRate.toFixed(2), 'updates per second');
 
     const halfLength = msg.data.length / 2;
 
@@ -181,50 +345,51 @@ socket.on('update_data', function(msg) {
 
 
     // Update the Plotly plot with the new data
-
-    
-    
-    data = [{
-        x: timeVector, 
-        y: dataArray1, 
-        type: 'scattergl',
-        name: 'Voltage'
-    },
-    {
-        x: timeVector, 
-        y: dataArray2, 
-        type: 'scattergl',
-        name: 'Current'
-    },
-    {
-        x: timeVector2, 
-        y: dataArray3, 
-        type: 'scattergl',
-        name: 'An1'
-    },
-    {
-        x: timeVector2, 
-        y: dataArray4, 
-        type: 'scattergl',
-        name: 'An2'
-    },
-    {
-        x: timeVector2, 
-        y: dataArray5, 
-        type: 'scattergl',
-        name: 'An3'
-    },
-    {
-        x: timeVector2, 
-        y: dataArray6, 
-        type: 'scattergl',
-        name: 'An4'
+    if (voltageSwitchState ==1){
+        data[0].y = dataArray1;
+    }else{
+        data[0].y = Array(dataArray1.length).fill(null);
     }
-    ]; 
+    if (currentSwitchState ==1){
+        data[1].y = dataArray2;
+    }else{
+        data[1].y = Array(dataArray2.length).fill(null);
+    }
+    if (analogSwitch1State ==1){
+        data[2].y = dataArray3;
+    }else{
+        data[2].y = Array(dataArray3.length).fill(null);
+    }
+    if (analogSwitch2State ==1){
+        data[3].y = dataArray4;
+    }else{
+        data[3].y = Array(dataArray4.length).fill(null);
+    }
+    if (analogSwitch3State ==1){
+        data[4].y = dataArray5;
+    }else{
+        data[4].y = Array(dataArray5.length).fill(null);
+    }
+    if (analogSwitch4State ==1){
+        data[5].y = dataArray6;
+    }else{
+        data[5].y = Array(dataArray6.length).fill(null);
+    }
     
     Plotly.react(plot,data,layout, {staticPlot:true});
 
+    // update text fields
 
+    document.getElementById("textArcVoltage").value = msg.data[499].toFixed(0);
+    document.getElementById("textArcCurrent").value = msg.data[999].toFixed(0);
+    document.getElementById("textAnalog1").value = msg.data[1019].toFixed(0);
+    document.getElementById("textAnalog2").value = msg.data[1039].toFixed(0);
+    document.getElementById("textAnalog3").value = msg.data[1059].toFixed(0);
+    document.getElementById("textAnalog4").value = msg.data[1079].toFixed(0);
+
+
+    // increment time measurement index
+    index+=1;
 
 
 });
@@ -249,50 +414,110 @@ function resetPlot(){
 
 
     // Update the Plotly plot with the new data
-
-
+    data[0].y = dataArray1;
+    data[1].y = dataArray2;
+    data[2].y = dataArray3;
+    data[3].y = dataArray4;
+    data[4].y = dataArray5;
+    data[5].y = dataArray6;
     
-    data = [{
-        x: timeVector, 
-        y: dataArray1, 
-        type: 'scattergl',
-        name: 'Voltage'
-    },
-    {
-        x: timeVector, 
-        y: dataArray2, 
-        type: 'scattergl',
-        name: 'Current'
-    },
-    {
-        x: timeVector2, 
-        y: dataArray3, 
-        type: 'scattergl',
-        name: 'An1'
-    },
-    {
-        x: timeVector2, 
-        y: dataArray4, 
-        type: 'scattergl',
-        name: 'An2'
-    },
-    {
-        x: timeVector2, 
-        y: dataArray5, 
-        type: 'scattergl',
-        name: 'An3'
-    },
-    {
-        x: timeVector2, 
-        y: dataArray6, 
-        type: 'scattergl',
-        name: 'An4'
-    }
-    ]; 
-    
+    // remove shaded Areas
+    shadedRegions = [];
+    layout.shapes = shadedRegions;
+
     Plotly.react(plot,data,layout, {staticPlot:true});
 }
 
+socket.on('update_status_ASM', function(msg) {
+    ////console.log("ASM Message", msg.data)
+    if (msg.data == 1){
+        var text = "HF";
+    }else if (msg.data == 2){
+        var text = "TOUCH";
+    }else{
+        var text = "";
+    }
+    document.getElementById("textASM").value = text;
+});
+
+socket.on('update_status_ASL', function(msg) {
+    ////console.log("ASL Message", msg.data)
+    var lamp = document.getElementById("statusLampASL");
+    //console.log("Status Lamp ASL: ", lamp)
+    updateLampColor(lamp,msg.data);
+});
+
+socket.on('update_status_IMO', function(msg) {
+    ////console.log("IMO Message", msg.data)
+    if (msg.data==1){
+        var text = "DC";
+    }else if (msg.data==2){
+        var text = "AC";
+    }else{
+        var text = "";
+    }
+    document.getElementById("textIMO").value = text;
+});
+
+socket.on('update_status_POL', function(msg) {
+    ////console.log("POL Message", msg.data)
+    if (msg.data==1){
+        var text = "DCEN";
+    }else if (msg.data==2){
+        var text = "DCEP";
+    }else {
+        var text = "";
+    }
+    
+    document.getElementById("textPOL").value = text;
+});
+
+socket.on('update_status_AUA', function(msg) {
+
+    var lamp = document.getElementById("statusLampAUA");
+    if (msg.data==1 || msg.data==2){
+        updateLampColor(lamp,2);
+    }else {
+        updateLampColor(lamp,0);
+    }
+});
+
+socket.on('update_status_TUR', function(msg) {
+    ////console.log("TUR Message", msg.data)
+    if (msg.data==1){
+        tur_ongoing = 1;
+        console.log("TUR Startzed at",index*0.05)
+        //console.log("TUR Started")
+        //console.log("Shaded Regions", layout.shapes);
+        var shadedRegion = {
+            type: 'rect',
+            xref: 'x',
+            yref: 'paper',
+            x0:4-500*1/samplingRate1,
+            y0:0,
+            x1:4,
+            y1:100,
+            fillcolor: 'red',
+            opacity: 0.3,
+            line:{
+                width:0
+            }
+        };
+        
+        shadedRegions.push(JSON.parse(JSON.stringify(shadedRegion)));
+
+    }else{
+       
+        tur_ongoing = 0;
+        console.log("TUR Stopped at",index*0.05)
+    }
+    var lamp = document.getElementById("statusLampTUR");
+    if (msg.data==1){
+        updateLampColor(lamp,2);
+    }else {
+        updateLampColor(lamp,0);
+    }
+});
 
 
 // JavaScript code to handle button click
@@ -320,10 +545,14 @@ $(document).ready(function () {
 });
 
     // JavaScript code to handle button click
-    $(document).ready(function () {
+$(document).ready(function () {
     $('#btnStop').on('click', function () {
 
         running = 0;
+
+        // make plot resposive
+        console.log("Plotly.react")
+        Plotly.react('live-chart',data,layout, {staticPlot:false});
         // Send an AJAX request to the Flask route
         $.ajax({
             type: 'POST',
@@ -378,14 +607,36 @@ $(document).ready(function () {
                 console.error('Error:', error);
             }
         });
-	// Update the chart with the data from the FIFO buffer
-	fifoBuffer1.reset();
-	fifoBuffer2.reset();
-    fifoBuffer3.reset();
-	fifoBuffer4.reset();
-    fifoBuffer5.reset();
-    fifoBuffer6.reset();
 
+         // clear dashboard
+         dashboardOut.innerHTML = "";
+
+         // clear output Texts Sensor Monitoring
+         document.getElementById("textArcVoltage").value = "";
+         document.getElementById("textArcCurrent").value = "";
+         document.getElementById("textAnalog1").value = "";
+         document.getElementById("textAnalog2").value = "";
+         document.getElementById("textAnalog3").value = "";
+         document.getElementById("textAnalog4").value = "";
+
+         // clear status lamps
+        var lampASL = document.getElementById("statusLampASL");
+        var lampAUA = document.getElementById("statusLampAUA");
+        var lampTUR = document.getElementById("statusLampTUR");
+        updateLampColor(lampASL,0);
+        updateLampColor(lampAUA,0);
+        updateLampColor(lampTUR,0);
+
+        // clear weld info
+        document.getElementById("textASM").value = "";
+        document.getElementById("textIMO").value = "";
+        document.getElementById("textPOL").value = "";
+        
+
+
+	
+        resetPlot();
+        index = 0;
 
 
 	

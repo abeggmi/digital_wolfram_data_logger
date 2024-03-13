@@ -7,6 +7,7 @@
   <link rel="stylesheet" href="{{ url_for('static', filename='bootstrap.min.css') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='all.min.css') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='switches.css') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='fontawesome/css/fontawesome.css') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='fontawesome/css/brands.css') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='fontawesome/css/solid.css') }}">
@@ -62,9 +63,10 @@
 
       <!-- <div class="col py-3"></div>"col-auto col-md-10 col-xl-11 px-sm-2 px-0"> -->
         <!-- Your main content goes here -->
-        <h1>Replay</h1>
-
-        <div class ="navigation-header">
+        <h1 style="padding: 0px;margin: 4px;">Replay</h1>
+        <div class = "row pt-1">
+        <div class="col-12 organizer">
+        <div class ="navigation-header" >
           <div class = "button-line">
             <button type ="button" class="btn btn-light" id="btnStartPause">Start</button>
             <button type ="button" class="btn btn-light" id="btnClear">Clear</button>
@@ -100,74 +102,211 @@
             <div class="lamp" id="statusLamp"></div>
           </div>
         </div>
-        
-        <div class="container-fluid">
-          <!-- Your content goes here -->
-          <div id="replay-chart" height="70" width = "100"></div> 
+      </div>
+      </div>
+
+
+        <div class="row pt-1">
+          
+          <div class="col-10 organizer" >
+            <div id="replay-chart" ></div> 
+          </div>
+          <div class="col-1 organizer">
+              <p style="margin: 0px;font-weight: bold">Plot Settings</p>
+
+              <!--Voltage-->
+              <div class="switch-container">
+                <!-- Rounded switch -->
+                <p class="switch-label">Voltage</p>
+                <label class="switch" > 
+                  <input type="checkbox" id="voltageSwitch" onclick="voltageSwitchChanged()" checked>
+                  <span class="slider round"></span>
+                </label> 
+              </div>
+
+               <!--Current-->
+               <div class="switch-container">
+                <!-- Rounded switch -->
+                <p class="switch-label">Current</p>
+                <label class="switch" > 
+                  <input type="checkbox" id="currentSwitch" onclick="currentSwitchChanged()" checked>
+                  <span class="slider round"></span>
+                </label> 
+              </div>
+
+              <!--Analog 1-->
+              <div class="switch-container">
+                <!-- Rounded switch -->
+                <p class="switch-label">Analog 1</p>
+                <label class="switch" > 
+                  <input type="checkbox" id="analogSwitch1" onclick="analogSwitch1Changed()">
+                  <span class="slider round"></span>
+                </label> 
+              </div>
+
+              <!--Analog 2-->
+              <div class="switch-container">
+                <!-- Rounded switch -->
+                <p class="switch-label">Analog 2</p>
+                <label class="switch" > 
+                  <input type="checkbox" id="analogSwitch2" onclick="analogSwitch2Changed()">
+                  <span class="slider round"></span>
+                </label> 
+              </div>
+
+              <!--Analog 3-->
+              <div class="switch-container">
+                <!-- Rounded switch -->
+                <p class="switch-label">Analog 3</p>
+                <label class="switch" > 
+                  <input type="checkbox" id="analogSwitch3" onclick="analogSwitch3Changed()">
+                  <span class="slider round"></span>
+                </label> 
+              </div>
+
+               <!--Analog 4-->
+               <div class="switch-container">
+                <!-- Rounded switch -->
+                <p class="switch-label">Analog4</p>
+                <label class="switch" > 
+                  <input type="checkbox" id="analogSwitch4" onclick="analogSwitch4Changed()">
+                  <span class="slider round"></span>
+                </label> 
+              </div>
+  
+          </div>
+  
         </div>
-           
-        
-        <!-- <canvas id="replay-chart" height="100"></canvas> -->
-     
-          <div class="status-header">
+        <!-- Info LIne-->
+      <div class="row mt-1" style = "display: flex;justify-content: flex-start;align-items: center;">
+        <div class = "col-4 organizer" style="height:400px" >
+          <p style="font-weight: bold;font-size:18px;margin:0px">Dashboard</p>
+          <div class="output-text" id="dashboardOut"></div>
+        </div>
+        <!--Weld Status-->
+        <div class = "col-1 organizer" style="height: 400px;">
+          <p style="font-weight: bold;font-size:18px;margin:0px">Weld Status</p>
           <div class="status-label">
-            <label for="status">ASA</label>
-            <div class="lamp" id="statusLampASA"></div>
-          </div>
-          <div class="status-label">
-            <label for="status">ASM</label>
-            <output type="text" id="textASM" style="width: 50px;font-weight: normal;">    </output>
-          </div>
-          <div class="status-label">
-            <label for="status">ASL</label>
+            <label for="status">Arc Stable</label>
             <div class="lamp" id="statusLampASL"></div>
           </div>
           <div class="status-label">
-            <label for="status">ASF</label>
-            <div class="lamp" id="statusLampASF"></div>
-          </div>
-          <div class="status-label">
-            <label for="status">AON</label>
-            <div class="lamp" id="statusLampAON"></div>
-          </div>
-          <div class="status-label">
-            <label for="status">IMO</label>
-            <output type="text" id="textIMO" style="width: 25px; font-weight: normal; ">      </output>
-          </div>
-          <div class="status-label">
-            <label for="status">POL</label>
-            <output type="text" id="textPOL" style="width: 30px;font-weight: normal;">       </output>
+            <label for="status">Turbulence</label>
+            <div class="lamp" id="statusLampTUR"></div>
           </div>
           <div class="status-label">
             <label for="status">AUA</label>
-            <output type="text" id="textAUA" style="width: 120px;font-weight: normal;">       </output>
+            <div class="lamp" id="statusLampAUA"></div>
           </div>
-          <div class="status-label">
-            <label for="status">TUR</label>
-            <div class="lamp" id="statusLampTUR"></div>
+        </div>
+
+          <!--Weld Info-->
+          <div class = "col-1 organizer" style ="height:400px">
+            <p style="font-weight: bold;font-size:18px;margin:0px">Weld Info</p>
+            <div class="col-12" style = "display: flex;flex-wrap:wrap; padding:0px; margin: 0px;" >
+            <!--ASM-->
+            <div class="col-12 info-container">
+              <center>
+                <p style="color: #474747;font-weight:bold;margin-bottom: 1px;">Arc Start Method</p>
+                <output type="text" id="textASM">    </output>
+              </center>
+              
+            </div>
+
+            <!--IMO-->
+            <div class="col-12 info-container">
+              <center>
+                <p style="color: #474747;font-weight:bold;margin-bottom: 1px;">Current Mode</p>
+                <output type="text" id="textIMO">    </output>
+              </center>
+              
+            </div>
+
+            
+            <!--POL-->
+            <div class="col-12 info-container">
+              <center>
+                <p style="color: #474747;font-weight:bold;margin-bottom: 1px;">Polarity</p>
+                <output type="text" id="textPOL">    </output>
+              </center>
+              
+            </div>
+          </div>
           </div>
 
-        
-        
-        
-     
-     
-        
-        
-<!--canvas id="replay-chart" width="800" height="300"></canvas> -->
+          <!--Sensor Monitoring-->
+        <div class = "col-2 organizer" style = "height:400px">
+          <p style="font-weight: bold;font-size:18px;margin:0px">Sensor Monitoring</p>
+          <div class = "col-12" style = "display: flex;flex-wrap:wrap; padding:0px; margin: 0px;">
+            <!--Arc Voltage-->
+            <div  class="col-5 info-container">
+              <center>
+              <p style="color: grey;font-weight:bold;margin-bottom: 1px;">Arc Voltage</p>
+              <output type="text" id="textArcVoltage">    </output>
+              </center>
+              
+            </div>
+            <!--Arc Current-->
+            <div class="col-5 info-container">
+              <center>
+                <p style="color: grey;font-weight:bold;margin-bottom: 1px;">Arc Current</p>
+                <output type="text" id="textArcCurrent">    </output>
+              </center>
+              
+            </div>
+            <!--Analog 1-->
+            <div class="col-5 info-container">
+              <center>
+                <p style="color: grey;font-weight:bold;margin-bottom: 1px;">Analog1</p>
+                <output type="text" id="textAnalog1">    </output>
+              </center>
+              
+            </div>
+            <!--Analog 2-->
+            <div class="col-5 info-container">
+              <center>
+                <p style="color: grey;font-weight:bold;margin-bottom: 1px;">Analog 2</p>
+                <output type="text" id="textAnalog2">    </output>
+              </center>
+              
+            </div>
+              <!--Analog 3-->
+            <div class="col-5 info-container">
+              <center>
+                <p style="color: grey;font-weight:bold;margin-bottom: 1px;">Analog 3</p>
+                <output type="text" id="textAnalog3">    </output>
+              </center>
+              
+            </div>
+            <!--Analog 4-->
+            <div class="col-5 info-container">
+              <center>
+                <p style="color: grey;font-weight:bold;margin-bottom: 1px;">Analog 4</p>
+                <output type="text" id="textAnalog4">    </output>
+              </center>
+              
+            </div>
+          </div>
+        </div>
+
+        <!--User Settings-->
+          <div class = "col-1 organizer" style = "height:400px">
+            <p style="font-weight: bold;font-size:18px;margin:0px">Settings</p>
+            <div class = "col-12" style = "display: flex;flex-wrap:wrap; padding:0px; margin: 0px;">
+              <div class="col-12" style = "padding:0px;margin:0px;">
+                <label for="inputField">Min Voltage</label>
+                <input type="text" id="inputMinVolt" class="form-control" value="8">
+              </div>
+              <div class="col-12" style = "padding:0px;margin:0px;">
+                <label for="inputField">Max Voltage</label>
+                <input type="text" id="inputMaxVolt" class="form-control" value="15">
+              </div>
+            </div>
+          </div>
+
+      </div> <!--End Row-->
 
 
-    
-
-
-     
-    
-    
-   
-      <!--<div id="plot"></div>-->
-      
-      <!-- </div> -->
-      </div>
     </div>
   </div>
 

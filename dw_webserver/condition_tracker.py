@@ -1,6 +1,8 @@
 from flask_socketio import SocketIO, emit
 import copy
-
+import time
+import numpy as np
+from datetime import datetime
 
 class ConditionTracker():
     
@@ -8,12 +10,18 @@ class ConditionTracker():
         self.conditions = [] # list of conditions
         self.conditions.append({'ASA': 0, 'AON': 0, 'ASL': 0, 'ASM': 0, 'ASF': 0, 'IMO': 0, 'POL': 0, 'AUA':0, 'TUR':0})
         self.socketio = socketio
+        self.index = 0
+        self.delta_t = 0.025
+        self.hold_time = 1
+        self.hold = 0
+        
     def add_condition(self, condition):
         self.conditions.append(copy.deepcopy(condition))
     
     def reset_conditions(self):
+        self.index = 0;
         self.conditions = []
-        
+        print("Condition reset")
         self.conditions.append(copy.deepcopy({'ASA': 0, 'AON': 0, 'ASL': 0, 'ASM': 0, 'ASF': 0, 'IMO': 0, 'POL': 0, 'AUA':0, 'TUR':0}))
         if (self.socketio != None):
             self.socketio.emit('update_status_ASA', {'data': self.conditions[-1]['ASA']}, namespace='/test')
@@ -28,61 +36,126 @@ class ConditionTracker():
         
         
     def check_condition_changed(self):
+        
+        current_time = datetime.now()
+        formatted_time = current_time.strftime('%Y-%m-%d %H:%M:%S')
         some_conditions_changed = False
+        self.index+=1
         # check if asa has changed
         if self.conditions[-1]['ASA'] != self.conditions[-2]['ASA']:
             some_conditions_changed = True
             print(f"ASA changed from {self.conditions[-2]['ASA']} to {self.conditions[-1]['ASA']}")
             if (self.socketio != None):
                 self.socketio.emit('update_status_ASA', {'data': self.conditions[-1]['ASA']}, namespace='/test')
+                
+                if (self.conditions[-1]['ASA'] == 1):
+                    send_string = formatted_time + " " + "Arc Start Attempt"
+                    self.socketio.emit('update_dashboard', {'data': send_string,'color':'#c0c0c0'}, namespace='/test')
+                    
+            
         
         if self.conditions[-1]['AON'] != self.conditions[-2]['AON']:
             some_conditions_changed = True
             print(f"AON changed from {self.conditions[-2]['AON']} to {self.conditions[-1]['AON']}")
             if (self.socketio != None):
-                self.socketio.emit('update_status_AON', {'data': self.conditions[-1]['AON']}, namespace='/test')
+                self.socketio.emit('update_status_ASL', {'data': self.conditions[-1]['AON']}, namespace='/test')
+                
+                if (self.conditions[-1]['AON'] == 1):
+                    send_string = formatted_time + " " + "Arc On"
+                    self.socketio.emit('update_dashboard', {'data': send_string,'color':'#d7f2f3'}, namespace='/test')
         
         if self.conditions[-1]['ASL'] != self.conditions[-2]['ASL']:
             some_conditions_changed = True
             print(f"ASL changed from {self.conditions[-2]['ASL']} to {self.conditions[-1]['ASL']}")
             if (self.socketio != None):
                 self.socketio.emit('update_status_ASL', {'data': self.conditions[-1]['ASL']}, namespace='/test')
+                
+                if (self.conditions[-1]['ASL'] == 1):
+                    send_string = formatted_time + " " + "Arc Stable"
+                    self.socketio.emit('update_dashboard', {'data': send_string,'color':'#d7f2f3'}, namespace='/test')
             
         if self.conditions[-1]['ASM'] != self.conditions[-2]['ASM']:
             some_conditions_changed = True
             print(f"ASM changed from {self.conditions[-2]['ASM']} to {self.conditions[-1]['ASM']}")
             if (self.socketio != None):
                 self.socketio.emit('update_status_ASM', {'data': self.conditions[-1]['ASM']}, namespace='/test')
+                
+                if (self.conditions[-1]['ASM'] == 1):
+                    send_string = formatted_time + " " + "Arc Start Method: HF"
+                    self.socketio.emit('update_dashboard', {'data': send_string,'color':'#c0c0c0'}, namespace='/test')
+                elif(self.conditions[-1]['ASM']==2):
+                    send_string = formatted_time + " " + "Arc Start Method: Touch Start"
+                    self.socketio.emit('update_dashboard', {'data': send_string,'color':'#c0c0c0'}, namespace='/test')
         
         if self.conditions[-1]['ASF'] != self.conditions[-2]['ASF']:
             some_conditions_changed = True
             print(f"ASF changed from {self.conditions[-2]['ASF']} to {self.conditions[-1]['ASF']}") 
             if (self.socketio != None):
                 self.socketio.emit('update_status_ASF', {'data': self.conditions[-1]['ASF']}, namespace='/test')
+                
+                if (self.conditions[-1]['ASF'] == 1):
+                    send_string = formatted_time + " " + "Arc Start Failure"
+                    self.socketio.emit('update_dashboard', {'data': send_string,'color':'#f1807e'}, namespace='/test')
         
         if self.conditions[-1]['IMO'] != self.conditions[-2]['IMO']:
             some_conditions_changed = True
             print(f"IMO changed from {self.conditions[-2]['IMO']} to {self.conditions[-1]['IMO']}")
             if (self.socketio != None):
                 self.socketio.emit('update_status_IMO', {'data': self.conditions[-1]['IMO']}, namespace='/test')
+                
+                if (self.conditions[-1]['IMO'] == 1):
+                    send_string = formatted_time + " " + "Current Mode: DC"
+                    self.socketio.emit('update_dashboard', {'data': send_string,'color':'#c0c0c0'}, namespace='/test')
+                elif(self.conditions[-1]['IMO']==2):
+                    send_string = formatted_time + " " + "Current Mode: AC"
+                    self.socketio.emit('update_dashboard', {'data': send_string,'color':'#c0c0c0'}, namespace='/test')
         
         if self.conditions[-1]['POL'] != self.conditions[-2]['POL']:
             some_conditions_changed = True
             print(f"POL changed from {self.conditions[-2]['POL']} to {self.conditions[-1]['POL']}")
             if (self.socketio != None):
                 self.socketio.emit('update_status_POL', {'data': self.conditions[-1]['POL']}, namespace='/test')
+                
+                if (self.conditions[-1]['POL'] == 1):
+                    send_string = formatted_time + " " + "Polarity: DCEN"
+                    self.socketio.emit('update_dashboard', {'data': send_string,'color':'#c0c0c0'}, namespace='/test')
+                elif(self.conditions[-1]['POL']==2):
+                    send_string = formatted_time + " " + "Polarity: DCEP"
+                    self.socketio.emit('update_dashboard', {'data': send_string,'color':'#c0c0c0'}, namespace='/test')
             
         if self.conditions[-1]['AUA'] != self.conditions[-2]['AUA']:
             some_conditions_changed = True
             print(f"AUA changed from {self.conditions[-2]['AUA']} to {self.conditions[-1]['AUA']}")
             if (self.socketio != None):
                 self.socketio.emit('update_status_AUA', {'data': self.conditions[-1]['AUA']}, namespace='/test')
+                
+                if (self.conditions[-1]['AUA'] == 1):
+                    send_string = formatted_time + " " + "Low Arc Voltage"
+                    self.socketio.emit('update_dashboard', {'data': send_string,'color':'#c0c0c0'}, namespace='/test')
+                elif(self.conditions[-1]['AUA']==2):
+                    send_string = formatted_time + " " + "High Arc Voltage"
+                    self.socketio.emit('update_dashboard', {'data': send_string,'color':'#c0c0c0'}, namespace='/test')
         
         if self.conditions[-1]['TUR'] != self.conditions[-2]['TUR']:
             some_conditions_changed = True
             print(f"TUR changed from {self.conditions[-2]['TUR']} to {self.conditions[-1]['TUR']}")
             if (self.socketio != None):
                 self.socketio.emit('update_status_TUR', {'data': self.conditions[-1]['TUR']}, namespace='/test')
+                
+                if (self.conditions[-1]['TUR'] == 1):
+                    send_string = formatted_time + " " + "Turbulence"
+                    self.socketio.emit('update_dashboard', {'data': send_string,'color':'#f1807e'}, namespace='/test')
+
+                    
+        if self.hold == 1:
+            if (self.hold_time<=0):
+                self.hold = 0
+                self.hold_time = 1
+                self.socketio.emit('update_status_TUR', {'data': 0}, namespace='/test') # reset Turbulence status
+                time_elapsed = np.round(self.index*self.delta_t,2)
+                print(f" time {time_elapsed} reset TUR")
+            else:
+                self.hold_time = self.hold_time - self.delta_t
             
         return some_conditions_changed
    
