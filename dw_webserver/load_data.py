@@ -39,22 +39,65 @@ class ChannelDataContainer():
     def __init__(self):
         pass
 
-    def checkLegality(self,diff):
+    def checkLegalityOfCH(self, diff):
         
-    
+        legal_data = 0;
 
-        if np.all(diff==0):
+        if np.all(diff[(diff < 245) | (diff > 255) | (diff==0)] ):
             # print("All diff values lie between 250 and 255")
             legal_data=1
         else:
-            # print("Not all diff values lie between 250 and 255")
+            print("Not all diff values lie between 250 and 255")
             # print("Elements of diff outside the range [245, 255]:")
             out_of_range_diff = diff[(diff < 245) | (diff > 255)]
-            # print(out_of_range_diff)
+            print(out_of_range_diff)
             legal_data=0
 
         return legal_data
             
+    def checkLegality(self):
+        self.legalData0 = 1;
+        self.legalData1 = 1;
+        self.legalData2 = 1;
+        self.legalData3 = 1;
+        self.legalData4 = 1;
+        self.legalData5 = 1;
+        self.legalData6 = 1;
+        self.legalData7 = 1;
+        
+        if (len(self.timestamps0) > 0):
+            diff = np.diff(self.timestamps0)
+            self.legalData0 = self.checkLegalityOfCH(diff)
+        
+        if (len(self.timestamps1) > 0):
+            diff = np.diff(self.timestamps1)
+            self.legalData1 = self.checkLegalityOfCH(diff)
+        
+        if (len(self.timestamps2) > 0):
+            diff = np.diff(self.timestamps2)
+            self.legalData2 = self.checkLegalityOfCH(diff)
+        
+        if (len(self.timestamps3) > 0):
+            diff = np.diff(self.timestamps3)
+            self.legalData3 = self.checkLegalityOfCH(diff)
+        
+        if (len(self.timestamps4) > 0):
+            diff = np.diff(self.timestamps4)
+            self.legalData4 = self.checkLegalityOfCH(diff)
+        
+        if (len(self.timestamps5) > 0):
+            diff = np.diff(self.timestamps5)
+            self.legalData5 = self.checkLegalityOfCH(diff)
+        
+        if (len(self.timestamps6) > 0): 
+            diff = np.diff(self.timestamps6)
+            self.legalData6 = self.checkLegalityOfCH(diff)
+        
+        if (len(self.timestamps7) > 0): 
+            diff = np.diff(self.timestamps7)
+            self.legalData7 = self.checkLegalityOfCH(diff)
+            
+        return self.legalData0 and self.legalData1 and self.legalData2 and self.legalData3 and self.legalData4 and self.legalData5 and self.legalData6 and self.legalData7
 
 
     def resetBuffers(self):
@@ -156,23 +199,23 @@ class ChannelDataContainer():
                 
                 break
 
-        diff0 = np.diff(self.timestamps0)
-        diff1 = np.diff(self.timestamps1)
-        diff2 = np.diff(self.timestamps2)
-        diff3 = np.diff(self.timestamps3)
-        diff4 = np.diff(self.timestamps4)
-        diff5 = np.diff(self.timestamps5)
-        diff6 = np.diff(self.timestamps6)
-        diff7 = np.diff(self.timestamps7)
+        # diff0 = np.diff(self.timestamps0)
+        # diff1 = np.diff(self.timestamps1)
+        # diff2 = np.diff(self.timestamps2)
+        # diff3 = np.diff(self.timestamps3)
+        # diff4 = np.diff(self.timestamps4)
+        # diff5 = np.diff(self.timestamps5)
+        # diff6 = np.diff(self.timestamps6)
+        # diff7 = np.diff(self.timestamps7)
 
-        self.legalData0 = self.checkLegality(diff0)
-        self.legalData1 = self.checkLegality(diff1)
-        self.legalData2 = self.checkLegality(diff2)
-        self.legalData3 = self.checkLegality(diff3)
-        self.legalData4 = self.checkLegality(diff4)
-        self.legalData5 = self.checkLegality(diff5)
-        self.legalData6 = self.checkLegality(diff6)
-        self.legalData7 = self.checkLegality(diff7)
+        # self.legalData0 = self.checkLegalityOfCH(diff0)
+        # self.legalData1 = self.checkLegalityOfCH(diff1)
+        # self.legalData2 = self.checkLegalityOfCH(diff2)
+        # self.legalData3 = self.checkLegalityOfCH(diff3)
+        # self.legalData4 = self.checkLegalityOfCH(diff4)
+        # self.legalData5 = self.checkLegalityOfCH(diff5)
+        # self.legalData6 = self.checkLegalityOfCH(diff6)
+        # self.legalData7 = self.checkLegalityOfCH(diff7)
 
         # print("====================================================================================")
 
@@ -198,11 +241,7 @@ def load_data(file_path):
     current_values = np.float32(channelDataContainer.dataCH3)/2500#signal.decimate(current_values, 4)/2500
     
     
-    if (channelDataContainer.dataCH2 and channelDataContainer.dataCH3):
-        legal_data = True
-    else:
-        legal_data = False
-   
+    legal_data = channelDataContainer.checkLegality()
 
     
     return channelDataContainer, legal_data

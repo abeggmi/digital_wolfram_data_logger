@@ -85,6 +85,7 @@ timeVector2.push(time2);
 // Prepare Plot
 var shadedRegions = []; // shaded regions for turbulence
 var layout = {
+    showlegend: false,
     shapes: shadedRegions,
     title:false,
     margin: {

@@ -95,38 +95,59 @@ def handle_connect():
 #======================================================================
 
 def udp_receiver():
+    # global variables
+    global conditionTracker
+    global sensor
     
     print("UDP Receiver started")
+    # configure UDP reception
     UDP_IP = "127.0.0.1"
     UDP_PORT = 5006
     sock = socket.socket(socket.AF_INET,socket.SOCK_DGRAM)
     sock.bind((UDP_IP,UDP_PORT))
    
     
-    ARRAY_SIZE = 6000
-    i = 0;
+    ARRAY_SIZE = 6000 # hardcoded size of udp packets that are sent by C software
 
+    # instantiate different objects
     channelDataContainer = ChannelDataContainer()
+    conditionFinder = DataHandler()
+    conditionTracker.reset_conditions()
    
+    # index variables
     nr_of_receptions = 0;
     k = 0;
 
     send_data = np.zeros(1080,dtype=np.float32);
-    send_data2 = np.zeros(20*4,np.float32);
+
     start = time.time()
 
-    global sensor
-
     while True:
-
+        # receive data udp data
         data, addr = sock.recvfrom(ARRAY_SIZE)
         
+        #parse data
         channelDataContainer.runParsing(data, 4122)
-        
         nr_of_receptions+=1;
+        
+        # get voltage and current data
+        voltage_data = (np.float32(channelDataContainer.dataCH2)/25000-0.5)/(4.24*10**-3)
+        current_data = np.float32(channelDataContainer.dataCH3)/25000*512.8
+        
+        # condition finding
+        try:
+            condition = conditionFinder.run(voltage_data, current_data)
+            conditionTracker.add_condition(condition)
+            flag = conditionTracker.check_condition_changed()
+            if (flag):
+                print("condition for time: ", nr_of_receptions*0.05, " : ", condition)
+                print("=====================================")
+        except:
+            print("Error in condition tracker")
+        
 
+        # data preparation to send to client
         if (k==0):
-           
             # SKALIERUNG
             if (sensor == 'Roman'):
                 if (len(channelDataContainer.dataCH2)==1000):
@@ -170,33 +191,16 @@ def udp_receiver():
             # send data to client
             socketio.emit('update_data', {'data': send_data.tolist()}, namespace='/test')
             
-        stop = time.time()
-        elapsed_time = stop-start;
-        #print(f"reception {nr_of_receptions} took {elapsed_time}")
-        start = stop;
-
-        # print(len(channelDataContainer.dataCH1))
-        # send_data2[0:10]=np.float32(channelDataContainer.dataCH1)/2500;
-        # send_data2[10:20]=np.float32(channelDataContainer.dataCH4)/2500;
-        # send_data2[20:30]=np.float32(channelDataContainer.dataCH0)/2500;
-        # send_data2[30:40]=np.float32(channelDataContainer.dataCH7)/2500;
-
-        # socketio.emit('update_data2', {'data': send_data2.tolist()}, namespace='/test')
-
-
-        
-
-
-
 
 
 
         
-        #data,addr = sock.recvfrom(ARRAY_SIZE*4);
-        #float_array = struct.unpack(f'{ARRAY_SIZE}f',data)
-      
-        #socketio.emit('update_data', {'data': list(float_array)}, namespace='/test')
-        
+
+
+
+
+
+
  
 @app.route('/btn_start_click', methods=['POST'])
 def button_start_click():
@@ -291,26 +295,23 @@ def emit_file_data():
     conditionFinder = DataHandler()
     conditionTracker.reset_conditions()
     
-    
+    # data container to send to client
     data = np.zeros(2*nr_of_datapoints+80)
 
     while(replay_thread_running==1):
         
         while(replay_running==1 and emit_index<nr_of_pakets):
             start = time.time()
+            # ch2 and 3 should always be available
             data[0:nr_of_datapoints]= signal.decimate(voltage_data[emit_index*nr_of_datapoints*resample_factor:emit_index*nr_of_datapoints*resample_factor+nr_of_datapoints*resample_factor],resample_factor);
             data[nr_of_datapoints:2*nr_of_datapoints]=signal.decimate(current_data[emit_index*nr_of_datapoints*resample_factor:emit_index*nr_of_datapoints*resample_factor+nr_of_datapoints*resample_factor], resample_factor);
             if (len(channelDataContainer.dataCH1)>0):
-                # data[1000:1020]=random.random()*np.ones(20)
                 data[1000:1020]= np.float32(channelDataContainer.dataCH1[emit_index*20:emit_index*20+20])/2500
             if (len(channelDataContainer.dataCH4)>0):
-                # data[1020:1040]=random.random()*np.ones(20)
                 data[1020:1040]= np.float32(channelDataContainer.dataCH4[emit_index*20:emit_index*20+20])/2500
             if (len(channelDataContainer.dataCH0)>0):
-                # data[1040:1060]=random.random()*np.ones(20)
                 data[1040:1060]= np.float32(channelDataContainer.dataCH0[emit_index*20:emit_index*20+20])/2500
             if (len(channelDataContainer.dataCH7)>0):
-                # data[1060:1080]=random.random()*np.ones(20)
                 data[1060:1080]= np.float32(channelDataContainer.dataCH7[emit_index*20:emit_index*20+20])/2500
             
             socketio.emit('update_data_replay', {'data': data.tolist()}, namespace='/test')
@@ -318,13 +319,15 @@ def emit_file_data():
             
             for i in range(2):
                 offset = emit_index*nr_of_datapoints*resample_factor+i*1000
-                condition = conditionFinder.run(voltage_data[offset:offset+1000],current_data[offset:offset+1000])
-                # print("condition for time: ", emit_index*0.05, " : ", condition)
-                conditionTracker.add_condition(condition)
-                flag = conditionTracker.check_condition_changed()
-                if (flag):
-                    print("condition for time: ", emit_index*0.05, " : ", condition)
-                    print("=====================================")
+                try:
+                    condition = conditionFinder.run(voltage_data[offset:offset+1000],current_data[offset:offset+1000])                
+                    conditionTracker.add_condition(condition)
+                    flag = conditionTracker.check_condition_changed()
+                    if (flag):
+                        print("condition for time: ", emit_index*0.05, " : ", condition)
+                        print("=====================================")
+                except:
+                    print("Error in condition tracker")
                 
             stop = time.time()
             elapsed_time = stop-start;
@@ -334,7 +337,7 @@ def emit_file_data():
             emit_index+=1
             
             
-        time.sleep(0.5)
+        time.sleep(0.5) # to ensure yielding
                 
     emit_index=0;
         
@@ -430,6 +433,7 @@ def load_file():
     global channelDataContainer
     global replay_running
     global replay_thread_running
+    global sensor
     
     # if replay is running stop replay
     if (replay_thread_running==1):
@@ -456,7 +460,6 @@ def load_file():
     else:
         print("File created after ", target_date)
         channelDataContainer, legal_data = load_data(file_path)
-        sensor='Roman'
         
     # dawn = time.time()
 
@@ -630,7 +633,7 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser(description="Script with two arguments")
     
      # Add arguments to the parser
-    parser.add_argument("--replay_folder_path", type=str, default="/home/isc/temp", help="Path argument (default: current directory)")
+    parser.add_argument("--replay_folder_path", type=str, default=r"E:\temp\example_data", help="Path argument (default: current directory)")
     
     # Parse the command line arguments
     args = parser.parse_args()

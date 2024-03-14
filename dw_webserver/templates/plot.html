@@ -30,27 +30,27 @@
             <ul class="nav nav-pills flex-column mb-sm-auto mb-0 align-items-center align-items-sm-start" id="menu">
               <li class="nav-item ">
                 <a class="nav-link align-middle px-0" href="{{ url_for('index') }}">
-                  <i class="fas fa-home "></i>  <span class="ms-1 d-none d-md-inline ">Home</span>
+                  <i class="fas fa-home "></i>  <span class="ms-1 d-none d-lg-inline ">Home</span>
                 </a>
               </li>
               <li class="nav-item">
                 <a class="nav-link align-middle px-0" href="{{ url_for('plot') }}">
-                  <i class="fas fa-chart-bar "></i> <span class="ms-1 d-none d-md-inline ">Live View</span>
+                  <i class="fas fa-chart-bar "></i> <span class="ms-1 d-none d-lg-inline ">Live View</span>
                 </a>
               </li>
               <li class="nav-item">
                 <a class="nav-link align-middle px-0" href="{{ url_for('replay') }}">
-                  <i class="fas fa-chart-bar "></i> <span class="ms-1 d-none d-md-inline">Replay</span>
+                  <i class="fas fa-chart-bar "></i> <span class="ms-1 d-none d-lg-inline">Replay</span>
                 </a>
               </li>
               <li class="nav-item">
                 <a class="nav-link align-middle px-0" href="{{ url_for('settings') }}">
-                  <i class="fas fa-cogs icon-color"></i> <span class="ms-1 d-none d-md-inline text-white">Settings</span>
+                  <i class="fas fa-cogs icon-color"></i> <span class="ms-1 d-none d-lg-inline text-white">Settings</span>
                 </a>
               </li>
               <li class="nav-item">
                 <a class="nav-link align-middle px-0" href="{{ url_for('file_transfer') }}">
-                  <i class="fa-regular fa-file"></i> <span class="ms-1 d-none d-md-inline">File Transfer</span>
+                  <i class="fa-regular fa-file"></i> <span class="ms-1 d-none d-lg-inline">File Transfer</span>
                 </a>
               </li>
             </ul>
@@ -91,7 +91,8 @@
               <!--Voltage-->
               <div class="switch-container">
                 <!-- Rounded switch -->
-                <p class="switch-label">Voltage</p>
+                <p class="switch-label" style="color:#1f77b4">Voltage</p>
+  
                 <label class="switch" > 
                   <input type="checkbox" id="voltageSwitch" onclick="voltageSwitchChanged()" checked>
                   <span class="slider round"></span>
@@ -101,7 +102,7 @@
                <!--Current-->
                <div class="switch-container">
                 <!-- Rounded switch -->
-                <p class="switch-label">Current</p>
+                <p class="switch-label" style="color:#ff7f0e">Current</p>
                 <label class="switch" > 
                   <input type="checkbox" id="currentSwitch" onclick="currentSwitchChanged()" checked>
                   <span class="slider round"></span>
@@ -111,7 +112,7 @@
               <!--Analog 1-->
               <div class="switch-container">
                 <!-- Rounded switch -->
-                <p class="switch-label">Analog 1</p>
+                <p class="switch-label" style="color:#2ca02c">Analog 1</p>
                 <label class="switch" > 
                   <input type="checkbox" id="analogSwitch1" onclick="analogSwitch1Changed()">
                   <span class="slider round"></span>
@@ -121,7 +122,7 @@
               <!--Analog 2-->
               <div class="switch-container">
                 <!-- Rounded switch -->
-                <p class="switch-label">Analog 2</p>
+                <p class="switch-label" style="color:#d62728">Analog 2</p>
                 <label class="switch" > 
                   <input type="checkbox" id="analogSwitch2" onclick="analogSwitch2Changed()">
                   <span class="slider round"></span>
@@ -131,7 +132,7 @@
               <!--Analog 3-->
               <div class="switch-container">
                 <!-- Rounded switch -->
-                <p class="switch-label">Analog 3</p>
+                <p class="switch-label" style="color:#9467bd">Analog 3</p>
                 <label class="switch" > 
                   <input type="checkbox" id="analogSwitch3" onclick="analogSwitch3Changed()">
                   <span class="slider round"></span>
@@ -141,7 +142,7 @@
                <!--Analog 4-->
                <div class="switch-container">
                 <!-- Rounded switch -->
-                <p class="switch-label">Analog4</p>
+                <p class="switch-label" style="color:#8c564b">Analog4</p>
                 <label class="switch" > 
                   <input type="checkbox" id="analogSwitch4" onclick="analogSwitch4Changed()">
                   <span class="slider round"></span>
@@ -166,7 +167,7 @@
             <div class="lamp" id="statusLampASL"></div>
           </div>
           <div class="status-label">
-            <label for="status">Turbulence</label>
+            <label for="status">TURB</label>
             <div class="lamp" id="statusLampTUR"></div>
           </div>
           <div class="status-label">
@@ -216,48 +217,48 @@
             <!--Arc Voltage-->
             <div  class="col-5 info-container">
               <center>
-              <p style="color: grey;font-weight:bold;margin-bottom: 1px;">Arc Voltage</p>
-              <output type="text" id="textArcVoltage">    </output>
+              <p style="color:  #474747;font-weight:bold;margin-bottom: 1px;">Arc Voltage</p>
+              <output type="text" id="textArcVoltage" style="color: grey;font-weight:bold">    </output>
               </center>
               
             </div>
             <!--Arc Current-->
             <div class="col-5 info-container">
               <center>
-                <p style="color: grey;font-weight:bold;margin-bottom: 1px;">Arc Current</p>
-                <output type="text" id="textArcCurrent">    </output>
+                <p style="color:  #474747;font-weight:bold;margin-bottom: 1px;">Arc Current</p>
+                <output type="text" id="textArcCurrent" style="color: grey;font-weight:bold">    </output>
               </center>
               
             </div>
             <!--Analog 1-->
             <div class="col-5 info-container">
               <center>
-                <p style="color: grey;font-weight:bold;margin-bottom: 1px;">Analog1</p>
-                <output type="text" id="textAnalog1">    </output>
+                <p style="color:  #474747;font-weight:bold;margin-bottom: 1px;">Analog1</p>
+                <output type="text" id="textAnalog1" style="color: grey;font-weight:bold">    </output>
               </center>
               
             </div>
             <!--Analog 2-->
             <div class="col-5 info-container">
               <center>
-                <p style="color: grey;font-weight:bold;margin-bottom: 1px;">Analog 2</p>
-                <output type="text" id="textAnalog2">    </output>
+                <p style="color:  #474747;font-weight:bold;margin-bottom: 1px;">Analog 2</p>
+                <output type="text" id="textAnalog2" style="color: grey;font-weight:bold">    </output>
               </center>
               
             </div>
               <!--Analog 3-->
             <div class="col-5 info-container">
               <center>
-                <p style="color: grey;font-weight:bold;margin-bottom: 1px;">Analog 3</p>
-                <output type="text" id="textAnalog3">    </output>
+                <p style="color:  #474747;font-weight:bold;margin-bottom: 1px;">Analog 3</p>
+                <output type="text" id="textAnalog3" style="color: grey;font-weight:bold">    </output>
               </center>
               
             </div>
             <!--Analog 4-->
             <div class="col-5 info-container">
               <center>
-                <p style="color: grey;font-weight:bold;margin-bottom: 1px;">Analog 4</p>
-                <output type="text" id="textAnalog4">    </output>
+                <p style="color:  #474747;font-weight:bold;margin-bottom: 1px;">Analog 4</p>
+                <output type="text" id="textAnalog4" style="color: grey;font-weight:bold">    </output>
               </center>
               
             </div>

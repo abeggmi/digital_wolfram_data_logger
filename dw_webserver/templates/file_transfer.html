@@ -26,27 +26,27 @@
                 <ul class="nav nav-pills flex-column mb-sm-auto mb-0 align-items-center align-items-sm-start" id="menu">
                   <li class="nav-item">
                     <a class="nav-link align-middle px-0" href="{{ url_for('index') }}">
-                      <i class="fas fa-home"></i>  <span class="ms-1 d-none d-md-inline">Home</span>
+                      <i class="fas fa-home"></i>  <span class="ms-1 d-none d-lg-inline">Home</span>
                     </a>
                   </li>
                   <li class="nav-item">
                     <a class="nav-link align-middle px-0" href="{{ url_for('plot') }}">
-                      <i class="fas fa-chart-bar"></i> <span class="ms-1 d-none d-md-inline">Live View</span>
+                      <i class="fas fa-chart-bar"></i> <span class="ms-1 d-none d-lg-inline">Live View</span>
                     </a>
                   </li>
                   <li class="nav-item">
                     <a class="nav-link align-middle px-0" href="{{ url_for('replay') }}">
-                      <i class="fas fa-chart-bar"></i> <span class="ms-1 d-none d-md-inline">Replay</span>
+                      <i class="fas fa-chart-bar"></i> <span class="ms-1 d-none d-lg-inline">Replay</span>
                     </a>
                   </li>
                   <li class="nav-item">
                     <a class="nav-link align-middle px-0" href="{{ url_for('settings') }}">
-                      <i class="fas fa-cogs"></i> <span class="ms-1 d-none d-md-inline">Settings</span>
+                      <i class="fas fa-cogs"></i> <span class="ms-1 d-none d-lg-inline">Settings</span>
                     </a>
                   </li>
                   <li class="nav-item">
                     <a class="nav-link align-middle px-0" href="{{ url_for('file_transfer') }}">
-                      <i class="fa-regular fa-file"></i> <span class="ms-1 d-none d-md-inline">File Transfer</span>
+                      <i class="fa-regular fa-file"></i> <span class="ms-1 d-none d-lg-inline">File Transfer</span>
                     </a>
                   </li>
                 </ul>
@@ -57,29 +57,32 @@
           <h1>File Transfer</h1>
 
 
-
-          <label for="usbDrive">Select a Drive:</label>
-          <select id="usbDrive" name="usbDrive" onchange="selectDrive()"></select>
-          <div class="container_listbox">
-            
-
-            <div class="select_1">
-              <select id="select1" name="select1[]" multiple="multiple" >
-              </select>
-            </div>
-          
-            <div class="operadores">
-              <!--<div class="add_all" onclick="add_all('select1','select2',false,'values_selecteds_listbox');"></div>-->
-              <div class="add" onclick="add('select1','select2',false,'values_selecteds_listbox');"></div>
-              <!--<div class="remove" onclick="add('select2','select1',true,'values_selecteds_listbox');"></div>-->
-              <!--<div class="remove_all" onclick="add_all('select2','select1',true,'values_selecteds_listbox');"></div>-->
-            </div>
-          
-            <div class="select_2">
-              <select id="select2" name="select2[]" multiple="multiple" ></select>
-            </div>
-          
+          <div class= "row pt-1">
+            <label for="usbDrive">Select a Drive:</label>
+            <select id="usbDrive" name="usbDrive" onchange="selectDrive()"></select>
           </div>
+          <div class = "row pt-1">
+            <div class="col-6">
+            <div class="container_listbox">
+              <div class="select_1">
+                <select id="select1" name="select1[]" multiple="multiple" >
+                </select>
+              </div>
+            
+              <div class="operadores">
+                <!--<div class="add_all" onclick="add_all('select1','select2',false,'values_selecteds_listbox');"></div>-->
+                <div class="add" onclick="add('select1','select2',false,'values_selecteds_listbox');"></div>
+                <!--<div class="remove" onclick="add('select2','select1',true,'values_selecteds_listbox');"></div>-->
+                <!--<div class="remove_all" onclick="add_all('select2','select1',true,'values_selecteds_listbox');"></div>-->
+              </div>
+            
+              <div class="select_2">
+                <select id="select2" name="select2[]" multiple="multiple" ></select>
+              </div>
+            </div>
+            
+            </div>
+        </div>
          
          
 
