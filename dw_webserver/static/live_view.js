@@ -93,7 +93,7 @@ var layout = {
       },
     xaxis: { title: 'time [s]', range: [0, 4] },
     yaxis1: { title: 'V / A', range: [-100, 100] },
-    yaxis2: { title: 'Analog', range: [-1, 1] ,overlaying:'y1',side:'right'},
+    yaxis2: { title: 'Analog', range: [-10, 10] ,overlaying:'y1',side:'right'},
     height: 400,
 };
 
@@ -425,7 +425,7 @@ function resetPlot(){
     shadedRegions = [];
     layout.shapes = shadedRegions;
 
-    Plotly.react(plot,data,layout, {staticPlot:true});
+    Plotly.react('live-chart',data,layout, {staticPlot:true});
 }
 
 socket.on('update_status_ASM', function(msg) {

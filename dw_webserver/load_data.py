@@ -92,15 +92,20 @@ class ChannelDataContainer():
         self.resetBuffers()
 
         index = 0;
+        # print("==========================================================")
         while(index<num_bytes):
             
             # get channel number
             channel = data[index];
             index += 1;
+
+            # print("channel nr",channel)
             
             # get number of values
             nr_of_values = int.from_bytes(data[index:index+2], byteorder='little', signed=False)
             index+=2;
+
+            # print("nr_of_values",nr_of_values)
             
             # get timestamp
             timestamp = int.from_bytes(data[index:index+4], byteorder='little', signed=False)
@@ -147,7 +152,8 @@ class ChannelDataContainer():
                     self.dataCH7.append(int.from_bytes(data[index:index+2], byteorder='little',signed='True'))
                     index+=2;
             else:
-                print("Error: unknown channel number")
+                print("Error: unknown channel number: ", channel)
+                
                 break
 
         diff0 = np.diff(self.timestamps0)
@@ -167,6 +173,8 @@ class ChannelDataContainer():
         self.legalData5 = self.checkLegality(diff5)
         self.legalData6 = self.checkLegality(diff6)
         self.legalData7 = self.checkLegality(diff7)
+
+        # print("====================================================================================")
 
         
 

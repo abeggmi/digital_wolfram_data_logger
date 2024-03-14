@@ -138,10 +138,14 @@ def udp_receiver():
                     send_data[0:250]=signal.decimate(np.float32(channelDataContainer.dataCH2), 4)/250;
                 if (len(channelDataContainer.dataCH3)==1000):
                     send_data[500:750]=signal.decimate(np.float32(channelDataContainer.dataCH3),4)/250;
-            send_data[1000:1010]=np.float32(channelDataContainer.dataCH1)/2500;
-            send_data[1020:1030]=np.float32(channelDataContainer.dataCH4)/2500;
-            send_data[1040:1050]=np.float32(channelDataContainer.dataCH0)/2500;
-            send_data[1060:1070]=np.float32(channelDataContainer.dataCH7)/2500;
+            if (len(channelDataContainer.dataCH1)==10):
+                send_data[1000:1010]=np.float32(channelDataContainer.dataCH1)/2500;
+            if (len(channelDataContainer.dataCH4)==10):
+                send_data[1020:1030]=np.float32(channelDataContainer.dataCH4)/2500;
+            if (len(channelDataContainer.dataCH0)==10):
+                send_data[1040:1050]=np.float32(channelDataContainer.dataCH0)/2500;
+            if (len(channelDataContainer.dataCH7)==10):
+                send_data[1060:1070]=np.float32(channelDataContainer.dataCH7)/2500;
             k+=1;
         elif (k==1):
             # SKALIERUNG
@@ -153,10 +157,14 @@ def udp_receiver():
             else:
                 send_data[250:500]=signal.decimate(np.float32(channelDataContainer.dataCH2), 4)/250;
                 send_data[750:1000]=signal.decimate(np.float32(channelDataContainer.dataCH3), 4)/250;
-            send_data[1010:1020]=np.float32(channelDataContainer.dataCH1)/2500;
-            send_data[1030:1040]=np.float32(channelDataContainer.dataCH4)/2500;
-            send_data[1050:1060]=np.float32(channelDataContainer.dataCH0)/2500;
-            send_data[1070:1080]=np.float32(channelDataContainer.dataCH7)/2500;
+            if (len(channelDataContainer.dataCH1)==10):
+                send_data[1010:1020]=np.float32(channelDataContainer.dataCH1)/2500;
+            if (len(channelDataContainer.dataCH4)==10):
+                send_data[1030:1040]=np.float32(channelDataContainer.dataCH4)/2500;
+            if (len(channelDataContainer.dataCH0)==10):
+                send_data[1050:1060]=np.float32(channelDataContainer.dataCH0)/2500;
+            if (len(channelDataContainer.dataCH7)==10):
+                send_data[1070:1080]=np.float32(channelDataContainer.dataCH7)/2500;
             k=0;
 
             # send data to client
@@ -293,17 +301,17 @@ def emit_file_data():
             data[0:nr_of_datapoints]= signal.decimate(voltage_data[emit_index*nr_of_datapoints*resample_factor:emit_index*nr_of_datapoints*resample_factor+nr_of_datapoints*resample_factor],resample_factor);
             data[nr_of_datapoints:2*nr_of_datapoints]=signal.decimate(current_data[emit_index*nr_of_datapoints*resample_factor:emit_index*nr_of_datapoints*resample_factor+nr_of_datapoints*resample_factor], resample_factor);
             if (len(channelDataContainer.dataCH1)>0):
-                data[1000:1020]=random.random()*np.ones(20)
-                # data[1000:1020]= np.float32(channelDataContainer.dataCH1[emit_index*20:emit_index*20+20])/2500
+                # data[1000:1020]=random.random()*np.ones(20)
+                data[1000:1020]= np.float32(channelDataContainer.dataCH1[emit_index*20:emit_index*20+20])/2500
             if (len(channelDataContainer.dataCH4)>0):
-                data[1020:1040]=random.random()*np.ones(20)
-                # data[1020:1040]= np.float32(channelDataContainer.dataCH4[emit_index*20:emit_index*20+20])/2500
+                # data[1020:1040]=random.random()*np.ones(20)
+                data[1020:1040]= np.float32(channelDataContainer.dataCH4[emit_index*20:emit_index*20+20])/2500
             if (len(channelDataContainer.dataCH0)>0):
-                data[1040:1060]=random.random()*np.ones(20)
-                # data[1040:1060]= np.float32(channelDataContainer.dataCH0[emit_index*20:emit_index*20+20])/2500
+                # data[1040:1060]=random.random()*np.ones(20)
+                data[1040:1060]= np.float32(channelDataContainer.dataCH0[emit_index*20:emit_index*20+20])/2500
             if (len(channelDataContainer.dataCH7)>0):
-                data[1060:1080]=random.random()*np.ones(20)
-                # data[1060:1080]= np.float32(channelDataContainer.dataCH7[emit_index*20:emit_index*20+20])/2500
+                # data[1060:1080]=random.random()*np.ones(20)
+                data[1060:1080]= np.float32(channelDataContainer.dataCH7[emit_index*20:emit_index*20+20])/2500
             
             socketio.emit('update_data_replay', {'data': data.tolist()}, namespace='/test')
 
@@ -622,7 +630,7 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser(description="Script with two arguments")
     
      # Add arguments to the parser
-    parser.add_argument("--replay_folder_path", type=str, default="E:\\temp\\example_data", help="Path argument (default: current directory)")
+    parser.add_argument("--replay_folder_path", type=str, default="/home/isc/temp", help="Path argument (default: current directory)")
     
     # Parse the command line arguments
     args = parser.parse_args()
