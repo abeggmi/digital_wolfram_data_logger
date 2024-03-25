@@ -35,6 +35,7 @@ class ChannelDataContainer():
     legalData5 = False
     legalData6 = False
     legalData7 = False
+    
 
     def __init__(self):
         pass

@@ -34,6 +34,8 @@ var nr_of_points2 = 1600;
 var lastUpdateTimestamp = performance.now();   
 var index = 0;  
 var dashboardOut = document.getElementById('dashboardOut');
+var elapsed_times = new Array(100);
+var k = 0;
 
 var socket = io.connect('http://' + document.domain + ':' + location.port + '/test');
 
@@ -328,9 +330,16 @@ socket.on('update_data', function(msg) {
     const currentTime = performance.now();
     const timeElapsed = currentTime - lastUpdateTimestamp;
 
-    console.log('Time elapsed:', timeElapsed);
+    elapsed_times[k]=timeElapsed
+    k+=1;
+    if (k>=100){
+        k=0;
+        console.log("Time Elapsed per Update", calculateAverage(elapsed_times));
+    }
+
     lastUpdateTimestamp = currentTime;
 
+    
 
     const halfLength = msg.data.length / 2;
 
@@ -409,6 +418,18 @@ socket.on('update_data', function(msg) {
 
 
 });
+
+function calculateAverage(array){
+    var total = 0;
+    var count = 0;
+
+    array.forEach(function(item,index){
+        total+=item;
+        count++;
+    });
+
+    return total/count;
+}
 
 function resetPlot(){
     // Update the fifoBuffer with the new data
@@ -555,7 +576,7 @@ $(document).ready(function () {
             }
         });
 
-        resetPlot();
+        clearAll();
     
     });
 });
@@ -624,37 +645,41 @@ $(document).ready(function () {
             }
         });
 
-         // clear dashboard
-         dashboardOut.innerHTML = "";
-
-         // clear output Texts Sensor Monitoring
-         document.getElementById("textArcVoltage").value = "";
-         document.getElementById("textArcCurrent").value = "";
-         document.getElementById("textAnalog1").value = "";
-         document.getElementById("textAnalog2").value = "";
-         document.getElementById("textAnalog3").value = "";
-         document.getElementById("textAnalog4").value = "";
-
-         // clear status lamps
-        var lampASL = document.getElementById("statusLampASL");
-        var lampAUA = document.getElementById("statusLampAUA");
-        var lampTUR = document.getElementById("statusLampTUR");
-        updateLampColor(lampASL,0);
-        updateLampColor(lampAUA,0);
-        updateLampColor(lampTUR,0);
-
-        // clear weld info
-        document.getElementById("textASM").value = "";
-        document.getElementById("textIMO").value = "";
-        document.getElementById("textPOL").value = "";
-        
-
-
-	
-        resetPlot();
-        index = 0;
+        clearAll()
 
 
 	
     });
 });
+
+function clearAll(){
+    // clear dashboard
+    dashboardOut.innerHTML = "";
+
+    // clear output Texts Sensor Monitoring
+    document.getElementById("textArcVoltage").value = "";
+    document.getElementById("textArcCurrent").value = "";
+    document.getElementById("textAnalog1").value = "";
+    document.getElementById("textAnalog2").value = "";
+    document.getElementById("textAnalog3").value = "";
+    document.getElementById("textAnalog4").value = "";
+
+    // clear status lamps
+    var lampASL = document.getElementById("statusLampASL");
+    var lampAUA = document.getElementById("statusLampAUA");
+    var lampTUR = document.getElementById("statusLampTUR");
+    updateLampColor(lampASL,0);
+    updateLampColor(lampAUA,0);
+    updateLampColor(lampTUR,0);
+
+    // clear weld info
+    document.getElementById("textASM").value = "";
+    document.getElementById("textIMO").value = "";
+    document.getElementById("textPOL").value = "";
+
+
+
+
+    resetPlot();
+    index = 0;
+}
