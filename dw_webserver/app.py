@@ -13,7 +13,7 @@ import os
 import sys
 sys.path.append('./DW_Classes')
 from DW_Classes.DW_Condition_Classes import DataHandler
-from load_data import file_modified_before
+from load_data import file_created_before
 import argparse
 from  scipy import signal
 import psutil
@@ -39,6 +39,7 @@ current_data = None
 emit_index = 0;
 replay_running=0;
 replay_thread_running = 0;
+udp_thread_running = 0;
 replay_speed = 0.25;
 resample_factor = 4;
 
@@ -118,11 +119,12 @@ def udp_receiver():
     nr_of_receptions = 0;
     k = 0;
 
+    # 500 values for voltage and current, 10 values for each of the other channels
     send_data = np.zeros(1080,dtype=np.float32);
 
     start = time.time()
 
-    while True:
+    while udp_thread_running==1:
         # receive data udp data
         data, addr = sock.recvfrom(ARRAY_SIZE)
         
@@ -193,14 +195,6 @@ def udp_receiver():
             
 
 
-
-        
-
-
-
-
-
-
  
 @app.route('/btn_start_click', methods=['POST'])
 def button_start_click():
@@ -222,12 +216,22 @@ def button_start_click():
     
     # close socket
     sock.close()
+    
+    # start udp receiver thread
+    udp_thread_running=1;
+    data_thread = threading.Thread(target=udp_receiver)
+    data_thread.daemon = True
+    data_thread.start()
+    
+    
+    
         
     return jsonify({'message': 'Button Start Clicked!'})
 
 
 @app.route('/btn_stop_click', methods=['POST'])
 def button_stop_click():
+    global udp_thread_running
     
     print('Button Stop Measurement Clicked!')  
     
@@ -239,6 +243,11 @@ def button_stop_click():
     sock = socket.socket(socket.AF_INET,socket.SOCK_DGRAM)
     sock.sendto(message_buffer,(UDP_IP,UDP_PORT))
     sock.close()
+    
+    # stop udp receiver thread
+    udp_thread_running=0;
+    
+    
         
     return jsonify({'message': 'Button Stop Clicked!'})
 
@@ -301,6 +310,7 @@ def emit_file_data():
     while(replay_thread_running==1):
         
         while(replay_running==1 and emit_index<nr_of_pakets):
+            print("replay running: ", replay_running, "emit_index: ", emit_index)
             start = time.time()
             # ch2 and 3 should always be available
             data[0:nr_of_datapoints]= signal.decimate(voltage_data[emit_index*nr_of_datapoints*resample_factor:emit_index*nr_of_datapoints*resample_factor+nr_of_datapoints*resample_factor],resample_factor);
@@ -369,9 +379,21 @@ def button_replay_start_click():
 # Replay Start/Pause Button
 @app.route('/btn_replay_stop_click', methods=['POST'])
 def button_replay_stop_click():
-    global replay_thread_running
+    global replay_thread_running, emit_index, replay_running
     
+     
+    # stop replay thread
+    replay_running = 0
+    emit_index = 0
+    
+    # 
+    conditionTracker.reset_conditions()
+    
+    # stop replay thread
     replay_thread_running=0;
+    
+    time.sleep(1)
+    
     
     print('Button Replay Stop Clicked! State:')
     
@@ -453,7 +475,7 @@ def load_file():
     dusk = time.time()
     
    
-    if (file_modified_before(file_path, target_date)):
+    if (file_created_before(file_path, target_date)):
         print("File created before ", target_date)
         channelDataContainer, legal_data = load_data_old(file_path)
         sensor='HKS'

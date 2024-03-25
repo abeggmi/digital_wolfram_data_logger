@@ -36,6 +36,7 @@ var nr_of_points2 = 1600;                               // 4 seconds of data at 
 var lastUpdateTimestamp = performance.now();            // to calculate the time elapsed since the last update
 var index = 0;                                          // index for time calculation
 var dashboardOut = document.getElementById('dashboardOut');
+var data_loaded = false;
 
 // Definition of Websocket
 var socket = io.connect('http://' + document.domain + ':' + location.port + '/test');
@@ -226,7 +227,6 @@ function analogSwitch2Changed() {
         analogSwitch2State = 0;
     }
 
-
 }
 
 function analogSwitch3Changed() {
@@ -281,6 +281,8 @@ socket.on('update_dashboard',function(msg){
 
 
 socket.on('update_data_replay', function(msg) {
+
+    console.log("hello from update data replay")
     
     if (measurement_running == 0){
         return;
@@ -440,7 +442,7 @@ function resetPlot(){
 
 
 socket.on('update_status', function(msg) {
-    
+    console.log("Status Message", msg.data)
     var lamp = document.getElementById("statusLamp");
     //console.log("Status Lamp: ", lamp)
     updateLampColor(lamp, msg.data);
@@ -462,6 +464,7 @@ socket.on('update_status_ASM', function(msg) {
 });
 
 socket.on('update_status_ASL', function(msg) {
+    console.log("ASL Message", msg.data)
     ////console.log("ASL Message", msg.data)
     var lamp = document.getElementById("statusLampASL");
     //console.log("Status Lamp ASL: ", lamp)
@@ -552,6 +555,12 @@ $(document).ready(function () {
         
 
          // Toggle between "Start" and "Pause" labels
+        if (data_loaded == false){
+            alert("No data loaded!");
+            return
+        }
+
+        console.log("Star/Pause Replay");
         if (button.textContent === "Start") {
             button.textContent = "Pause";
             measurement_running = 1;
@@ -606,6 +615,24 @@ $(document).ready(function () {
         document.getElementById("textAnalog2").value = "";
         document.getElementById("textAnalog3").value = "";
         document.getElementById("textAnalog4").value = "";
+
+        // clear status Lamps
+        var lamp = document.getElementById("statusLamp");
+        updateLampColor(lamp,0);
+        lamp = document.getElementById("statusLampASL");
+        updateLampColor(lamp,0);
+        lamp = document.getElementById("statusLampAUA");
+        updateLampColor(lamp,0);
+        lamp = document.getElementById("statusLampTUR");
+        updateLampColor(lamp,0);
+
+        // clear file selection
+        
+        var fileInput = document.getElementById('fileInput');
+        fileInput.value = '';
+        
+        // reset data loaded
+        data_loaded = false;
 
         // Send an AJAX request to the Flask route
         $.ajax({
@@ -676,23 +703,30 @@ function fetchAvailableFiles() {
 
 // Function to be called when the page loads
 window.onload = function() {
+
+    data_loaded = false;
+    $.ajax({
+        type: 'POST',
+        url: '/load_replay_page',
+        error: function (error) {
+            console.error('Error:', error);
+        }
+    });
+
     fetchAvailableFiles();
 };
 
 window.onunload=function(){
   console.log("Unload Replay Page");
+  data_loaded = false;
 
   $.ajax({
     type: 'POST',
-    url: '/btn_replay_stop_click',
-    //data: { textfield: textfieldValue },
-    success: function(response) {
-        console.log(response);
-    },
-    error: function(error) {
+    url: '/leave_replay_page',
+    error: function (error) {
         console.error('Error:', error);
     }
-  });
+});
 }
 
 
@@ -706,9 +740,11 @@ function loadFile() {
     data: { textfield: selectedFile },
     success: function(response) {
         console.log(response);
+        data_loaded = true;
     },
     error: function(error) {
         console.error('Error:', error);
+        data_loaded = false;
     }
 });
 }

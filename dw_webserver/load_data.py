@@ -299,18 +299,14 @@ def load_data_old(file_path):
     return channelDataContainer,legal_data
 
 
-def file_modified_before(file_path, target_date):
+def file_created_before(file_path, target_date):
     try:
         # Get creation time in seconds since the epoch
-        creation_time = os.path.getmtime(file_path)
-
-        # Convert creation time to a readable format
-        if platform.system() == 'Windows':
-            # Windows returns creation time in seconds since the epoch
-            creation_time_str = time.strftime('%Y-%m-%d %H:%M:%S', time.localtime(creation_time))
-        else:
-            # Other platforms (e.g., Unix) return creation time in seconds with fractions
-            creation_time_str = time.strftime('%Y-%m-%d %H:%M:%S', time.gmtime(creation_time))
+        modified_time = os.path.getmtime(file_path)
+        creation_time = os.path.getctime(file_path) # somehow on windows it is swapped
+        
+        if (modified_time < creation_time):
+            creation_time = modified_time
 
         # Compare creation time with the target date
         target_timestamp = time.mktime(time.strptime(target_date, '%Y-%m-%d'))

@@ -253,6 +253,21 @@ function analogSwitch4Changed() {
     }
 }
 
+// Function to be called when the page loads
+window.onload = function() {
+
+    console.log("Live Page Loaded")
+    $.ajax({
+        type: 'POST',
+        url: '/load_live_page',
+        error: function (error) {
+            console.error('Error:', error);
+        }
+    });
+
+    
+};
+
 
 
 socket.on('connect', function() {
