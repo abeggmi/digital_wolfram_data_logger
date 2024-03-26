@@ -37,6 +37,8 @@ var lastUpdateTimestamp = performance.now();            // to calculate the time
 var index = 0;                                          // index for time calculation
 var dashboardOut = document.getElementById('dashboardOut');
 var data_loaded = false;
+var elapsed_times = new Array(100);
+var k = 0;
 
 // Definition of Websocket
 var socket = io.connect('http://' + document.domain + ':' + location.port + '/test');
@@ -325,7 +327,12 @@ socket.on('update_data_replay', function(msg) {
     // console.log('Time elapsed:', timeElapsed);
     lastUpdateTimestamp = currentTime;
 
-
+    elapsed_times[k]=timeElapsed
+    k+=1;
+    if (k>=100){
+        k=0;
+        console.log("Time Elapsed per Update", calculateAverage(elapsed_times));
+    }
 
     const halfLength = msg.data.length / 2;
 
@@ -403,6 +410,19 @@ socket.on('update_data_replay', function(msg) {
     // increment time measurement index
     index+=1;
 });
+
+function calculateAverage(array){
+    var total = 0;
+    var count = 0;
+
+    array.forEach(function(item,index){
+        total+=item;
+        count++;
+    });
+
+    return total/count;
+}
+
 
 function resetPlot(){
     // Update the fifoBuffer with the new data

@@ -8,7 +8,7 @@ class ConditionTracker():
     
     def __init__(self, socketio=None):
         self.conditions = [] # list of conditions
-        self.conditions.append({'ASA': 0, 'AON': 0, 'ASL': 0, 'ASM': 0, 'ASF': 0, 'IMO': 0, 'POL': 0, 'AUA':0, 'TUR':0})
+        self.conditions.append({'ASA': 0, 'AON': 0, 'ASL': 0, 'ASM': 0, 'AST': 0, 'ASF': 0, 'IMO': 0, 'POL': 0, 'AUA':0, 'TUR':0, 'GCI':0})
         self.socketio = socketio
         self.index = 0
         self.delta_t = 0.025
@@ -22,7 +22,7 @@ class ConditionTracker():
         self.index = 0;
         self.conditions = []
         print("Condition reset")
-        self.conditions.append(copy.deepcopy({'ASA': 0, 'AON': 0, 'ASL': 0, 'ASM': 0, 'ASF': 0, 'IMO': 0, 'POL': 0, 'AUA':0, 'TUR':0}))
+        self.conditions.append(copy.deepcopy({'ASA': 0, 'AON': 0, 'ASL': 0, 'ASM': 0, 'AST': 0, 'ASF': 0, 'IMO': 0, 'POL': 0, 'AUA':0, 'TUR':0, 'GCI':0}))
         if (self.socketio != None):
             self.socketio.emit('update_status_ASA', {'data': self.conditions[-1]['ASA']}, namespace='/test')
             self.socketio.emit('update_status_AON', {'data': self.conditions[-1]['AON']}, namespace='/test')
@@ -41,6 +41,18 @@ class ConditionTracker():
         formatted_time = current_time.strftime('%Y-%m-%d %H:%M:%S')
         some_conditions_changed = False
         self.index+=1
+
+        # check if gci has changed
+        if self.conditions[-1]['GCI'] != self.conditions[-2]['GCI']:
+            some_conditions_changed = True
+            print(f"GCI changed from {self.conditions[-2]['GCI']} to {self.conditions[-1]['GCI']}")
+            if (self.socketio != None):
+                self.socketio.emit('update_status_GCI', {'data': self.conditions[-1]['GCI']}, namespace='/test')
+                
+                if (self.conditions[-1]['GCI'] == 1):
+                    send_string = formatted_time + " " + "Gas Coverage Error"
+                    self.socketio.emit('update_dashboard', {'data': send_string,'color':'#f1807e'}, namespace='/test')
+
         # check if asa has changed
         if self.conditions[-1]['ASA'] != self.conditions[-2]['ASA']:
             some_conditions_changed = True

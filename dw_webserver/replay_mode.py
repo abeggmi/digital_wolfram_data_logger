@@ -82,7 +82,7 @@ class ReplayThread():
                 
                 stop = time.time()
                 elapsed_time = stop-start;
-                eventlet.sleep(0.048*1/self.replay_speed-elapsed_time)  # Adjust the sleep time based on your desired update rate
+                eventlet.sleep(0.035*1/self.replay_speed-elapsed_time)  # Adjust the sleep time based on your desired update rate
                 eventlet.sleep(0.002)
                 # time.sleep(1)
                 # increment index
