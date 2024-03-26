@@ -88,10 +88,10 @@ var layout = {
     shapes: shadedRegions,
     title:false,
     margin: {
-        l: 50,
-        r: 50,
-        b: 50,
-        t: 50,
+        l: 40,
+        r: 40,
+        b: 40,
+        t: 10,
         pad: 4
       },
     xaxis: { title: 'time [s]', range: [0, 4] },
@@ -372,45 +372,58 @@ socket.on('update_data', function(msg) {
     // Update the Plotly plot with the new data
     if (voltageSwitchState ==1){
         data[0].y = dataArray1;
+        document.getElementById("textArcVoltage").value = msg.data[499].toFixed(1);
     }else{
         data[0].y = Array(dataArray1.length).fill(null);
+        document.getElementById("textArcVoltage").value = '';
     }
     if (currentSwitchState ==1){
         data[1].y = dataArray2;
+        document.getElementById("textArcCurrent").value = msg.data[999].toFixed(1);
+        
     }else{
         data[1].y = Array(dataArray2.length).fill(null);
+        document.getElementById("textArcCurrent").value = '';
     }
     if (analogSwitch1State ==1){
         data[2].y = dataArray3;
+        document.getElementById("textAnalog1").value = msg.data[1019].toFixed(1);
     }else{
         data[2].y = Array(dataArray3.length).fill(null);
+        document.getElementById("textAnalog1").value = '';
     }
     if (analogSwitch2State ==1){
         data[3].y = dataArray4;
+        document.getElementById("textAnalog2").value = msg.data[1039].toFixed(1);
     }else{
         data[3].y = Array(dataArray4.length).fill(null);
+        document.getElementById("textAnalog2").value = '';
     }
     if (analogSwitch3State ==1){
         data[4].y = dataArray5;
+        document.getElementById("textAnalog3").value = msg.data[1059].toFixed(1);
     }else{
         data[4].y = Array(dataArray5.length).fill(null);
+        document.getElementById("textAnalog3").value = '';
     }
     if (analogSwitch4State ==1){
         data[5].y = dataArray6;
+        document.getElementById("textAnalog4").value = msg.data[1079].toFixed(1);
     }else{
         data[5].y = Array(dataArray6.length).fill(null);
+        document.getElementById("textAnalog4").value = '';
     }
     
     Plotly.react(plot,data,layout, {staticPlot:true});
 
     // update text fields
 
-    document.getElementById("textArcVoltage").value = msg.data[499].toFixed(0);
-    document.getElementById("textArcCurrent").value = msg.data[999].toFixed(0);
-    document.getElementById("textAnalog1").value = msg.data[1019].toFixed(0);
-    document.getElementById("textAnalog2").value = msg.data[1039].toFixed(0);
-    document.getElementById("textAnalog3").value = msg.data[1059].toFixed(0);
-    document.getElementById("textAnalog4").value = msg.data[1079].toFixed(0);
+    
+    
+    
+    
+    
+    
 
 
     // increment time measurement index

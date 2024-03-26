@@ -145,6 +145,9 @@ class LiveThread():
         self._run_measurement.clear()
         eventlet.sleep(0.1)
         self.reset()
+        
+    def isMeasurementRunning(self):
+        return self._run_measurement.is_set()
     
     def reset(self):
         self.k = 0

@@ -6,8 +6,19 @@ socket.on('connect', function() {
 });
 
 window.onload = function() {
+
+    
+
     fetchAvailableFiles();
     getAvailableDrives();
+
+    $.ajax({
+        type: 'POST',
+        url: '/load_file_page',
+        error: function (error) {
+            console.error('Error:', error);
+        }
+    });
 };
 
 function fetchAvailableFiles() {

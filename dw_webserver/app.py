@@ -42,6 +42,12 @@ class SocketApp:
         # register socket events - file transfer
         self.register_socket_events_file_transfer()
         
+        # register socket events - settings
+        self.register_socket_events_settings()
+        
+        # register socket events - home
+        self.register_socket_events_home()
+        
         # create object live Thread
         # self.liveThread = LiveThread(self.socketio)
         self.replayMode = ReplayThread(self.socketio)
@@ -96,6 +102,47 @@ class SocketApp:
         def handle_connect():
             print('Client connected')
             emit('update_data', {'data': 0})  # Initial data on connection
+            
+     # Home Page
+    def register_socket_events_home(self):
+        
+         # Load Home Page
+        @self.app.route('/load_home_page', methods=['POST'])
+        def button_start_home_page_click():
+            
+            # stop replay if it is running
+            if self.replayMode.isReplayRunning():
+                self.replayMode.clearReplay()
+                self.replayMode.resetData()
+                self.data_loaded = False
+            
+            # stop live measurement if it is running
+            if self.liveMode.isMeasurementRunning():
+                self.stop_live_measurement()
+                
+            print("Home Page Loaded!")
+            return jsonify({'message': 'Home Page Loaded!'})
+            
+    # Settings
+    def register_socket_events_settings(self):
+        
+         # Load Settings Page
+        @self.app.route('/load_settings_page', methods=['POST'])
+        def button_start_settings_page_click():
+            
+            # stop replay if it is running
+            if self.replayMode.isReplayRunning():
+                self.replayMode.clearReplay()
+                self.replayMode.resetData()
+                self.data_loaded = False
+            
+            # stop live measurement if it is running
+            if self.liveMode.isMeasurementRunning():
+                self.stop_live_measurement()
+                
+            print("Settings Page Loaded!")
+            return jsonify({'message': 'Settings Page Loaded!'})
+        
     # LIVE MODE
     def register_socket_events_live_view(self):
         
@@ -106,6 +153,7 @@ class SocketApp:
             # stop replay if it is running
             if self.replayMode.isReplayRunning():
                 self.replayMode.clearReplay()
+                self.replayMode.resetData()
                 self.data_loaded = False
                 
             print("LIve Page Loaded!")
@@ -146,19 +194,8 @@ class SocketApp:
         def button_stop_click():
             print('Button Stop Measurement Clicked!')      
             
-            # Open UDP Socket and send stop message
-            UDP_IP = "127.0.0.1"
-            UDP_PORT = 8585
-            message_buffer = bytearray(b'\x00'*32)
-            message_buffer[:4]=b'stop'
-            sock = socket.socket(socket.AF_INET,socket.SOCK_DGRAM)
-            sock.sendto(message_buffer,(UDP_IP,UDP_PORT))
-            sock.close()
-            
-            # stop live thread measurement
-            self.liveMode.stopMeasurement()
-            
-            self.live_measurement_running = False
+            if (self.live_measurement_running):
+                self.stop_live_measurement()
             
             return jsonify({'message': 'Button Stop Clicked!'})
         
@@ -169,19 +206,7 @@ class SocketApp:
             print('Button Clear Clicked on the server side!')
             
             if (self.live_measurement_running):
-                # Open UDP Socket and send stop message
-                UDP_IP = "127.0.0.1"
-                UDP_PORT = 8585
-                message_buffer = bytearray(b'\x00'*32)
-                message_buffer[:4]=b'stop'
-                sock = socket.socket(socket.AF_INET,socket.SOCK_DGRAM)
-                sock.sendto(message_buffer,(UDP_IP,UDP_PORT))
-                sock.close()
-                
-                # stop live thread measurement
-                self.liveMode.stopMeasurement()
-                
-                self.live_measurement_running = False
+                self.stop_live_measurement()
             
             # You can perform other actions here
             return jsonify({'message': 'Button Clear Clicked!'})  
@@ -202,6 +227,7 @@ class SocketApp:
             # stop replay if it is running
             if self.replayMode.isReplayRunning():
                 self.replayMode.clearReplay()
+                self.replayMode.resetData()
                 self.data_loaded = False
                 
             print("Replay Page Loaded!")
@@ -214,6 +240,7 @@ class SocketApp:
              # stop replay if it is running
             if self.replayMode.isReplayRunning():
                 self.replayMode.clearReplay()
+                self.replayMode.resetData()
                 self.data_loaded = False
                 print("clear replay on page leave")
             
@@ -244,7 +271,7 @@ class SocketApp:
             print('Button Replay Clear Clicked!')
             
             self.replayMode.clearReplay()
-            self.data_loaded = False
+            # self.data_loaded = False
             return jsonify({'message': 'Button Replay Clear Clicked!'})
         
         # Get the list of available files
@@ -262,6 +289,7 @@ class SocketApp:
            # stop replay if it is running
             if self.replayMode.isReplayRunning():
                 self.replayMode.clearReplay() # clearReplay stops and resets the replay
+                self.replayMode.resetData()
                 self.data_loaded = False
               
             # get the file name
@@ -312,6 +340,23 @@ class SocketApp:
                 
      # File Transfer
     def register_socket_events_file_transfer(self):
+        
+         # Load Settings Page
+        @self.app.route('/load_file_page', methods=['POST'])
+        def button_start_file_page_click():
+            
+            # stop replay if it is running
+            if self.replayMode.isReplayRunning():
+                self.replayMode.clearReplay()
+                self.replayMode.resetData()
+                self.data_loaded = False
+            
+            # stop live measurement if it is running
+            if self.liveMode.isMeasurementRunning():
+                self.stop_live_measurement()
+                
+            print("File Page Loaded!")
+            return jsonify({'message': 'File Page Loaded!'})
         
          # Get the list of available files
         @self.app.route('/get_drives', methods=['GET'])
@@ -414,7 +459,21 @@ class SocketApp:
         print(f"File copied successfully from '{source_path}' to '{destination_path}'.")
         return True
 
-  
+    def stop_live_measurement(self):
+        
+        # Open UDP Socket and send stop message
+        UDP_IP = "127.0.0.1"
+        UDP_PORT = 8585
+        message_buffer = bytearray(b'\x00'*32)
+        message_buffer[:4]=b'stop'
+        sock = socket.socket(socket.AF_INET,socket.SOCK_DGRAM)
+        sock.sendto(message_buffer,(UDP_IP,UDP_PORT))
+        sock.close()
+        
+        # stop live thread measurement
+        self.liveMode.stopMeasurement()
+        
+        self.live_measurement_running = False
 
    
             

@@ -12,7 +12,7 @@
   <link rel="stylesheet" href="{{ url_for('static', filename='fontawesome/css/brands.css') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='fontawesome/css/solid.css') }}">
   <script src="{{ url_for('static', filename='chart.min.js') }}"></script>
-  <script src="https://cdn.plot.ly/plotly-latest.min.js"></script>
+  <script src="{{ url_for('static', filename='plotly-latest.min.js') }}"></script>
   <script src="{{ url_for('static', filename='socket.io.js') }}"></script>
   
 </head>
@@ -63,47 +63,51 @@
 
       <!-- <div class="col py-3"></div>"col-auto col-md-10 col-xl-11 px-sm-2 px-0"> -->
         <!-- Your main content goes here -->
-        <h1 style="padding: 0px;margin: 4px;">Replay</h1>
-        <div class = "row pt-1">
-        <div class="col-12 organizer">
-        <div class ="navigation-header" >
-          <div class = "button-line">
-            <button type ="button" class="btn btn-light" id="btnStartPause">Start</button>
-            <button type ="button" class="btn btn-light" id="btnClear">Clear</button>
-            <button type="button" class="btn btn-light" id="btnBack">
-              <i class="fa fa-angle-double-left"></i>
-            </button>
-            <button type="button" class="btn btn-light" id="btnForward">
-              <i class="fa fa-angle-double-right"></i>
-            </button>
+        <div class="row pt-1">
+          <div class = "col-2 organizer" >
+            <h1 style="padding: 0px;margin: 4px;">Replay</h1>
           </div>
-
-        <!-- File Select Form -->
-          <form id="uploadForm" enctype="multipart/form-data">
-            <label for="fileInput">Select a file:</label>
-            <select id="fileInput" name="fileInput" onchange="loadFile()">
-                
-                <option value="">Select a file from the server</option>
-            </select>
-          </form>
-        <!-- Select Speed Form -->
-          <form id="speedForm" enctype="multipart/form-data">
-            <label for="speedInput">Speed:</label>
-            <select id="speedInput" name="speedInput" onchange="speedSelect()">
-              <option value="0.25">0.25</option>
-              <option value="0.5">0.5</option>
-              <option value="0.75">0.75</option>
-              <option value="1">1</option>
-            </select>
-          </form>
-
-          <div class="status-label">
-            <label for="status">Status:</label>
-            <div class="lamp" id="statusLamp"></div>
+          <div class = "col-9 organizer" >
+            <div class ="navigation-header "  >
+              <div class = "button-line">
+                <button type ="button" class="btn btn-light" id="btnStartPause" >Start</button>
+                <button type ="button" class="btn btn-light" id="btnClear" >Clear</button>
+                <button type="button" class="btn btn-light" id="btnBack">
+                  <i class="fa fa-angle-double-left"></i>
+                </button>
+                <button type="button" class="btn btn-light" id="btnForward">
+                  <i class="fa fa-angle-double-right"></i>
+                </button>
+              </div>
+    
+            <!-- File Select Form -->
+              <form id="uploadForm" enctype="multipart/form-data" >
+                <label for="fileInput">Select a file:</label>
+                <select id="fileInput" name="fileInput" onchange="loadFile()">
+                    
+                    <option value="">Select a file from the server</option>
+                </select>
+              </form>
+            <!-- Select Speed Form -->
+              <form id="speedForm" enctype="multipart/form-data" >
+                <label for="speedInput">Speed:</label>
+                <select id="speedInput" name="speedInput" onchange="speedSelect()">
+                  <option value="0.25">0.25</option>
+                  <option value="0.5">0.5</option>
+                  <option value="0.75">0.75</option>
+                  <option value="1">1</option>
+                </select>
+              </form>
+    
+              <div class="status-label" >
+                <label for="status">Status:</label>
+                <div class="lamp" id="statusLamp"></div>
+              </div>
+            </div>
           </div>
         </div>
-      </div>
-      </div>
+        
+      
 
 
         <div class="row pt-1">
@@ -313,7 +317,7 @@
 
 
 
-  <script src="https://code.jquery.com/jquery-3.6.4.min.js"></script>
+  <script src="{{ url_for('static', filename='jquery-3.6.4.min.js') }}"></script>
   <script src="{{ url_for('static', filename='replay_mode.js') }}"></script>
   <script src="{{ url_for('static', filename='popper.min.js') }}"></script>
   <script src="{{ url_for('static', filename='bootstrap.min.js') }}"></script>

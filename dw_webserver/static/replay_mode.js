@@ -31,6 +31,7 @@ class FifoBuffer {
 
 var tur_ongoing = 0;                                    // 0: no turbulence, 1: turbulence ongoing
 var measurement_running = 0;
+var measurement_restart = 0;
 var nr_of_points = 40000;                               // 4 seconds of data at 10 kHz
 var nr_of_points2 = 1600;                               // 4 seconds of data at 400 Hz
 var lastUpdateTimestamp = performance.now();            // to calculate the time elapsed since the last update
@@ -92,10 +93,10 @@ var layout = {
     shapes: shadedRegions,
     title:false,
     margin: {
-        l: 50,
-        r: 50,
-        b: 50,
-        t: 50,
+        l: 40,
+        r: 40,
+        b: 40,
+        t: 10,
         pad: 4
       },
     xaxis: { title: 'time [s]', range: [0, 4] },
@@ -281,6 +282,24 @@ socket.on('update_dashboard',function(msg){
    
 });
 
+socket.on('replay_finished',function(msg){
+
+    var button = document.getElementById("btnStartPause");
+    button.textContent = "Start";
+    measurement_running = 0;
+    measurement_restart = 1;
+
+    //reset plot data
+    fifoBuffer1.reset();
+    fifoBuffer2.reset();
+    fifoBuffer3.reset();
+    fifoBuffer4.reset();
+    fifoBuffer5.reset();
+    fifoBuffer6.reset();
+
+   
+});
+
 
 socket.on('update_data_replay', function(msg) {
 
@@ -365,31 +384,37 @@ socket.on('update_data_replay', function(msg) {
     // Update the Plotly plot with the new data
     if (voltageSwitchState ==1){
         data[0].y = dataArray1;
+        document.getElementById("textArcVoltage").value = msg.data[499].toFixed(1);
     }else{
         data[0].y = Array(dataArray1.length).fill(null);
     }
     if (currentSwitchState ==1){
         data[1].y = dataArray2;
+        document.getElementById("textArcCurrent").value = msg.data[999].toFixed(1);
     }else{
         data[1].y = Array(dataArray2.length).fill(null);
     }
     if (analogSwitch1State ==1){
         data[2].y = dataArray3;
+        document.getElementById("textAnalog1").value = msg.data[1019].toFixed(1);
     }else{
         data[2].y = Array(dataArray3.length).fill(null);
     }
     if (analogSwitch2State ==1){
         data[3].y = dataArray4;
+        document.getElementById("textAnalog2").value = msg.data[1039].toFixed(1);
     }else{
         data[3].y = Array(dataArray4.length).fill(null);
     }
     if (analogSwitch3State ==1){
         data[4].y = dataArray5;
+        document.getElementById("textAnalog3").value = msg.data[1059].toFixed(1);
     }else{
         data[4].y = Array(dataArray5.length).fill(null);
     }
     if (analogSwitch4State ==1){
         data[5].y = dataArray6;
+        document.getElementById("textAnalog4").value = msg.data[1079].toFixed(1);
     }else{
         data[5].y = Array(dataArray6.length).fill(null);
     }
@@ -399,12 +424,12 @@ socket.on('update_data_replay', function(msg) {
 
     // update text fields
 
-    document.getElementById("textArcVoltage").value = msg.data[499].toFixed(0);
-    document.getElementById("textArcCurrent").value = msg.data[999].toFixed(0);
-    document.getElementById("textAnalog1").value = msg.data[1019].toFixed(0);
-    document.getElementById("textAnalog2").value = msg.data[1039].toFixed(0);
-    document.getElementById("textAnalog3").value = msg.data[1059].toFixed(0);
-    document.getElementById("textAnalog4").value = msg.data[1079].toFixed(0);
+    
+    
+    
+    
+    
+    
 
 
     // increment time measurement index
@@ -583,6 +608,12 @@ $(document).ready(function () {
         console.log("Star/Pause Replay");
         if (button.textContent === "Start") {
             button.textContent = "Pause";
+            if (measurement_restart == 1){
+                measurement_restart = 0;
+                resetAll();
+                resetPlot();
+                index = 0;
+            }
             measurement_running = 1;
         } else if (button.textContent === "Pause") {
             button.textContent = "Start";
@@ -617,42 +648,46 @@ $(document).ready(function () {
     });
 });
 
+function resetAll(){
+     // set button label to "Start"
+     var button = document.getElementById("btnStartPause");
+     button.textContent = "Start";
+     
+     // clear dashboard
+     dashboardOut.innerHTML = "";
+
+     // clear output Texts Sensor Monitoring
+     document.getElementById("textArcVoltage").value = "";
+     document.getElementById("textArcCurrent").value = "";
+     document.getElementById("textAnalog1").value = "";
+     document.getElementById("textAnalog2").value = "";
+     document.getElementById("textAnalog3").value = "";
+     document.getElementById("textAnalog4").value = "";
+
+     // clear status Lamps
+     // var lamp = document.getElementById("statusLamp");
+     // updateLampColor(lamp,0);
+     lamp = document.getElementById("statusLampASL");
+     updateLampColor(lamp,0);
+     lamp = document.getElementById("statusLampAUA");
+     updateLampColor(lamp,0);
+     lamp = document.getElementById("statusLampTUR");
+     updateLampColor(lamp,0);
+}
+
 // Clear Button
 $(document).ready(function () {
     $('#btnClear').on('click', function () {
 
-        // set button label to "Start"
-        var button = document.getElementById("btnStartPause");
-        button.textContent = "Start";
-        
-        // clear dashboard
-        dashboardOut.innerHTML = "";
-
-        // clear output Texts Sensor Monitoring
-        document.getElementById("textArcVoltage").value = "";
-        document.getElementById("textArcCurrent").value = "";
-        document.getElementById("textAnalog1").value = "";
-        document.getElementById("textAnalog2").value = "";
-        document.getElementById("textAnalog3").value = "";
-        document.getElementById("textAnalog4").value = "";
-
-        // clear status Lamps
-        var lamp = document.getElementById("statusLamp");
-        updateLampColor(lamp,0);
-        lamp = document.getElementById("statusLampASL");
-        updateLampColor(lamp,0);
-        lamp = document.getElementById("statusLampAUA");
-        updateLampColor(lamp,0);
-        lamp = document.getElementById("statusLampTUR");
-        updateLampColor(lamp,0);
-
+       
+        resetAll();
         // clear file selection
         
-        var fileInput = document.getElementById('fileInput');
-        fileInput.value = '';
+        // var fileInput = document.getElementById('fileInput');
+        // fileInput.value = '';
         
         // reset data loaded
-        data_loaded = false;
+        //data_loaded = false;
 
         // Send an AJAX request to the Flask route
         $.ajax({
@@ -767,6 +802,12 @@ function loadFile() {
         data_loaded = false;
     }
 });
+
+    resetAll();
+    resetPlot();
+    // reset status lamp
+    var lamp = document.getElementById("statusLamp");
+    updateLampColor(lamp,0);
 }
 
 function speedSelect() {

@@ -15,3 +15,18 @@ function sensorSelect() {
       }
     });
 }
+
+// Function to be called when the page loads
+window.onload = function() {
+
+
+    $.ajax({
+        type: 'POST',
+        url: '/load_settings_page',
+        error: function (error) {
+            console.error('Error:', error);
+        }
+    });
+
+
+};

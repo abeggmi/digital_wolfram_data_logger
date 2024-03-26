@@ -102,7 +102,7 @@ body {
 
 .navigation-header {
   display: flex;
-  justify-content: flex-start;
+  justify-content: flex-end;
   align-items: center;
   padding: 0px;
   margin: 0px;

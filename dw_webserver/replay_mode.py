@@ -91,6 +91,7 @@ class ReplayThread():
                     self.index = 0
                     self._replay_running.clear()
                     print("Dataset finished, stopping replay mode")
+                    self.socketio.emit('replay_finished', {'data': 'success'}, namespace='/test')
                     
             eventlet.sleep(0.1) # to ensure yielding of the thread
                 
@@ -148,6 +149,11 @@ class ReplayThread():
         self.index = 0
         self.conditionFinder = DataHandler()
         self.conditionTracker.reset_conditions()
+        # self.channelDataContainer.resetBuffers()
+        # self.voltage_data = None
+        # self.current_data = None
+        
+    def resetData(self):
         self.channelDataContainer.resetBuffers()
         self.voltage_data = None
         self.current_data = None
