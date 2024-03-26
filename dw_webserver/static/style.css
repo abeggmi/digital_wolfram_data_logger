@@ -20,7 +20,7 @@
 }
 
 .organizer{
-  border-width: 0px;
+  border-width: 1px;
   border-color: #000000;
   border-style: solid;
   padding:2px;
@@ -111,7 +111,7 @@ body {
 }
 
 button {
-    margin: 5px; /* Add a margin to create space between the buttons --> distance to other buttons*/ 
+    margin: 0px; /* Add a margin to create space between the buttons --> distance to other buttons*/ 
     font-size: 14px; /* Set your desired font size for the buttons */
     padding: 10px 20px; /* Set padding for the buttons as needed --> text to box*/
 }

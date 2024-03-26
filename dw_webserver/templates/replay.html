@@ -57,13 +57,13 @@
         </div>
       </div>
 
-      <div class="col py-3">
+      <div class="col py-0">
       
 
 
       <!-- <div class="col py-3"></div>"col-auto col-md-10 col-xl-11 px-sm-2 px-0"> -->
         <!-- Your main content goes here -->
-        <div class="row pt-1">
+        <div class="row">
           <div class = "col-2 organizer" >
             <h1 style="padding: 0px;margin: 4px;">Replay</h1>
           </div>
@@ -99,7 +99,7 @@
                 </select>
               </form>
     
-              <div class="status-label" >
+              <div class="status-label" style = "margin:0px;" >
                 <label for="status">Status:</label>
                 <div class="lamp" id="statusLamp"></div>
               </div>
@@ -110,7 +110,7 @@
       
 
 
-        <div class="row pt-1">
+        <div class="row">
           
           <div class="col-10 organizer" >
             <div id="replay-chart" ></div> 
@@ -182,16 +182,16 @@
   
         </div>
         <!-- Info LIne-->
-      <div class="row mt-1" style = "display: flex;justify-content: flex-start;align-items: center;">
+      <div class="row" style = "display: flex;justify-content: flex-start;align-items: center;">
         <div class = "col-4 organizer" style="height:400px" >
           <p style="font-weight: bold;font-size:18px;margin:0px">Dashboard</p>
-          <div class="output-text" id="dashboardOut"></div>
+          <div class="output-text"  id="dashboardOut" style = "height:180px"></div>
         </div>
         <!--Weld Status-->
         <div class = "col-1 organizer" style="height: 400px;">
           <p style="font-weight: bold;font-size:18px;margin:0px">Weld Status</p>
           <div class="status-label">
-            <label for="status">Arc Stable</label>
+            <label for="status">Arc On</label>
             <div class="lamp" id="statusLampASL"></div>
           </div>
           <div class="status-label">

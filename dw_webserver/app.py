@@ -478,7 +478,7 @@ class SocketApp:
    
             
 if __name__ == '__main__':
-    upload_folder = r'E:\temp\example_data'
+    upload_folder = 'home/isc/temp'
     app = SocketApp(upload_folder)
     
 
