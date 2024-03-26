@@ -374,7 +374,7 @@ class SocketApp:
                 
     # Get the list of available files in upload folder that have file extension .bin
     def get_available_files(self):
-        return [f for f in os.listdir(self.upload_folder) if os.path.isfile(os.path.join(self.upload_folder, f)) and f.endswith('.bin')]
+        return sorted([f for f in os.listdir(self.upload_folder) if os.path.isfile(os.path.join(self.upload_folder, f)) and f.endswith('.bin')])
     
     #======================================================================
     # FILE TRANSFER
@@ -419,7 +419,7 @@ class SocketApp:
    
             
 if __name__ == '__main__':
-    upload_folder = '/home/isc/temp'
+    upload_folder = r'E:\temp\example_data'
     app = SocketApp(upload_folder)
     
 
