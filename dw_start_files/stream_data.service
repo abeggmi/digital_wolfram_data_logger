@@ -1,0 +1,10 @@
+[Unit]
+Description=Start C Program
+After= network-online.target
+
+[Service]
+ExecStart=/home/isc/digital_wolfram_data_logger/dw_data_streamer/stream_data
+WorkingDirectory=/home/isc/digital_wolfram_data_logger/dw_data_streamer
+
+[Install]
+WantedBy=multi-user.target

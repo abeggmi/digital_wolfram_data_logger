@@ -1,0 +1,11 @@
+[Unit]
+Description=Start Python Webserver
+After=network-online.target
+
+[Service]
+Type=simple
+ExecStart=/home/isc/digital_wolfram_data_logger/dw_webserver/.venv/bin/python3 /home/isc/digital_wolfram_data_logger/dw_webserver/app.py
+WorkingDirectory=/home/isc/digital_wolfram_data_logger/dw_webserver
+
+[Install]
+WantedBy=multi-user.target
