@@ -27,12 +27,42 @@ class FifoBuffer {
     }
 }
 
+// Define Time Vectors for 10 kHz Signal
+var resample_factor = 5;
+const fs = 10000; // 10kHz rate that is sent by the server
+const samplingRate1 = fs/resample_factor; // 10 kHz
+const duration = 4; // seconds
+
+// Calculate the number of samples for 10kHz signal
+const numSamples = duration * samplingRate1;
+
+// Create the time vector for 10kHz signal
+const timeVector = [];
+for (let i = 0; i < numSamples; i++) {
+const time = i / samplingRate1; // time in seconds
+timeVector.push(time);
+}
+
+// Derfine Time Vectors for 400 Hz Signal
+const samplingRate2 =400; // 400 Hz
+
+// Calculate the number of samples
+const numSamples2 = duration * samplingRate2;
+
+// Create the time vector
+const timeVector2 = [];
+for (let i = 0; i < numSamples2; i++) {
+const time2 = i / samplingRate2; // time in seconds
+timeVector2.push(time2);
+}
+
+
 // global variables
 
 var tur_ongoing = 0;                                    // 0: no turbulence, 1: turbulence ongoing
 var measurement_running = 0;
 var measurement_restart = 0;
-var nr_of_points = 40000;                               // 4 seconds of data at 10 kHz
+var nr_of_points = numSamples;                               // 4 seconds of data at 10 kHz
 var nr_of_points2 = 1600;                               // 4 seconds of data at 400 Hz
 var lastUpdateTimestamp = performance.now();            // to calculate the time elapsed since the last update
 var index = 0;                                          // index for time calculation
@@ -59,32 +89,8 @@ var analogSwitch2State = 0;
 var analogSwitch3State = 0;
 var analogSwitch4State = 0;
 
-// Define Time Vectors for 10 kHz Signal
-const samplingRate1 = 10000; // 10 kHz
-const duration = 4; // seconds
 
-// Calculate the number of samples for 10kHz signal
-const numSamples = duration * samplingRate1;
 
-// Create the time vector for 10kHz signal
-const timeVector = [];
-for (let i = 0; i < numSamples; i++) {
-const time = i / samplingRate1; // time in seconds
-timeVector.push(time);
-}
-
-// Derfine Time Vectors for 400 Hz Signal
-const samplingRate2 =400; // 400 Hz
-
-// Calculate the number of samples
-const numSamples2 = duration * samplingRate2;
-
-// Create the time vector
-const timeVector2 = [];
-for (let i = 0; i < numSamples2; i++) {
-const time2 = i / samplingRate2; // time in seconds
-timeVector2.push(time2);
-}
 
 // Prepare Plot
 var shadedRegions = []; // shaded regions for turbulence
@@ -324,16 +330,16 @@ socket.on('update_data_replay', function(msg) {
             // check if turbulence is ongoing
             if (tur_ongoing == 1){
                 console.log("time",index*0.05);
-                shadedRegions[i].x0 = shadedRegions[i].x0-500*1/samplingRate1;
+                shadedRegions[i].x0 = shadedRegions[i].x0-500/resample_factor*1/samplingRate1;
                 shadedRegions[i].x1 = 4;
             }else{
-                shadedRegions[i].x0 = shadedRegions[i].x0-500*1/samplingRate1;
-                shadedRegions[i].x1 = shadedRegions[i].x1-500*1/samplingRate1;
+                shadedRegions[i].x0 = shadedRegions[i].x0-500/resample_factor*1/samplingRate1;
+                shadedRegions[i].x1 = shadedRegions[i].x1-500/resample_factor*1/samplingRate1;
             }
         }else{
             // move shaded region to the left
-            shadedRegions[i].x0 = shadedRegions[i].x0 - 500/samplingRate1;
-            shadedRegions[i].x1 = shadedRegions[i].x1 - 500/samplingRate1;
+            shadedRegions[i].x0 = shadedRegions[i].x0 - 500/resample_factor/samplingRate1;
+            shadedRegions[i].x1 = shadedRegions[i].x1 - 500/resample_factor/samplingRate1;
         }
     }
 
@@ -350,13 +356,27 @@ socket.on('update_data_replay', function(msg) {
     k+=1;
     if (k>=100){
         k=0;
-        console.log("Time Elapsed per Update", calculateAverage(elapsed_times));
+        var average_time_elapsed = calculateAverage(elapsed_times);
+        console.log("Time Elapsed per Update", average_time_elapsed);
+   
+
     }
 
     const halfLength = msg.data.length / 2;
+    
+    if (resample_factor == 1){
+        const dataForDataset1 = msg.data.slice(0, 500);
+        const dataForDataset2 = msg.data.slice(500,1000);
+        fifoBuffer1.push(dataForDataset1);
+        fifoBuffer2.push(dataForDataset2);
+    }else if (resample_factor>1){
+        const dataForDataset1 = downsample(msg.data.slice(0, 500), resample_factor);
+        const dataForDataset2 = downsample(msg.data.slice(500,1000), resample_factor);
+        fifoBuffer1.push(dataForDataset1);
+        fifoBuffer2.push(dataForDataset2);
 
-    const dataForDataset1 = msg.data.slice(0, 500);
-    const dataForDataset2 = msg.data.slice(500,1000);
+    }
+
     const dataForDataset3 = msg.data.slice(1000,1020);
     const dataForDataset4 = msg.data.slice(1020,1040);
     const dataForDataset5 = msg.data.slice(1040,1060);
@@ -364,8 +384,8 @@ socket.on('update_data_replay', function(msg) {
 
 
     // Update the fifoBuffer with the new data
-    fifoBuffer1.push(dataForDataset1);
-    fifoBuffer2.push(dataForDataset2);
+
+
     fifoBuffer3.push(dataForDataset3);
     fifoBuffer4.push(dataForDataset4);
     fifoBuffer5.push(dataForDataset5);
@@ -435,6 +455,21 @@ socket.on('update_data_replay', function(msg) {
     // increment time measurement index
     index+=1;
 });
+
+function downsample(data, resampling_factor) {
+    // Assuming data is an array of numbers
+    const downsampledData = [];
+    for (let i = 0; i < data.length; i += resampling_factor) {
+        let sum = 0;
+        for (let j = 0; j < resampling_factor; j++) {
+            if (i + j < data.length) {
+                sum += data[i + j];
+            }
+        }
+        downsampledData.push(sum / resampling_factor); // Taking average
+    }
+    return downsampledData;
+}
 
 function calculateAverage(array){
     var total = 0;
@@ -562,7 +597,7 @@ socket.on('update_status_TUR', function(msg) {
             type: 'rect',
             xref: 'x',
             yref: 'paper',
-            x0:4-500*1/samplingRate1,
+            x0:4-500/resample_factor*1/samplingRate1,
             y0:0,
             x1:4,
             y1:100,

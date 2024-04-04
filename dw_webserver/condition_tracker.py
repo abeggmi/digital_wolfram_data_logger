@@ -41,6 +41,8 @@ class ConditionTracker():
         formatted_time = current_time.strftime('%Y-%m-%d %H:%M:%S')
         some_conditions_changed = False
         self.index+=1
+        
+        print(self.index)
 
         # check if gci has changed
         if self.conditions[-1]['GCI'] != self.conditions[-2]['GCI']:
@@ -155,7 +157,7 @@ class ConditionTracker():
                 self.socketio.emit('update_status_TUR', {'data': self.conditions[-1]['TUR']}, namespace='/test')
                 
                 if (self.conditions[-1]['TUR'] == 1):
-                    send_string = formatted_time + " " + "Turbulence"
+                    send_string = formatted_time + " " + "Turbulence"+ " " + str(self.index*self.delta_t)
                     self.socketio.emit('update_dashboard', {'data': send_string,'color':'#f1807e'}, namespace='/test')
 
                     
