@@ -282,7 +282,22 @@
                 <input type="text" id="inputMaxVolt" class="form-control" value="15">
               </div>
             </div>
+            <div class="col-12" style = "padding:0px;margin:0px;">
+            <form id="uploadForm" enctype="multipart/form-data" >
+              <label for="fileInput">Plot Precision</label>
+              <select id="fileInput" name="fileInput" onchange="changeResampleFactor()">
+                  
+                  <option value="">1</option>
+                  <option value="">0.5</option>
+                  <option value="">0.2</option>
+              </select>
+            </form>
           </div>
+
+          </div>
+
+
+
 
      
     
