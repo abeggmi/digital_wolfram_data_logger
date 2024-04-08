@@ -27,19 +27,19 @@ class FifoBuffer {
 }
 
 // Define Time Vectors for 10 kHz Signal
-var resample_factor = 5;
-const fs = 10000; // 10kHz rate that is sent by the server
-const samplingRate1 = fs/resample_factor; // 10 kHz
-const duration = 4; // seconds
+var resample_factor = 1;
+var fs = 10000; // 10kHz rate that is sent by the server
+var samplingRate1 = fs/resample_factor; // 10 kHz
+var duration = 4; // seconds
 
 // Calculate the number of samples for 10kHz signal
-const numSamples = duration * samplingRate1;
+var numSamples = duration * samplingRate1;
 
 // Create the time vector for 10kHz signal
-const timeVector = [];
+var timeVector = [];
 for (let i = 0; i < numSamples; i++) {
-const time = i / samplingRate1; // time in seconds
-timeVector.push(time);
+    const time = i / samplingRate1; // time in seconds
+    timeVector.push(time);
 }
 
 // Derfine Time Vectors for 400 Hz Signal
@@ -58,7 +58,7 @@ timeVector2.push(time2);
 
 var running = 0;
 var tur_ongoing = 0;
-var nr_of_points = 40000;
+var nr_of_points = numSamples;
 var nr_of_points2 = 1600; 
 var lastUpdateTimestamp = performance.now();   
 var index = 0;  
@@ -257,6 +257,56 @@ function analogSwitch4Changed() {
     }else{
         analogSwitch4State = 0;
     }
+}
+
+function changeResampleFactor(){
+    let dropdown = document.getElementById('precisionInput');
+
+    if (running ==1){
+        console.log("Measurement Running. Stops Measurement first. ")
+
+        if (resample_factor ==1){
+            dropdown.selectedIndex = 0;
+        }else if (resample_factor==2){
+            dropdown.selectedIndex = 1;
+        }else if (resample_factor==0.5){
+            dropdown.selectedIndex = 2;
+        }
+        return
+    }else{
+        var selectedResampleFactor = document.getElementById('precisionInput').value;
+        resample_factor = 1/parseFloat(selectedResampleFactor);
+        console.log("Selected Resample Factor: ", resample_factor);
+
+        // adjust data container
+        samplingRate1 = fs/resample_factor; // 10 kHz
+
+        // Calculate the number of samples for 10kHz signal
+        numSamples = duration * samplingRate1;
+
+        // Create the time vector for 10kHz signal
+        timeVector = [];
+        for (let i = 0; i < numSamples; i++) {
+            const time = i / samplingRate1; // time in seconds
+            timeVector.push(time);
+        }
+
+        // create fifo buffers newly
+        fifoBuffer1.size = numSamples;
+        fifoBuffer2.size = numSamples;
+        fifoBuffer1.reset()
+        fifoBuffer2.reset()
+
+        console.log("Length time Vecotr", timeVector.length)
+        console.log("Length fifo Buffer1", fifoBuffer1.toArray().length)
+        console.log("Length fifo Buffer2", fifoBuffer2.toArray().length)
+        data[0].x = timeVector
+        data[1].x = timeVector
+        data[0].y = fifoBuffer1.toArray()
+        data[1].y = fifoBuffer2.toArray()
+    }
+    
+    
 }
 
 // Function to be called when the page loads
