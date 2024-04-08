@@ -55,18 +55,21 @@ class ReplayThread():
             while self._replay_running.is_set():
                 start = time.time()
                 # extract data from channelDataContainer
-                send_data[0:self.nr_of_datapoints]= signal.decimate(self.voltage_data[self.index*self.nr_of_datapoints*self.resample_factor:self.index*self.nr_of_datapoints*self.resample_factor+self.nr_of_datapoints*self.resample_factor],self.resample_factor);
-                send_data[self.nr_of_datapoints:2*self.nr_of_datapoints]=signal.decimate(self.current_data[self.index*self.nr_of_datapoints*self.resample_factor:self.index*self.nr_of_datapoints*self.resample_factor+self.nr_of_datapoints*self.resample_factor], self.resample_factor);
-                if (len(self.channelDataContainer.dataCH1)>0):
-                    send_data[1000:1020]= np.float32(self.channelDataContainer.dataCH1[self.index*20:self.index*20+20])/2500
-                if (len(self.channelDataContainer.dataCH4)>0):
-                    send_data[1020:1040]= np.float32(self.channelDataContainer.dataCH4[self.index*20:self.index*20+20])/2500
-                if (len(self.channelDataContainer.dataCH0)>0):
-                    send_data[1040:1060]= np.float32(self.channelDataContainer.dataCH0[self.index*20:self.index*20+20])/2500
-                if (len(self.channelDataContainer.dataCH7)>0):
-                    send_data[1060:1080]= np.float32(self.channelDataContainer.dataCH7[self.index*20:self.index*20+20])/2500
-                    
-                self.socketio.emit('update_data_replay', {'data': send_data.tolist()}, namespace='/test')
+                try:
+                    send_data[0:self.nr_of_datapoints]= signal.decimate(self.voltage_data[self.index*self.nr_of_datapoints*self.resample_factor:self.index*self.nr_of_datapoints*self.resample_factor+self.nr_of_datapoints*self.resample_factor],self.resample_factor);
+                    send_data[self.nr_of_datapoints:2*self.nr_of_datapoints]=signal.decimate(self.current_data[self.index*self.nr_of_datapoints*self.resample_factor:self.index*self.nr_of_datapoints*self.resample_factor+self.nr_of_datapoints*self.resample_factor], self.resample_factor);
+                    if (len(self.channelDataContainer.dataCH1)>0):
+                        send_data[1000:1020]= np.float32(self.channelDataContainer.dataCH1[self.index*20:self.index*20+20])/2500
+                    if (len(self.channelDataContainer.dataCH4)>0):
+                        send_data[1020:1040]= np.float32(self.channelDataContainer.dataCH4[self.index*20:self.index*20+20])/2500
+                    if (len(self.channelDataContainer.dataCH0)>0):
+                        send_data[1040:1060]= np.float32(self.channelDataContainer.dataCH0[self.index*20:self.index*20+20])/2500
+                    if (len(self.channelDataContainer.dataCH7)>0):
+                        send_data[1060:1080]= np.float32(self.channelDataContainer.dataCH7[self.index*20:self.index*20+20])/2500
+                        
+                    self.socketio.emit('update_data_replay', {'data': send_data.tolist()}, namespace='/test')
+                except:
+                    print("Error in replay mode")
                
                 for i in range(2):
                     offset = self.index*self.nr_of_datapoints*self.resample_factor+i*1000
@@ -82,7 +85,7 @@ class ReplayThread():
                 
                 stop = time.time()
                 elapsed_time = stop-start;
-                print("Elapsed time: ", elapsed_time)
+                # print("Elapsed time: ", elapsed_time)
                 #eventlet.sleep(0.035*1/self.replay_speed-elapsed_time)  # Adjust the sleep time based on your desired update rate
                 eventlet.sleep(0.050*1/self.replay_speed)
                 # time.sleep(1)
@@ -123,6 +126,7 @@ class ReplayThread():
     def load_data(self, file_path):
         
         self.channelDataContainer.resetBuffers()
+        self.index =0
         
         with open(file_path,"rb") as file:
             data = file.read()

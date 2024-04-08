@@ -111,7 +111,7 @@ body {
 }
 
 button {
-    margin: 0px; /* Add a margin to create space between the buttons --> distance to other buttons*/ 
+    margin: 0px 0px 10px 10px; /* Add a margin to create space between the buttons --> distance to other buttons*/ 
     font-size: 14px; /* Set your desired font size for the buttons */
     padding: 10px 20px; /* Set padding for the buttons as needed --> text to box*/
 }

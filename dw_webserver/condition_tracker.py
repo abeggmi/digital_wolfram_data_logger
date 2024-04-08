@@ -8,7 +8,7 @@ class ConditionTracker():
     
     def __init__(self, socketio=None):
         self.conditions = [] # list of conditions
-        self.conditions.append({'ASA': 0, 'AON': 0, 'ASL': 0, 'ASM': 0, 'AST': 0, 'ASF': 0, 'IMO': 0, 'POL': 0, 'AUA':0, 'TUR':0, 'GCI':0})
+        self.conditions.append({'ASA': 0, 'AON': 0, 'ASL': 0, 'ASM': 0, 'AST': 0, 'ASF': 0, 'IMO': 0, 'POL': 0, 'AUA':0, 'TUR':0, 'GCI':0, 'GFR':0, 'ASQ':0})
         self.socketio = socketio
         self.index = 0
         self.delta_t = 0.025
@@ -22,7 +22,7 @@ class ConditionTracker():
         self.index = 0;
         self.conditions = []
         print("Condition reset")
-        self.conditions.append(copy.deepcopy({'ASA': 0, 'AON': 0, 'ASL': 0, 'ASM': 0, 'AST': 0, 'ASF': 0, 'IMO': 0, 'POL': 0, 'AUA':0, 'TUR':0, 'GCI':0}))
+        self.conditions.append(copy.deepcopy({'ASA': 0, 'AON': 0, 'ASL': 0, 'ASM': 0, 'AST': 0, 'ASF': 0, 'IMO': 0, 'POL': 0, 'AUA':0, 'TUR':0, 'GCI':0, 'GFR':0, 'ASQ':0}))
         if (self.socketio != None):
             self.socketio.emit('update_status_ASA', {'data': self.conditions[-1]['ASA']}, namespace='/test')
             self.socketio.emit('update_status_AON', {'data': self.conditions[-1]['AON']}, namespace='/test')
@@ -42,7 +42,35 @@ class ConditionTracker():
         some_conditions_changed = False
         self.index+=1
         
-        print(self.index)
+        
+        
+         # check if GFR has changed
+        if self.conditions[-1]['GFR'] != self.conditions[-2]['GFR']:
+            some_conditions_changed = True
+            print(f"GFR changed from {self.conditions[-2]['GFR']} to {self.conditions[-1]['GFR']}")
+            if (self.socketio != None):
+                if (self.conditions[-1]['GFR']== 1):
+                    send_string = formatted_time + " " + "Good gas flow rate"
+                    self.socketio.emit('update_dashboard', {'data': send_string,'color':'#d7f2f3'}, namespace='/test')
+                elif (self.conditions[-1]['GFR']==2):
+                    send_string = formatted_time + " " + "High gas flow rate"
+                    self.socketio.emit('update_dashboard', {'data': send_string,'color':'#FBCEB1'}, namespace='/test')
+                elif (self.conditions[-1]['GFR']==3):
+                    send_string = formatted_time + " " + "To high gas Flow Rate"
+                    self.socketio.emit('update_dashboard', {'data': send_string,'color':'#f1807e'}, namespace='/test')
+        
+        # check if ASQ has changed
+        if self.conditions[-1]['ASQ'] != self.conditions[-2]['ASQ']:
+            some_conditions_changed = True
+            print(f"ASQ changed from {self.conditions[-2]['ASQ']} to {self.conditions[-1]['ASQ']}")
+            if (self.socketio != None):
+                if (self.conditions[-1]['ASQ']>0):
+                    if (self.conditions[-1]['ASQ']<= 0.15):
+                        send_string = formatted_time + " " + "Good arc start detected (" + str(self.conditions[-1]['ASQ']) + ")"
+                        self.socketio.emit('update_dashboard', {'data': send_string,'color':'#d7f2f3'}, namespace='/test')
+                    elif (self.conditions[-1]['ASQ']> 0.15):
+                        send_string = formatted_time + " " + "Bad arc start detected (" + str(self.conditions[-1]['ASQ']) + ")"
+                        self.socketio.emit('update_dashboard', {'data': send_string,'color':'#f1807e'}, namespace='/test')
 
         # check if gci has changed
         if self.conditions[-1]['GCI'] != self.conditions[-2]['GCI']:
