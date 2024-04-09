@@ -393,6 +393,34 @@ class SocketApp:
             
             return jsonify({'message': copied_files})
         
+        @self.app.route('/remove_files', methods=['POST'])
+        def remove_selected_files():
+            data = request.get_json()
+            selected_values = data.get('selectedValues', [])
+            removed_files = []
+            
+            print(selected_values)
+            
+            try:
+                for file in selected_values:
+                    file_path = os.path.join(self.upload_folder,file)
+                    if os.path.exists(file_path):
+                        # Delete the file
+                        os.remove(file_path)
+                        removed_files.append(file)
+                        print(f"File '{file_path}' deleted successfully.")
+                    else:
+                        print(f"File '{file_path}' does not exist.")
+            except:
+                print("Error in Remove Files")
+               
+                    
+
+
+            # Return a response if necessary
+            
+            return jsonify({'message': removed_files})
+        
          # File selected
         @self.app.route('/select_drive', methods=['POST'])
         def select_drive():
@@ -478,7 +506,7 @@ class SocketApp:
    
             
 if __name__ == '__main__':
-    upload_folder = 'home/isc/temp'
+    upload_folder = r'C:\Users\Mirjam\work\example_data'
     app = SocketApp(upload_folder)
     
 

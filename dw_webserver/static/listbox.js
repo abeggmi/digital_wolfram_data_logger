@@ -82,68 +82,110 @@ var add = function (source, destination, sort, input) {
 	}
 
 
-    // selectedIndices.reverse();
+}
 
-    // for (var i = 0; i < selectedIndices.length; i++) {
-    //     var optionClone = sourceSelect.options[selectedIndices[i]].cloneNode(true);
-    //     sourceSelect.remove(selectedIndices[i]);
-    //     destinationSelect.add(optionClone);
-    // }
+var remove = function (source, destination, sort, input) {
 
-    // // Check if sorting of options is needed
-    // if (sort) {
-    //     var optionData = new Array();
-    //     var destinationOptions = document.getElementById(destination).options;
+    var selectedIndices = new Array();
+	var selectedValues = new Array();
+    var dataIndex = 0;
 
-    //     for (var i = 0; i < destinationOptions.length; i++) {
-    //         optionData[i] = new Array();
-    //         optionData[i][0] = destinationOptions[i].text;
-    //         optionData[i][1] = destinationOptions[i].value;
-    //     }
+    var sourceSelect = document.getElementById(source);
+    var destinationSelect = document.getElementById(destination);
+	
+    var length = sourceSelect.length;
 
-    //     // Clear the destination select
-    //     document.getElementById(destination).innerHTML = "";
+    for (var i = 0; i < length; i++) {
+        if (sourceSelect.options[i].selected) {
+            selectedIndices.push(i);
+			selectedValues.push(sourceSelect.options[i].value);
+        }
+    }
 
-    //     optionData.sort();
+	console.log(selectedValues);
 
-    //     // Add sorted options to the destination select
-    //     for (var i = 0; i < optionData.length; i++) {
-    //         var newOption = new Option(optionData[i][0], optionData[i][1], "", "");
-    //         document.getElementById(destination).add(newOption);
-    //     }
+    // Display the confirmation alert
+    var result = window.confirm("Do you really want to delete the selected files?");
+        
+    // Evaluate the user's choice
+    if (result) {
 
-    // } else {
-    //     // Reverse the order of options
-    //     var optionData = new Array();
-    //     var destinationOptions = document.getElementById(destination).options;
+        var postData = {
+            selectedValues: selectedValues
+        };
+    
+        // Make a POST request to your Flask server
+        fetch('/remove_files', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify(postData),
+        })
+        .then(response => response.json())
+        .then(data => {
+            // Handle the response from the server if needed
+            //console.log('Server response:', data);
+            if (data.error) {
+                console.error('Error from server:', data.error);
+                alert(data.error);
+    
+            }
+    
+            if (data.message) {
+                console.log('Message from server:', data.message);
+    
+                //update options with data.message of destination 
+                var optionData = data.message;
+    
+                console.log('OpitionData:', optionData);
+    
+                // Clear the destination select
+                //destinationSelect.innerHTML = "";
+    
+                // get options of destination first and append them
+                console.log('Options of destination:', destinationSelect.options);
+                
+                
+                console.log("remove selected indices")
+                	// unselect all selected items
 
-    //     for (var i = 0; i < destinationOptions.length; i++) {
-    //         optionData[i] = new Array();
-    //         optionData[i][0] = destinationOptions[i].text;
-    //         optionData[i][1] = destinationOptions[i].value;
-    //     }
+                // Loop through options in reverse to correctly remove selected items
+                for (var i = sourceSelect.options.length - 1; i >= 0; i--) {
+                    if (sourceSelect.options[i].selected) {
+                        sourceSelect.remove(i);
+                    }
+                }
+            
+                
+            }
+            
+        })
+        .catch(error => {
+            console.error('Error sending data to server:', error);
+    
+        });
+    
+     
+    } else {
+ 
+        // unselect all selected items
+        for (var i = 0; i < selectedIndices.length; i++) {
+            sourceSelect.options[selectedIndices[i]].selected = false;
+        }
 
-    //     // Clear the destination select
-    //     document.getElementById(destination).innerHTML = "";
+    }
 
-    //     optionData.reverse();
 
-    //     // Add reversed options to the destination select
-    //     for (var i = 0; i < optionData.length; i++) {
-    //         var newOption = new Option(optionData[i][0], optionData[i][1], "", "");
-    //         document.getElementById(destination).add(newOption);
-    //     }
-    // }
+   
 
-    // // Clear the selection in both source and destination selects
-    // sourceSelect.selectedIndex = -1;
-    // destinationSelect.selectedIndex = -1;
+  
 
-    // // Place the selected values in the desired location
-    // if (!sort)
-    //     getJoinValues(destination, input);
-    // else
-    //     getJoinValues(source, input);
+   
+
+	
+
+
 }
 
 // Function to move all options from source to destination select element
