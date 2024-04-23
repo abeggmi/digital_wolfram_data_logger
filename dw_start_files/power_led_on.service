@@ -1,0 +1,12 @@
+[Unit]
+Description=Power LED on
+After=sysinit.target
+Wants=sysinit.target
+
+[Service]
+Type=simple
+ExecStart=python /home/isc/digital_wolfram_data_logger/dw_gpio_raspi/power_led_on.py
+WorkingDirectory=/home/isc/digital_wolfram_data_logger/dw_gpio_raspi
+
+[Install]
+WantedBy=multi-user.target
