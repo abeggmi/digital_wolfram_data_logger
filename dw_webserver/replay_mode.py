@@ -14,18 +14,19 @@ import eventlet
 
 class ReplayThread():
     # constructor
-    def __init__(self, socketio, namespace='/test'):
+    def __init__(self, socketio, loggerConfig,namespace='/test'):
         self._stop_thread = Event()
         self._replay_running = Event()
         self._stop_thread.clear()
         self._replay_running.clear()
         self.socketio = socketio
         self.namespace = namespace
+        self.loggerConfig = loggerConfig
         
         # data container used for condition finding
         self.conditionFinder = DataHandler()
         self.conditionTracker = ConditionTracker(self.socketio)
-        self.channelDataContainer = ChannelDataContainer()
+        self.channelDataContainer = ChannelDataContainer(self.loggerConfig.nr_of_channels)
         self.voltage_data = None
         self.current_data = None
         

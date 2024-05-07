@@ -12,12 +12,19 @@ import os
 import time
 from load_data import file_created_before
 import psutil, shutil
+import toml
+from sensor_config import LoggerConfig
 
 class SocketApp:
-    def __init__(self, upload_folder):
+    def __init__(self, upload_folder, config):
         self.app = Flask(__name__)
         self.socketio = SocketIO(self.app)
         self.upload_folder = upload_folder
+        
+        # get configuration
+        self.loggerConfig = LoggerConfig(config)
+        
+        print("loggerConfig: ", self.loggerConfig)
         
         # parameters
         self.sensor = "Roman"
@@ -50,10 +57,10 @@ class SocketApp:
         
         # create object live Thread
         # self.liveThread = LiveThread(self.socketio)
-        self.replayMode = ReplayThread(self.socketio)
+        self.replayMode = ReplayThread(self.socketio, self.loggerConfig)
         self.replayThread = None
         
-        self.liveMode = LiveThread(self.socketio)
+        self.liveMode = LiveThread(self.socketio,self.loggerConfig)
         self.liveThread = None
         
         
@@ -146,7 +153,24 @@ class SocketApp:
     # LIVE MODE
     def register_socket_events_live_view(self):
         
-        # Replay Replay Page
+        # Get the list of available files
+        @self.app.route('/get_channel_info', methods=['GET'])
+        def get_channel_data():
+
+            print("get channel info")
+            
+            fs = []
+            
+            
+            for ch in self.loggerConfig.channels:
+                fs.append(ch.fs/ch.resample_factor); 
+                print(ch.__dict__)   
+                
+ 
+            
+            return jsonify({"channels":[ch.__dict__ for ch in self.loggerConfig.channels]})
+        
+        # Live Page Loaded
         @self.app.route('/load_live_page', methods=['POST'])
         def button_start_live_page_click():
             
@@ -393,34 +417,6 @@ class SocketApp:
             
             return jsonify({'message': copied_files})
         
-        @self.app.route('/remove_files', methods=['POST'])
-        def remove_selected_files():
-            data = request.get_json()
-            selected_values = data.get('selectedValues', [])
-            removed_files = []
-            
-            print(selected_values)
-            
-            try:
-                for file in selected_values:
-                    file_path = os.path.join(self.upload_folder,file)
-                    if os.path.exists(file_path):
-                        # Delete the file
-                        os.remove(file_path)
-                        removed_files.append(file)
-                        print(f"File '{file_path}' deleted successfully.")
-                    else:
-                        print(f"File '{file_path}' does not exist.")
-            except:
-                print("Error in Remove Files")
-               
-                    
-
-
-            # Return a response if necessary
-            
-            return jsonify({'message': removed_files})
-        
          # File selected
         @self.app.route('/select_drive', methods=['POST'])
         def select_drive():
@@ -506,8 +502,12 @@ class SocketApp:
    
             
 if __name__ == '__main__':
-    upload_folder = r'C:\Users\Mirjam\work\example_data'
-    app = SocketApp(upload_folder)
+    # load configuration
+    with open("config.toml", 'r') as f:
+        config = toml.load(f)
+        
+    upload_folder = '/home/isc/temp'
+    app = SocketApp(upload_folder, config)
     
 
     # # Handle termination signal

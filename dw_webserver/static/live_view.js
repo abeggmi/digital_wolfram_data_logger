@@ -1,10 +1,45 @@
+// global variables
+var channelDataArray=[]
+var shadedRegion;
+var layout;
+var plotData=[];
+var nr_of_receive_values;
+
+
+class ChannelData{
+    constructor(index,name, fs, nr_of_values_per_interval,nr_of_points){
+        this.index = index
+        this.name = name
+        this.fs = fs;
+        this.nr_of_values_per_interval = 0.05*fs;
+        this.nr_of_points = nr_of_points
+        this.fifoBuffer = new FifoBuffer(nr_of_points)
+        this.timeVector = []
+        for (let i = 0; i < nr_of_points; i++) {
+            const time = i /fs; // time in seconds
+            this.timeVector.push(time);
+        }
+        if (this.fs > 400){
+            this.yaxis = 'y1'; // hard coded --> need to be adjusted
+        }else{
+            this.yaxis = 'y2';
+        }
+
+    }
+ }
+ 
  // Definition of FIFO Buffer for Data Storage
 class FifoBuffer {
     constructor(size) {
         this.size = size;
-        this.buffer = Array(size).fill(null);
+        var step = 20 / (size - 1); // Calculate the step size
+        // this.buffer = []
+        // for (var i = -10; i <= 10; i += step) {
+        //     this.buffer.push(i);
+        // }
+    
+        this.buffer = Array(size).fill(5);
     }
-
     push(data) {
         if (Array.isArray(data)) {
             for (const dataPoint of data) {
@@ -16,11 +51,9 @@ class FifoBuffer {
             this.buffer.push(data);
         }
     }
-
     reset () {
         this.buffer = Array(this.size).fill(null);
     }
-
     toArray() {
         return Array.from(this.buffer);
     }
@@ -68,12 +101,13 @@ var k = 0;
 
 var socket = io.connect('http://' + document.domain + ':' + location.port + '/test');
 
-var fifoBuffer1 = new FifoBuffer(nr_of_points);
-var fifoBuffer2 = new FifoBuffer(nr_of_points);
-var fifoBuffer3 = new FifoBuffer(nr_of_points2);
-var fifoBuffer4 = new FifoBuffer(nr_of_points2);
-var fifoBuffer5 = new FifoBuffer(nr_of_points2);
-var fifoBuffer6 = new FifoBuffer(nr_of_points2);
+
+// var fifoBuffer1 = new FifoBuffer(nr_of_points);
+// var fifoBuffer2 = new FifoBuffer(nr_of_points);
+// var fifoBuffer3 = new FifoBuffer(nr_of_points2);
+// var fifoBuffer4 = new FifoBuffer(nr_of_points2);
+// var fifoBuffer5 = new FifoBuffer(nr_of_points2);
+// var fifoBuffer6 = new FifoBuffer(nr_of_points2);
 
 // state of switches
 var voltageSwitchState = 1;
@@ -83,75 +117,86 @@ var analogSwitch2State = 0;
 var analogSwitch3State = 0;
 var analogSwitch4State = 0;
 
+function preparePlot(){
+
+    // Prepare Plot Layout
+    shadedRegions = []; // shaded regions for turbulence
+    layout = {
+        showlegend: false,
+        shapes: shadedRegions,
+        title:false,
+        margin: {
+            l: 40,
+            r: 40,
+            b: 40,
+            t: 10,
+            pad: 4
+        },
+        xaxis: { title: 'time [s]', range: [0, 4] },
+        yaxis1: { title: 'V / A', range: [-10, 10] },
+        yaxis2: { title: 'Analog', range: [-10, 10] ,overlaying:'y1',side:'right'},
+        height: 380,
+    };
+
+    // prepare data container
+    channelDataArray.forEach((channel)=> plotData.push({x:channel.timeVector,y:channel.fifoBuffer.toArray(),type:'scattergl',name:channel.name,yaxis:channel.yaxis}))
 
 
-// Prepare Plot
-var shadedRegions = []; // shaded regions for turbulence
-var layout = {
-    showlegend: false,
-    shapes: shadedRegions,
-    title:false,
-    margin: {
-        l: 40,
-        r: 40,
-        b: 40,
-        t: 10,
-        pad: 4
-      },
-    xaxis: { title: 'time [s]', range: [0, 4] },
-    yaxis1: { title: 'V / A', range: [-100, 100] },
-    yaxis2: { title: 'Analog', range: [-10, 10] ,overlaying:'y1',side:'right'},
-    height: 380,
-};
+    // generate Plot
+    Plotly.newPlot("live-chart", plotData, layout, {staticPlot:true});
 
-// data container for chart
-var data = [{
-    x: timeVector, 
-    y: fifoBuffer1.toArray(), 
-    type: 'scattergl',
-    name: 'Voltage',
-    yaxis: 'y1'
-},
-{
-    x: timeVector, 
-    y: fifoBuffer2.toArray(), 
-    type: 'scattergl',
-    name: 'Current',
-    yaxis: 'y1'
-},
-{
-    x: timeVector2, 
-    y: fifoBuffer3.toArray(), 
-    type: 'scattergl',
-    name: 'An1',
-    yaxis: 'y2'
-},
-{
-    x: timeVector2, 
-    y: fifoBuffer4.toArray(), 
-    type: 'scattergl',
-    name: 'An2',
-    yaxis: 'y2'
-},
-{
-    x: timeVector2, 
-    y: fifoBuffer5.toArray(), 
-    type: 'scattergl',
-    name: 'An3',
-    yaxis: 'y2'
-},
-{
-    x: timeVector2, 
-    y: fifoBuffer6.toArray(), 
-    type: 'scattergl',
-    name: 'An4',
-    yaxis: 'y2'
 }
 
-]; 
 
 
-Plotly.newPlot("live-chart", data, layout, {staticPlot:true});
+// data container for chart
+// var data = [{
+//     x: timeVector, 
+//     y: fifoBuffer1.toArray(), 
+//     type: 'scattergl',
+//     name: 'Voltage',
+//     yaxis: 'y1'
+// },
+// {
+//     x: timeVector, 
+//     y: fifoBuffer2.toArray(), 
+//     type: 'scattergl',
+//     name: 'Current',
+//     yaxis: 'y1'
+// },
+// {
+//     x: timeVector2, 
+//     y: fifoBuffer3.toArray(), 
+//     type: 'scattergl',
+//     name: 'An1',
+//     yaxis: 'y2'
+// },
+// {
+//     x: timeVector2, 
+//     y: fifoBuffer4.toArray(), 
+//     type: 'scattergl',
+//     name: 'An2',
+//     yaxis: 'y2'
+// },
+// {
+//     x: timeVector2, 
+//     y: fifoBuffer5.toArray(), 
+//     type: 'scattergl',
+//     name: 'An3',
+//     yaxis: 'y2'
+// },
+// {
+//     x: timeVector2, 
+//     y: fifoBuffer6.toArray(), 
+//     type: 'scattergl',
+//     name: 'An4',
+//     yaxis: 'y2'
+// }
+
+// ]; 
+
+
+
 
 // general functions
 function updateLampColor(lamp, color){
@@ -321,6 +366,26 @@ window.onload = function() {
         }
     });
 
+    fetch('/get_channel_info')
+    .then(response => response.json())
+    .then(data => {
+        // Handle the received data here
+        console.log(data.channels)
+
+        data.channels.forEach((channel)=> channelDataArray.push(new ChannelData(channel.channel_index,channel.name,channel.fs/channel.resample_factor,channel.fs/channel.resample_factor*0.05,channel.fs/channel.resample_factor*duration)));
+
+        console.log("channel data array", channelDataArray)
+        // prepare plot according to channel data
+        preparePlot();
+        nr_of_receive_values = 0;
+        channelDataArray.forEach((channel)=> nr_of_receive_values+=channel.nr_of_values_per_interval);
+
+        console.log("nr of receive points", nr_of_receive_values)
+
+    })
+    .catch(error => {
+        console.error('Error fetching data:', error);
+    });
     
 };
 
@@ -355,7 +420,7 @@ socket.on('update_data', function(msg) {
     var plot = document.getElementById('live-chart');
     
     
-    if (msg == null || msg.data.length != 1080) {
+    if (msg == null || msg.data.length != nr_of_receive_values) {
         // If the length is not as expected, do not update the chart
         console.warn('no valid message');
         return;
@@ -395,91 +460,117 @@ socket.on('update_data', function(msg) {
     lastUpdateTimestamp = currentTime;
 
     
+    // extract all data
+    index_data = 0;
+    channelDataArray.forEach((channel)=>{
 
-    const halfLength = msg.data.length / 2;
+        // extract correct data from msg and push it to fifoBuffer
+        if (channel.fs>400 && resample_factor>1){
+            const dataForDataSet = downsample(msg.data.slice(index_data,index_data+channel.nr_of_values_per_interval),resample_factor)
+            channel.fifoBuffer.push(dataForDataSet);
+        }else{
+            const dataForDataSet = msg.data.slice(index_data,index_data+channel.nr_of_values_per_interval)
+            channel.fifoBuffer.push(dataForDataSet);
+        }
 
-    if (resample_factor == 1){
-        const dataForDataset1 = msg.data.slice(0, 500);
-        const dataForDataset2 = msg.data.slice(500,1000);
-        fifoBuffer1.push(dataForDataset1);
-        fifoBuffer2.push(dataForDataset2);
-    }else if (resample_factor>1){
-        const dataForDataset1 = downsample(msg.data.slice(0, 500), resample_factor);
-        const dataForDataset2 = downsample(msg.data.slice(500,1000), resample_factor);
-        fifoBuffer1.push(dataForDataset1);
-        fifoBuffer2.push(dataForDataset2);
+        index_data+=channel.nr_of_values_per_interval;
 
-    }
+        // assign plotData
+        plotData[channel.index].x = channel.timeVector;
+        plotData[channel.index].y = channel.fifoBuffer.toArray();
+        
+           
+    });
+
+
+    Plotly.react(plot,plotData,layout, {staticPlot:true});
+
+    // increment time measurement index
+    index+=1;
+
+
+    // if (resample_factor == 1){
+    //     const dataForDataset1 = msg.data.slice(0, 500);
+    //     const dataForDataset2 = msg.data.slice(500,1000);
+    //     fifoBuffer1.push(dataForDataset1);
+    //     fifoBuffer2.push(dataForDataset2);
+    // }else if (resample_factor>1){
+    //     const dataForDataset1 = downsample(msg.data.slice(0, 500), resample_factor);
+    //     const dataForDataset2 = downsample(msg.data.slice(500,1000), resample_factor);
+    //     fifoBuffer1.push(dataForDataset1);
+    //     fifoBuffer2.push(dataForDataset2);
+
+    // }
 
    
-    const dataForDataset3 = msg.data.slice(1000,1020);
-    const dataForDataset4 = msg.data.slice(1020,1040);
-    const dataForDataset5 = msg.data.slice(1040,1060);
-    const dataForDataset6 = msg.data.slice(1060,1080);
+    // const dataForDataset3 = msg.data.slice(1000,1020);
+    // const dataForDataset4 = msg.data.slice(1020,1040);
+    // const dataForDataset5 = msg.data.slice(1040,1060);
+    // const dataForDataset6 = msg.data.slice(1060,1080);
 
 
-    // Update the fifoBuffer with the new data
-    fifoBuffer3.push(dataForDataset3);
-    fifoBuffer4.push(dataForDataset4);
-    fifoBuffer5.push(dataForDataset5);
-    fifoBuffer6.push(dataForDataset6);
+    // // Update the fifoBuffer with the new data
+    // fifoBuffer3.push(dataForDataset3);
+    // fifoBuffer4.push(dataForDataset4);
+    // fifoBuffer5.push(dataForDataset5);
+    // fifoBuffer6.push(dataForDataset6);
 
 
-    // Get the data arrays from the fifoBuffer
-    const dataArray1 = fifoBuffer1.toArray();
-    const dataArray2 = fifoBuffer2.toArray();
-    const dataArray3 = fifoBuffer3.toArray();
-    const dataArray4 = fifoBuffer4.toArray();
-    const dataArray5 = fifoBuffer5.toArray();
-    const dataArray6 = fifoBuffer6.toArray();
+    // // Get the data arrays from the fifoBuffer
+    // const dataArray1 = fifoBuffer1.toArray();
+    // const dataArray2 = fifoBuffer2.toArray();
+    // const dataArray3 = fifoBuffer3.toArray();
+    // const dataArray4 = fifoBuffer4.toArray();
+    // const dataArray5 = fifoBuffer5.toArray();
+    // const dataArray6 = fifoBuffer6.toArray();
 
 
-    // Update the Plotly plot with the new data
-    if (voltageSwitchState ==1){
-        data[0].y = dataArray1;
-        document.getElementById("textArcVoltage").value = msg.data[499].toFixed(1);
-    }else{
-        data[0].y = Array(dataArray1.length).fill(null);
-        document.getElementById("textArcVoltage").value = '';
-    }
-    if (currentSwitchState ==1){
-        data[1].y = dataArray2;
-        document.getElementById("textArcCurrent").value = msg.data[999].toFixed(1);
+    // // Update the Plotly plot with the new data
+    // if (voltageSwitchState ==1){
+    //     data[0].y = dataArray1;
+    //     document.getElementById("textArcVoltage").value = msg.data[499].toFixed(1);
+    // }else{
+    //     data[0].y = Array(dataArray1.length).fill(null);
+    //     document.getElementById("textArcVoltage").value = '';
+    // }
+    // if (currentSwitchState ==1){
+    //     data[1].y = dataArray2;
+    //     document.getElementById("textArcCurrent").value = msg.data[999].toFixed(1);
         
-    }else{
-        data[1].y = Array(dataArray2.length).fill(null);
-        document.getElementById("textArcCurrent").value = '';
-    }
-    if (analogSwitch1State ==1){
-        data[2].y = dataArray3;
-        document.getElementById("textAnalog1").value = msg.data[1019].toFixed(1);
-    }else{
-        data[2].y = Array(dataArray3.length).fill(null);
-        document.getElementById("textAnalog1").value = '';
-    }
-    if (analogSwitch2State ==1){
-        data[3].y = dataArray4;
-        document.getElementById("textAnalog2").value = msg.data[1039].toFixed(1);
-    }else{
-        data[3].y = Array(dataArray4.length).fill(null);
-        document.getElementById("textAnalog2").value = '';
-    }
-    if (analogSwitch3State ==1){
-        data[4].y = dataArray5;
-        document.getElementById("textAnalog3").value = msg.data[1059].toFixed(1);
-    }else{
-        data[4].y = Array(dataArray5.length).fill(null);
-        document.getElementById("textAnalog3").value = '';
-    }
-    if (analogSwitch4State ==1){
-        data[5].y = dataArray6;
-        document.getElementById("textAnalog4").value = msg.data[1079].toFixed(1);
-    }else{
-        data[5].y = Array(dataArray6.length).fill(null);
-        document.getElementById("textAnalog4").value = '';
-    }
+    // }else{
+    //     data[1].y = Array(dataArray2.length).fill(null);
+    //     document.getElementById("textArcCurrent").value = '';
+    // }
+    // if (analogSwitch1State ==1){
+    //     data[2].y = dataArray3;
+    //     document.getElementById("textAnalog1").value = msg.data[1019].toFixed(1);
+    // }else{
+    //     data[2].y = Array(dataArray3.length).fill(null);
+    //     document.getElementById("textAnalog1").value = '';
+    // }
+    // if (analogSwitch2State ==1){
+    //     data[3].y = dataArray4;
+    //     document.getElementById("textAnalog2").value = msg.data[1039].toFixed(1);
+    // }else{
+    //     data[3].y = Array(dataArray4.length).fill(null);
+    //     document.getElementById("textAnalog2").value = '';
+    // }
+    // if (analogSwitch3State ==1){
+    //     data[4].y = dataArray5;
+    //     document.getElementById("textAnalog3").value = msg.data[1059].toFixed(1);
+    // }else{
+    //     data[4].y = Array(dataArray5.length).fill(null);
+    //     document.getElementById("textAnalog3").value = '';
+    // }
+    // if (analogSwitch4State ==1){
+    //     data[5].y = dataArray6;
+    //     document.getElementById("textAnalog4").value = msg.data[1079].toFixed(1);
+    // }else{
+    //     data[5].y = Array(dataArray6.length).fill(null);
+    //     document.getElementById("textAnalog4").value = '';
+    // }
     
-    Plotly.react(plot,data,layout, {staticPlot:true});
+
 
     // update text fields
 
@@ -491,8 +582,7 @@ socket.on('update_data', function(msg) {
     
 
 
-    // increment time measurement index
-    index+=1;
+
 
 
 });
@@ -526,36 +616,20 @@ function calculateAverage(array){
 
 function resetPlot(){
     // Update the fifoBuffer with the new data
-    fifoBuffer1.reset();
-    fifoBuffer2.reset();
-    fifoBuffer3.reset();
-    fifoBuffer4.reset();
-    fifoBuffer5.reset();
-    fifoBuffer6.reset();
 
+    channelDataArray.forEach((channel)=>
+    {
+        channel.fifoBuffer.reset()
+        plotData[channel.index]=channel.fifoBuffer.toArray();
 
-    // Get the data arrays from the fifoBuffer
-    const dataArray1 = fifoBuffer1.toArray();
-    const dataArray2 = fifoBuffer2.toArray();
-    const dataArray3 = fifoBuffer3.toArray();
-    const dataArray4 = fifoBuffer4.toArray();
-    const dataArray5 = fifoBuffer5.toArray();
-    const dataArray6 = fifoBuffer6.toArray();
+    }
+    );
 
-
-    // Update the Plotly plot with the new data
-    data[0].y = dataArray1;
-    data[1].y = dataArray2;
-    data[2].y = dataArray3;
-    data[3].y = dataArray4;
-    data[4].y = dataArray5;
-    data[5].y = dataArray6;
-    
     // remove shaded Areas
     shadedRegions = [];
     layout.shapes = shadedRegions;
 
-    Plotly.react('live-chart',data,layout, {staticPlot:true});
+    Plotly.react('live-chart',plotData,layout, {staticPlot:true});
 }
 
 socket.on('update_status_ASM', function(msg) {
@@ -682,7 +756,7 @@ $(document).ready(function () {
 
         // make plot resposive
         console.log("Plotly.react")
-        Plotly.react('live-chart',data,layout, {staticPlot:false});
+        Plotly.react('live-chart',plotData,layout, {staticPlot:false});
         // Send an AJAX request to the Flask route
         $.ajax({
             type: 'POST',

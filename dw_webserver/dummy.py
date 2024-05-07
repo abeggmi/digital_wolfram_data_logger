@@ -1,8 +1,12 @@
-try:
-  print(x)
-except NameError:
-  print("Variable x is not defined")
-except:
-  print("Something else went wrong") 
-  
+from sensor_config import LoggerConfig
+import toml
+
+with open("config.toml", 'r') as f:
+    config = toml.load(f)
+    
+loggerConfig = LoggerConfig(config)
+
+loggerConfig.channels[5].print()
+
+
 print("hello world")
