@@ -12,20 +12,29 @@
 #include "config.h"
 #include "file_write.h"
 
+
+
+
+
+
 /* Function: Syncrhonize Reception
 * ---------------------------------------------------------------
 * - in recepte BLOCK find sequence 0xFF 0x00 0xFF 0x00 0xFF
 * - get new read_index = read_block -(READ_BLOCK-(N+5)) where N is
 *   the start index of the control sequence
+* arguments: 
+* - buffer: temporary buffer contains nr_of_filter blocks that contain filter information
+* - readblock : usb_block_size 2048 * nr_of_filters (3-4: depending on device nr)
+* - ring_buffer_size: read_block * 256 --> one ringbuffer can contain 256 read blocks. 
 */
 
-int synchronize_reception(uint8_t* buffer){
+int synchronize_reception(uint8_t* buffer, uint32_t read_block, uint32_t ring_buffer_size, uint32_t* read_index){
 
 
     int control_sequence_found = 0;
     int N = 0;
 
-    while (control_sequence_found == 0 && N<(READ_BLOCK-4)){
+    while (control_sequence_found == 0 && N<(read_block-4)){
         if (buffer[N]==0xFF && buffer[N+1]==0x00 && buffer[N+2]==0xFF && buffer[N+3]==0 && buffer[N+4]==0xFF){
             control_sequence_found=1;
             break;
@@ -33,15 +42,15 @@ int synchronize_reception(uint8_t* buffer){
         N+=1;
     }
 
-    printf("control sequence found @ %d\n", N);
+    // printf("control sequence found @ %d\n", N);
 
     // if control sequence was found adjust read_index
     if (control_sequence_found==1){
-        int32_t offset = READ_BLOCK-(N+5);
-        if (offset<=read_index){
-            read_index = read_index-(READ_BLOCK-(N+5));
+        int32_t offset = read_block-(N+5);
+        if (offset<=*read_index){
+            *read_index = *read_index-(read_block-(N+5));
         }else{
-            read_index = RING_BUFFER_SIZE-offset+read_index;
+            *read_index = ring_buffer_size-offset+*read_index;
         }
     }
 
@@ -71,55 +80,69 @@ void extractAndWriteDataFilter(uint8_t* buffer,FILE *file){
     if (buffer[FILTER_BLOCK-5]==0xFF && buffer[FILTER_BLOCK-4]==0x00 && buffer[FILTER_BLOCK-3]==0xFF && buffer[FILTER_BLOCK-2]==0x00 && buffer[FILTER_BLOCK-1]==0xFF){
     
         // check channels 
-        for (uint8_t i = 0;i<8;i++){
-            if (buffer[FILTER_BLOCK-(header_channel_offset+3*i)]==1){ // channel is set
-                // printf("channel %d set.\n", i);
-                
-                // extract number of bytes to read for this channel
-                number_of_values_to_read = (buffer[FILTER_BLOCK-(header_channel_offset+3*i+1)]<<8)|(buffer[FILTER_BLOCK-(header_channel_offset+3*i+2)]);
-                // printf("number_of_bytes to read %d\n",number_of_values_to_read);
-                channelDataArray[i]->values_per_block=number_of_values_to_read; // write the values
-
-                // write to file
-                fwrite(&i,sizeof(uint8_t),1,file);                         // write channel number
-                fwrite(&number_of_values_to_read,sizeof(uint16_t),1,file); // write number of bytes for this channel
-                fwrite(&tmpstmp,sizeof(uint32_t),1,file);                 // write timestmp
-
-                uint32_t write_index_channel = channelDataArray[i]->write_index;
-                for (int k = 0;k<number_of_values_to_read; k++){
-
-                    // check if read index is legal
-                    if (!(read_index<READ_BLOCK))read_index = 0;
-
-                    // reset channel index if necessary
-                    if (!(write_index_channel < (NR_OF_BLOCKS*VALUES_PER_BLOCK))) write_index_channel=0;
-
-                    channelDataArray[i]->data[write_index_channel]=(int16_t)((buffer[read_index+1]<<8) | buffer[read_index] );
-
-                    channelDataArray[i]->timestamps[write_index_channel]=tmpstmp;
+        if (buffer[FILTER_BLOCK-13]==0x1){
+            // digital Input
+        }else{
+            // check which device it is: device 0 written to channelDataArray0-7, device is written to chanenlDataArray 8-15
+            uint8_t offset = 0;
+            uint8_t device_nr = buffer[FILTER_BLOCK-12];
+            // printf("device nr: %i\n", device_nr);
+            if (device_nr==1){
+                offset = 8;
+            }
+            for (uint8_t i = 0;i<8;i++){
+                if (buffer[FILTER_BLOCK-(header_channel_offset+3*i)]==1){ // channel is set
+                    // printf("channel %d set.\n", i);
+                    
+                    // extract number of bytes to read for this channel
+                    number_of_values_to_read = (buffer[FILTER_BLOCK-(header_channel_offset+3*i+1)]<<8)|(buffer[FILTER_BLOCK-(header_channel_offset+3*i+2)]);
+                    // printf("number_of_bytes to read %d\n",number_of_values_to_read);
+                    channelDataArray[i+offset]->values_per_block=number_of_values_to_read; // write the values
 
                     // write to file
-                    fwrite(&(channelDataArray[i]->data[write_index_channel]),sizeof(int16_t), 1, file);
+                    uint8_t channel_nr = i+offset;
+                    fwrite(&channel_nr,sizeof(uint8_t),1,file);                         // write channel number
+                    fwrite(&number_of_values_to_read,sizeof(uint16_t),1,file); // write number of bytes for this channel
+                    fwrite(&tmpstmp,sizeof(uint32_t),1,file);                 // write timestmp
 
-                    // incrrement indices
-                    write_index_channel+=1; 
-                    read_index+=2;          // since read buffer is uint8
+                    uint32_t write_index_channel = channelDataArray[i+offset]->write_index;
+                    for (int k = 0;k<number_of_values_to_read; k++){
+
+                        // check if read index is legal
+                        if (!(read_index<READ_BLOCK_0))read_index = 0;
+
+                        // reset channel index if necessary
+                        if (!(write_index_channel < (NR_OF_BLOCKS*VALUES_PER_BLOCK))) write_index_channel=0;
+
+                        channelDataArray[i+offset]->data[write_index_channel]=(int16_t)((buffer[read_index+1]<<8) | buffer[read_index] );
+
+                        channelDataArray[i+offset]->timestamps[write_index_channel]=tmpstmp;
+
+                        // write to file
+                        fwrite(&(channelDataArray[i+offset]->data[write_index_channel]),sizeof(int16_t), 1, file);
+
+                        // incrrement indices
+                        write_index_channel+=1; 
+                        read_index+=2;          // since read buffer is uint8
+
+                    }
+
+                    // check if read index is legal
+                    if (!(read_index<READ_BLOCK_0))read_index = 0;
+
+                    // reset channel index if necessary
+                    if (!(channelDataArray[i+offset]->write_index< (NR_OF_BLOCKS*VALUES_PER_BLOCK))) channelDataArray[i+offset]->write_index=0;
+
+                    // update write index again
+                    channelDataArray[i+offset]->write_index = write_index_channel;
+
+                    
 
                 }
-
-                // check if read index is legal
-                if (!(read_index<READ_BLOCK))read_index = 0;
-
-                // reset channel index if necessary
-                if (!(channelDataArray[i]->write_index< (NR_OF_BLOCKS*VALUES_PER_BLOCK))) channelDataArray[i]->write_index=0;
-
-                // update write index again
-                channelDataArray[i]->write_index = write_index_channel;
-
-                
-
             }
+
         }
+        
     }
 
 }
@@ -132,28 +155,11 @@ void extractAndWriteDataFilter(uint8_t* buffer,FILE *file){
 * - we have to 
 */
 
-void extractData(uint8_t* buffer, FILE *file){
+void extractData(uint8_t* buffer, FILE *file, uint8_t nr_of_filters){
 
-    for (int i = 0;i<3;i++){
+    for (int i = 0;i<nr_of_filters;i++){
         extractAndWriteDataFilter(&buffer[i*FILTER_BLOCK], file);
     }
-
-    // uint32_t tmpstmp = 0;
-
-    // tmpstmp |= (uint32_t)buffer[READ_BLOCK-7]<<24;
-    // tmpstmp |= (uint32_t)buffer[READ_BLOCK-8]<<16;
-    // tmpstmp |= (uint32_t)buffer[READ_BLOCK-9]<<8;
-    // tmpstmp |= (uint32_t)buffer[READ_BLOCK-10];
-
-    // uint32_t offset_reception = VALUES_PER_BLOCK*block_index;
-
-    //  // extract current data 
-    // for (int t=0;t<VALUES_PER_BLOCK;t++){
-    //     voltage_data[offset_reception+t]= (int16_t)((buffer[2*t+1]<<8) | buffer[2*t] );
-    //     current_data[offset_reception+t]=(int16_t)((buffer[2*VALUES_PER_BLOCK+2*t+1]<<8)|buffer[2*VALUES_PER_BLOCK+2*t]);
-    //     timestamp_data[offset_reception+t]=tmpstmp;
-
-    // }
 
 }
 
@@ -163,9 +169,9 @@ void extractData(uint8_t* buffer, FILE *file){
 * - write Data to the prepared file
 * 
 */
-void writeBlockToFile(FILE *file){
+void writeBlockToFile(FILE *file, uint32_t* block_index){
 
-    uint32_t offset_reception = VALUES_PER_BLOCK*block_index;
+    uint32_t offset_reception = VALUES_PER_BLOCK* (*block_index);
 
      // extract current data 
     for (int t=0;t<VALUES_PER_BLOCK;t++){
@@ -175,6 +181,107 @@ void writeBlockToFile(FILE *file){
     }
 
 }
+
+/* Function: evaluateDevice
+* ---------------------------------------------------------------
+* - reads one block (size depends on device) from global ringbuffer (that is filled by serialThread)
+* - synchronizes reception (initially and if needed also later)
+* - extracts data : ectract measurement values (int16) from ring buffer (uint8)
+* - writes to file
+* - saves and reopens file
+*/
+
+uint8_t evaluateDevice(uint8_t* tmp_buffer,uint8_t* ring_buffer, uint32_t* read_index, uint32_t* write_index,uint32_t read_block, uint32_t ring_buffer_size, pthread_mutex_t* index_mutex, uint32_t* block_index,uint8_t* synchronized,FILE *file,char* file_path, uint8_t nr_of_filters){
+    int32_t distance=0;
+    uint8_t resync = 0;
+
+  
+    pthread_mutex_lock(index_mutex);
+    // check if a block is ready for read
+    if (*write_index>=*read_index){
+        distance = *write_index-*read_index;
+    }else {
+        distance = ring_buffer_size-*read_index+*write_index;
+    }
+
+    
+
+    //printf("ft: distance %d\n", distance);
+
+    // if distance of write index to read index is bigger than block size
+    // we can read one block of data
+    if (distance>=read_block){
+        for (int i = 0;i<read_block;i++){
+            if (!(*read_index<ring_buffer_size))*read_index=0;
+            tmp_buffer[i]=ring_buffer[*read_index];
+            *read_index+=1;
+        }
+    }
+
+
+    if (!(*read_index<ring_buffer_size))*read_index = 0;
+    pthread_mutex_unlock(index_mutex);
+
+
+
+    // process temporary buffer but only if a new block was read
+    if (distance>=read_block){
+        if (*synchronized){
+            // check if control sequence is stil alright
+            if (tmp_buffer[read_block-5]==0xFF && tmp_buffer[read_block-4]==0x00 && tmp_buffer[read_block-3]==0xFF && tmp_buffer[read_block-2]==0x00 && tmp_buffer[read_block-1]==0xFF){
+                // extract data
+                
+                if (!(*block_index<NR_OF_BLOCKS))*block_index=0;
+                
+                extractData(tmp_buffer, file, nr_of_filters); // ToDo extract should have logic for different channels
+                
+                // write data to file
+                //writeBlockToFile(file);
+  
+
+                *block_index +=1;
+                if (!(*block_index<NR_OF_BLOCKS)){
+                    *block_index=0;
+
+                    printf("=========================\n");
+                    printf("save data\n");
+                    printf("=========================\n");
+
+                    //file close and open again to save data
+                    fclose(file);
+                    file = fopen(file_path, "ab");
+
+                    if (file==NULL){
+                        perror("Error opening file for write");
+                        file_thread_running=0;
+                    }
+
+
+
+                }
+                
+
+            }else{
+                *synchronized = 0;
+                *synchronized=synchronize_reception(tmp_buffer, read_block,ring_buffer_size, read_index);
+                resync = 1;
+
+            }
+            // extract data or resyncrhonize
+        }else{
+            printf("synchronize \n");
+            *synchronized=synchronize_reception(tmp_buffer, read_block,ring_buffer_size, read_index);
+        }
+    }else{
+
+        // printf("leerer lauf evaluate Data device\n");
+    } // if (distance>=READ_BLOCK_0){
+    
+
+    return resync;
+    
+}
+
 
 
 /* Function: *fileThread
@@ -189,17 +296,30 @@ void writeBlockToFile(FILE *file){
 void *fileThread(void *argument){
 
     // local variables
-    uint8_t tmp_buffer[READ_BLOCK];
-    int32_t distance=0;
-    uint8_t synchronized = 0;
+    uint8_t tmp_buffer_0[READ_BLOCK_0];
+    uint8_t tmp_buffer_1[READ_BLOCK_1];
+
+    uint8_t synchronized_0 = 0;
+    uint8_t synchronized_1 = 0;
     uint32_t nr_of_resyncs=0;
     uint32_t tmpstmp = 0;
+    uint32_t read_block = 0;
+    uint32_t ring_buffer_size = 0;
+    pthread_mutex_t* index_mutex;
+    uint32_t* read_index;
+    uint32_t* write_index;
+    uint32_t* block_index;
+    uint8_t nr_of_filters;
+    pthread_mutex_t mutex_file_thread;
+
+
+
 
     printf("Hello from fileThread\n");
     char* filename = (char*)argument;
     
     printf("filename: %s\n", filename);
-
+    
     char file_name[50];
     char file_path[50];
 
@@ -221,82 +341,55 @@ void *fileThread(void *argument){
     }
 
     while(file_thread_running){
+        clock_t start = clock();
+
+        // evaluate device 0
+
+        // pthread_mutex_lock(&mutex_file_thread);
+
+         index_mutex = &index_mutex_1;
+        ring_buffer_size = RING_BUFFER_SIZE_1;
+        read_block = READ_BLOCK_1;
+        read_index = &read_index_1;
+        write_index = &write_index_1;
+        block_index = &block_index_1;
+        nr_of_filters = NR_OF_DFSDM_FILTER_1;
+
+        nr_of_resyncs+=evaluateDevice(tmp_buffer_1,ring_buffer_1,read_index,write_index,read_block, ring_buffer_size,index_mutex,block_index,&synchronized_1,file,file_path, nr_of_filters);
+
+        // set all variables according to device 0
+        index_mutex = &index_mutex_0;
+        ring_buffer_size = RING_BUFFER_SIZE_0;
+        read_block = READ_BLOCK_0;
+        read_index = &read_index_0;
+        write_index = &write_index_0;
+        block_index = &block_index_0;
+        nr_of_filters = NR_OF_DFSDM_FILTER_0;
+
+
+        nr_of_resyncs+=evaluateDevice(tmp_buffer_0,ring_buffer_0,read_index,write_index,read_block, ring_buffer_size,index_mutex,block_index,&synchronized_0,file,file_path, nr_of_filters);
+
+
+
+        // evaluate device 1
+       
+
+        // pthread_mutex_unlock(&mutex_file_thread);
+
+        if (block_index_0!=block_index_1){
+            // printf("block index 0: %i, block_index 1: %i\n", block_index_0, block_index_1);
+        }
 
         //printf("ft: write_index %u ", write_index);
         //printf("ft: read_index %u ",read_index);
-        pthread_mutex_lock(&index_mutex);
-        // check if a block is ready for read
-        if (write_index>=read_index){
-            distance = write_index-read_index;
-        }else {
-            distance = RING_BUFFER_SIZE-read_index+write_index;
-        }
-
+        
+        clock_t end = clock();
+        double time_taken = ((double)(end - start)) / CLOCKS_PER_SEC;
+        // printf("time taken file thread: %f\n", time_taken);
         
 
-        //printf("ft: distance %d\n", distance);
-
-        // if distance of write index to read index is bigger than block size
-        // we can read one block of data
-        if (distance>=READ_BLOCK){
-            for (int i = 0;i<READ_BLOCK;i++){
-                if (!(read_index<RING_BUFFER_SIZE))read_index=0;
-                tmp_buffer[i]=ring_buffer[read_index];
-                read_index+=1;
-            }
-        }
-
-
-        if (!(read_index<RING_BUFFER_SIZE))read_index = 0;
-        pthread_mutex_unlock(&index_mutex);
-
-
-        // process temporary buffer but only if a new block was read
-        if (distance>=READ_BLOCK){
-            if (synchronized){
-                // check if control sequence is stil alright
-                if (tmp_buffer[READ_BLOCK-5]==0xFF && tmp_buffer[READ_BLOCK-4]==0x00 && tmp_buffer[READ_BLOCK-3]==0xFF && tmp_buffer[READ_BLOCK-2]==0x00 && tmp_buffer[READ_BLOCK-1]==0xFF){
-                    // extract data
-                    
-                    if (!(block_index<NR_OF_BLOCKS))block_index=0;
-                    
-                    extractData(tmp_buffer, file); // ToDo extract should have logic for different channels
-                    
-                    // write data to file
-                    //writeBlockToFile(file);
-
-                    block_index +=1;
-                    if (!(block_index<NR_OF_BLOCKS)){
-                        block_index=0;
-
-                        // file close and open again to save data
-                        fclose(file);
-                        file = fopen(file_path, "ab");
-
-                        if (file==NULL){
-                            perror("Error opening file for write");
-                            file_thread_running=0;
-                        }
-
-
-
-                    }
-                    
-
-                }else{
-                    synchronized = 0;
-                    synchronized=synchronize_reception(tmp_buffer);
-                    nr_of_resyncs +=1;
-
-                }
-                // extract data or resyncrhonize
-            }else{
-                synchronized=synchronize_reception(tmp_buffer);
-            }
-        }
-
         usleep(10000);
-    }
+    } //while(file_thread_running){
 
     printf("Final Save: %s\n", file_name);
     // save file
@@ -307,3 +400,7 @@ void *fileThread(void *argument){
     printf("Bye from file Thread\n");
     pthread_exit(NULL);
 }
+
+
+
+

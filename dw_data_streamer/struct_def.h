@@ -17,4 +17,9 @@ struct channelData{
     uint16_t values_per_block;
 };
 
+struct argsSerialThread{
+    char* device;
+    int device_nr;
+};
+
 #endif

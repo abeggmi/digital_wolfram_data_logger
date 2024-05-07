@@ -18,6 +18,8 @@
 #include "udp_com.h"
 #include "struct_def.h"
 
+
+
 struct channelData* createChannelData(void){
     struct channelData* chData = (struct channelData*)malloc(sizeof(struct channelData));
 
@@ -39,9 +41,14 @@ void destroyChannelData(struct channelData* obj){
 
 
 // global buffers
-uint8_t ring_buffer[RING_BUFFER_SIZE];
-uint32_t write_index = 0;
-uint32_t read_index = 0;
+uint8_t ring_buffer_0[RING_BUFFER_SIZE_0];
+uint32_t write_index_0 = 0;
+uint32_t read_index_0 = 0;
+
+uint8_t ring_buffer_1[RING_BUFFER_SIZE_1];
+uint32_t write_index_1 = 0;
+uint32_t read_index_1 = 0;
+
 
 
 // global structs for channel data
@@ -54,12 +61,22 @@ struct channelData* dataCH5;
 struct channelData* dataCH6;
 struct channelData* dataCH7;
 
-struct channelData* channelDataArray[8];
+struct channelData* dataCH8;
+struct channelData* dataCH9;
+struct channelData* dataCH10;
+struct channelData* dataCH11;
+struct channelData* dataCH12;
+struct channelData* dataCH13;
+struct channelData* dataCH14;
+struct channelData* dataCH15;
+
+struct channelData* channelDataArray[16];
 
 
 // serial thread global variables
 uint8_t serial_thread_running = 0;
-pthread_t serial_thread;
+pthread_t serial_thread_0;
+pthread_t serial_thread_1;
 
 // file thread global variables
 uint8_t file_thread_running = 0;
@@ -74,14 +91,16 @@ uint8_t udp_receive_thread_running = 0;
 pthread_t udp_receive_thread;
 
 // pthread mutext for read write index 
-pthread_mutex_t index_mutex;
+pthread_mutex_t index_mutex_0;
+pthread_mutex_t index_mutex_1;
 pthread_mutex_t index_mutex_st;
 
 // measurement container
 int16_t current_data[NR_OF_BLOCKS*VALUES_PER_BLOCK];
 int16_t voltage_data[NR_OF_BLOCKS*VALUES_PER_BLOCK];
 uint32_t timestamp_data[NR_OF_BLOCKS*VALUES_PER_BLOCK];
-uint32_t block_index = 0;
+uint32_t block_index_0 = 0;
+uint32_t block_index_1 = 0;
 
 
 // flag to exit main function and main control variable measurement running
@@ -97,17 +116,40 @@ void signal_handler(int signo){
     }
 }
 
+
 void startSerialCommunication(){
+    printf("Hello from Serial Thread\n");
     serial_thread_running = 1;
-    if (pthread_create(&serial_thread,NULL,serialThread,NULL)!=0){
+    struct argsSerialThread *arguments = (struct argsSerialThread*)malloc(sizeof(struct argsSerialThread));
+    arguments->device = "/dev/ttyACM0";
+    arguments->device_nr = 0;
+
+    if (pthread_create(&serial_thread_0,NULL,serialThread,(void *)arguments)!=0){
+        perror("Error creating serial thread");
+        exit(EXIT_FAILURE);
+
+    }
+
+    struct argsSerialThread *arguments1 = (struct argsSerialThread*)malloc(sizeof(struct argsSerialThread));
+    arguments1->device = "/dev/ttyACM1";
+    arguments1->device_nr = 1;
+
+    if (pthread_create(&serial_thread_1,NULL,serialThread,(void *)arguments1)!=0){
         perror("Error creating serial thread");
         exit(EXIT_FAILURE);
     }
+
+    printf("start serial successful\n");
 }
 
 void stopSerialCommunication(){
     serial_thread_running = 0;
-    if (pthread_join(serial_thread,NULL)!=0){
+    if (pthread_join(serial_thread_0,NULL)!=0){
+        perror("Error joingin serial thread");
+        exit(EXIT_FAILURE);
+    }
+
+    if (pthread_join(serial_thread_1,NULL)!=0){
         perror("Error joingin serial thread");
         exit(EXIT_FAILURE);
     }
@@ -225,6 +267,7 @@ void *udpReceiveThread(void *arg){
         
 
         if (received_bytes>0){
+            printf("received bytes: \n");
             if (buffer[0]=='s' && buffer[1]=='t' && buffer[2]=='a' && buffer[3]=='r' && buffer[4]=='t'){
                 if (measurement_running ==0){
                     printf("===================================================\n");
@@ -242,6 +285,15 @@ void *udpReceiveThread(void *arg){
                     dataCH6 = createChannelData();
                     dataCH7 = createChannelData();
 
+                    dataCH8 = createChannelData();
+                    dataCH9 = createChannelData();
+                    dataCH10 = createChannelData();
+                    dataCH11 = createChannelData();
+                    dataCH12 = createChannelData();
+                    dataCH13 = createChannelData();
+                    dataCH14 = createChannelData();
+                    dataCH15 = createChannelData();
+
                     channelDataArray[0]=dataCH0;
                     channelDataArray[1]=dataCH1;
                     channelDataArray[2]=dataCH2;
@@ -250,6 +302,14 @@ void *udpReceiveThread(void *arg){
                     channelDataArray[5]=dataCH5;
                     channelDataArray[6]=dataCH6;
                     channelDataArray[7]=dataCH7;
+                    channelDataArray[8]=dataCH8;
+                    channelDataArray[9]=dataCH9;
+                    channelDataArray[10]=dataCH10;
+                    channelDataArray[11]=dataCH11;
+                    channelDataArray[12]=dataCH12;
+                    channelDataArray[13]=dataCH13;
+                    channelDataArray[14]=dataCH14;
+                    channelDataArray[15]=dataCH15;
 
                     // start file write
                     startFileWrite(filename);
@@ -259,6 +319,7 @@ void *udpReceiveThread(void *arg){
 
                     // start udp thread
                     startUDPCommunication();
+
 
                     measurement_running = 1;
                 }else{
@@ -278,9 +339,13 @@ void *udpReceiveThread(void *arg){
 
 
                     measurement_running = 0;
-                    block_index = 0;
-                    write_index = 0;
-                    read_index = 0;
+                    block_index_0 = 0;
+                    write_index_0 = 0;
+                    read_index_0 = 0;
+
+                    block_index_1 = 0;
+                    write_index_1 = 0;
+                    read_index_1 = 0;
 
                     destroyChannelData(dataCH0);
                     destroyChannelData(dataCH1);
@@ -290,6 +355,14 @@ void *udpReceiveThread(void *arg){
                     destroyChannelData(dataCH5);
                     destroyChannelData(dataCH6);
                     destroyChannelData(dataCH7);
+                    destroyChannelData(dataCH8);
+                    destroyChannelData(dataCH9);
+                    destroyChannelData(dataCH10);
+                    destroyChannelData(dataCH11);
+                    destroyChannelData(dataCH12);
+                    destroyChannelData(dataCH13);
+                    destroyChannelData(dataCH14);
+                    destroyChannelData(dataCH15);
                     
 
                     printf("stop measurement\n");
@@ -302,7 +375,7 @@ void *udpReceiveThread(void *arg){
             }
         }
 
-        usleep(50000);
+        // usleep(10000);
     }// while(udp_receive_thread_running)
 
     if (measurement_running ==1){
@@ -343,6 +416,8 @@ int main(){
     // start UDP Receive
     startUDPReceiveCommunication();
 
+    // startSerialCommunication();
+
 
     while(!exit_requested){
         //printf("Hello from main thread.\n");
@@ -352,7 +427,7 @@ int main(){
     stopUDPReceiveCommunication();
 
 
-
+    // stopSerialCommunication();
     printf("Bye from main programm\n");
 
     return 0;
