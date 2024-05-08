@@ -21,11 +21,14 @@
 void writeSendBuffer(uint8_t device,uint32_t* block_index_udp,uint32_t* block_index, uint8_t* buffer, uint32_t* buffer_index){
     int distance = 0;
     uint8_t channel_offset = 0;
+    uint8_t nr_of_channels_per_device = 8;
     if (device ==1){
         channel_offset=8;
+        nr_of_channels_per_device=9;
     }
+    
 
-    for (uint8_t i = 0+channel_offset;i<(8+channel_offset);i++){
+    for (uint8_t i = 0+channel_offset;i<(nr_of_channels_per_device+channel_offset);i++){
 
         uint32_t write_index_channel = channelDataArray[i]->write_index;
         uint32_t read_index_channel = channelDataArray[i]->read_index;
@@ -70,6 +73,8 @@ void writeSendBuffer(uint8_t device,uint32_t* block_index_udp,uint32_t* block_in
 
     }
 
+
+
     *block_index_udp+=1;
 
 
@@ -110,7 +115,7 @@ void *udpThread(void* arg){
     server_addr.sin_addr.s_addr = INADDR_ANY;
 
     float floatArray[UDP_SEND_BLOCK];
-    char send_buffer[8244];
+    char send_buffer[8271];
     uint32_t buffer_index;
     float float_value = 0.0f;
     while (udp_thread_running){
@@ -156,7 +161,7 @@ void *udpThread(void* arg){
 
             // printf("buffer index after second write %i\n", buffer_index);
             // send data
-            if (sendto(socket_desc_udp_send,send_buffer, 8244,0,(struct sockaddr*)&server_addr,sizeof(server_addr))==-1){
+            if (sendto(socket_desc_udp_send,send_buffer, 8271,0,(struct sockaddr*)&server_addr,sizeof(server_addr))==-1){
                 perror("Error in sending data.");
                 close(socket_desc_udp_send);
                 udp_thread_running = 0;

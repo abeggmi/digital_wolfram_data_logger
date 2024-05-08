@@ -76,70 +76,111 @@ void extractAndWriteDataFilter(uint8_t* buffer,FILE *file){
     uint8_t header_channel_offset=20;
     uint32_t read_index = 0;
     uint16_t number_of_values_to_read = 0;
+    // check which device it is: device 0 written to channelDataArray0-7, device is written to chanenlDataArray 8-15
+    uint8_t offset = 0;
+    uint8_t device_nr = buffer[FILTER_BLOCK-12];
+    uint8_t digital_offset = 80; // HARDCODED --> offset to other channels need to be adjusted
     // check control sequence again
     if (buffer[FILTER_BLOCK-5]==0xFF && buffer[FILTER_BLOCK-4]==0x00 && buffer[FILTER_BLOCK-3]==0xFF && buffer[FILTER_BLOCK-2]==0x00 && buffer[FILTER_BLOCK-1]==0xFF){
     
-        // check channels 
-        if (buffer[FILTER_BLOCK-13]==0x1){
+        // check if digital data is avaiable
+        if (buffer[FILTER_BLOCK-13]==0x1 && device_nr ==1){
+            // channel nr 
+            uint8_t channel_nr = 16; // channel nr 16 corresponds to digital generally
             // digital Input
-        }else{
-            // check which device it is: device 0 written to channelDataArray0-7, device is written to chanenlDataArray 8-15
-            uint8_t offset = 0;
-            uint8_t device_nr = buffer[FILTER_BLOCK-12];
-            // printf("device nr: %i\n", device_nr);
-            if (device_nr==1){
-                offset = 8;
+            number_of_values_to_read = (buffer[FILTER_BLOCK-14]<<8)|(buffer[FILTER_BLOCK-15]);
+            channelDataArray[channel_nr]->values_per_block=number_of_values_to_read;
+
+            // write info to file
+            fwrite(&channel_nr,sizeof(uint8_t),1,file);                         // write channel number
+            fwrite(&number_of_values_to_read,sizeof(uint16_t),1,file); // write number of bytes for this channel
+            fwrite(&tmpstmp,sizeof(uint32_t),1,file);                 // write timestmp
+            
+            // define read and write index
+            uint32_t write_index_channel = channelDataArray[channel_nr]->write_index;
+            read_index = digital_offset;
+            for(int k = 0; k<number_of_values_to_read;k++){
+
+                // reset channel index if necessary
+                if (!(write_index_channel < (NR_OF_BLOCKS*VALUES_PER_BLOCK))) write_index_channel=0;
+
+                // get channel value
+                channelDataArray[channel_nr]->data[write_index_channel]=(int16_t)((buffer[read_index+1]<<8) | buffer[read_index] );
+
+                // get channel timestamp
+                channelDataArray[channel_nr]->timestamps[write_index_channel]=tmpstmp;
+
+                // write to file
+                fwrite(&(channelDataArray[channel_nr]->data[write_index_channel]),sizeof(int16_t), 1, file);
+
+                // incrrement indices
+                write_index_channel+=1; 
+                read_index+=2;          // since read buffer is uint8
             }
-            for (uint8_t i = 0;i<8;i++){
-                if (buffer[FILTER_BLOCK-(header_channel_offset+3*i)]==1){ // channel is set
-                    // printf("channel %d set.\n", i);
-                    
-                    // extract number of bytes to read for this channel
-                    number_of_values_to_read = (buffer[FILTER_BLOCK-(header_channel_offset+3*i+1)]<<8)|(buffer[FILTER_BLOCK-(header_channel_offset+3*i+2)]);
-                    // printf("number_of_bytes to read %d\n",number_of_values_to_read);
-                    channelDataArray[i+offset]->values_per_block=number_of_values_to_read; // write the values
 
-                    // write to file
-                    uint8_t channel_nr = i+offset;
-                    fwrite(&channel_nr,sizeof(uint8_t),1,file);                         // write channel number
-                    fwrite(&number_of_values_to_read,sizeof(uint16_t),1,file); // write number of bytes for this channel
-                    fwrite(&tmpstmp,sizeof(uint32_t),1,file);                 // write timestmp
+            // reset channel index if necessary
+            if (!(write_index_channel < (NR_OF_BLOCKS*VALUES_PER_BLOCK))) write_index_channel=0;
 
-                    uint32_t write_index_channel = channelDataArray[i+offset]->write_index;
-                    for (int k = 0;k<number_of_values_to_read; k++){
+            // update write index again
+            channelDataArray[channel_nr]->write_index = write_index_channel;
 
-                        // check if read index is legal
-                        if (!(read_index<READ_BLOCK_0))read_index = 0;
+        }
 
-                        // reset channel index if necessary
-                        if (!(write_index_channel < (NR_OF_BLOCKS*VALUES_PER_BLOCK))) write_index_channel=0;
+        // Extract Analog values
+        if (device_nr==1){
+            offset = 8;
+        }
+        read_index = 0;
+        for (uint8_t i = 0;i<8;i++){
+            if (buffer[FILTER_BLOCK-(header_channel_offset+3*i)]==1){ // channel is set
+                // printf("channel %d set.\n", i);
+                
+                // extract number of bytes to read for this channel
+                number_of_values_to_read = (buffer[FILTER_BLOCK-(header_channel_offset+3*i+1)]<<8)|(buffer[FILTER_BLOCK-(header_channel_offset+3*i+2)]);
+                // printf("number_of_bytes to read %d\n",number_of_values_to_read);
+                channelDataArray[i+offset]->values_per_block=number_of_values_to_read; // write the values
 
-                        channelDataArray[i+offset]->data[write_index_channel]=(int16_t)((buffer[read_index+1]<<8) | buffer[read_index] );
+                // write to file
+                uint8_t channel_nr = i+offset;
+                fwrite(&channel_nr,sizeof(uint8_t),1,file);                         // write channel number
+                fwrite(&number_of_values_to_read,sizeof(uint16_t),1,file); // write number of bytes for this channel
+                fwrite(&tmpstmp,sizeof(uint32_t),1,file);                 // write timestmp
 
-                        channelDataArray[i+offset]->timestamps[write_index_channel]=tmpstmp;
-
-                        // write to file
-                        fwrite(&(channelDataArray[i+offset]->data[write_index_channel]),sizeof(int16_t), 1, file);
-
-                        // incrrement indices
-                        write_index_channel+=1; 
-                        read_index+=2;          // since read buffer is uint8
-
-                    }
+                uint32_t write_index_channel = channelDataArray[i+offset]->write_index;
+                for (int k = 0;k<number_of_values_to_read; k++){
 
                     // check if read index is legal
                     if (!(read_index<READ_BLOCK_0))read_index = 0;
 
                     // reset channel index if necessary
-                    if (!(channelDataArray[i+offset]->write_index< (NR_OF_BLOCKS*VALUES_PER_BLOCK))) channelDataArray[i+offset]->write_index=0;
+                    if (!(write_index_channel < (NR_OF_BLOCKS*VALUES_PER_BLOCK))) write_index_channel=0;
 
-                    // update write index again
-                    channelDataArray[i+offset]->write_index = write_index_channel;
+                    channelDataArray[i+offset]->data[write_index_channel]=(int16_t)((buffer[read_index+1]<<8) | buffer[read_index] );
 
-                    
+                    channelDataArray[i+offset]->timestamps[write_index_channel]=tmpstmp;
+
+                    // write to file
+                    fwrite(&(channelDataArray[i+offset]->data[write_index_channel]),sizeof(int16_t), 1, file);
+
+                    // incrrement indices
+                    write_index_channel+=1; 
+                    read_index+=2;          // since read buffer is uint8
 
                 }
+
+                // check if read index is legal
+                if (!(read_index<READ_BLOCK_0))read_index = 0;
+
+                // reset channel index if necessary
+                if (!(write_index_channel < (NR_OF_BLOCKS*VALUES_PER_BLOCK))) write_index_channel=0;
+
+                // update write index again
+                channelDataArray[i+offset]->write_index = write_index_channel;
+
+                
+
             }
+            
 
         }
         
@@ -347,7 +388,7 @@ void *fileThread(void *argument){
 
         // pthread_mutex_lock(&mutex_file_thread);
 
-         index_mutex = &index_mutex_1;
+        index_mutex = &index_mutex_1;
         ring_buffer_size = RING_BUFFER_SIZE_1;
         read_block = READ_BLOCK_1;
         read_index = &read_index_1;

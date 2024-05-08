@@ -70,7 +70,9 @@ struct channelData* dataCH13;
 struct channelData* dataCH14;
 struct channelData* dataCH15;
 
-struct channelData* channelDataArray[16];
+struct channelData* dataDig;
+
+struct channelData* channelDataArray[17];
 
 
 // serial thread global variables
@@ -293,6 +295,7 @@ void *udpReceiveThread(void *arg){
                     dataCH13 = createChannelData();
                     dataCH14 = createChannelData();
                     dataCH15 = createChannelData();
+                    dataDig = createChannelData();
 
                     channelDataArray[0]=dataCH0;
                     channelDataArray[1]=dataCH1;
@@ -310,6 +313,7 @@ void *udpReceiveThread(void *arg){
                     channelDataArray[13]=dataCH13;
                     channelDataArray[14]=dataCH14;
                     channelDataArray[15]=dataCH15;
+                    channelDataArray[16]=dataDig;
 
                     // start file write
                     startFileWrite(filename);
