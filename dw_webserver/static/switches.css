@@ -1,5 +1,9 @@
 /* The switch - the box around the slider */
 .switch-container{
+    display: flex;
+    flex-direction: row; /* Ensures items are laid out in a row */
+    justify-content: flex-start; /* Aligns items to the start of the container */
+    align-items: center; /* Aligns items vertically centered */
     padding:0px;
     margin:1px;
     border-radius:5px;

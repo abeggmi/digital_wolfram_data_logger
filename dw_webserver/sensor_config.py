@@ -71,6 +71,23 @@ class LoggerConfig:
                 channel['fs'],
                 channel['resample_factor']
             ))
+            
+    def reset(self):
+        self.channels = []
+        
+    def setConfig(self,config):
+         for channel in config['channel']:
+            self.channels.append(ChannelConfig(
+                channel['index'],
+                channel['name'],
+                channel['signal_type'],
+                channel['range_lower'],
+                channel['range_upper'],
+                channel['scale'],
+                channel['offset'],
+                channel['fs'],
+                channel['resample_factor']
+            ))
 
             
         

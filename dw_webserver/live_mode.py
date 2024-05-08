@@ -50,11 +50,11 @@ class LiveThread():
             
             # according to fs and resample factor define nr_of_values in time interval 0.05
             nr_of_values_ch= 0.05*ch.fs/ch.resample_factor
-            print(f"nr of values for ch {ch.name}: {nr_of_values_ch}")
+            # print(f"nr of values for ch {ch.name}: {nr_of_values_ch}")
             
             self.nr_of_values+=nr_of_values_ch
             
-        print("nr_of_values ",self.nr_of_values)
+        # print("nr_of_values ",self.nr_of_values)
             
     
         
@@ -71,6 +71,7 @@ class LiveThread():
         index_e = 0;
         send_buffer = []
         send_data = np.zeros(np.int32(self.nr_of_values))
+        
         while not self._stop_thread.is_set():
 
             while self._run_measurement.is_set():
@@ -79,10 +80,15 @@ class LiveThread():
                 # receive data udp data
                 data, addr = self.sock.recvfrom(self.rec_array_size)
                 
+            
                 # parse data
                 self.channelDataContainer.runParsing(data, self.rec_array_size)
                 
                 self.nr_of_receptions+=1;
+                
+                # reset voltage and current data
+                voltage_data = []
+                current_data = []
                 
                 # every second time, send prepared data to client
                 if self.k ==1:
@@ -94,12 +100,12 @@ class LiveThread():
                         # obtain index
                         index = ch.channel_index
                         # get nr of values for this channel
-                        nr_of_values_ch= 0.05*ch.fs/ch.resample_factor
+                        nr_of_values_ch= np.int32(0.05*ch.fs/ch.resample_factor)
                         
                         # print(f"nr of values for ch {index} : {nr_of_values_ch}")
                          
                         # check if corresponding channel data is available in channelDataContainer
-                        if (nr_of_values_ch>0 and len(self.channelDataContainer.channels[index].data)/ch.resample_factor==nr_of_values_ch):
+                        if (nr_of_values_ch>0 and np.int32(len(self.channelDataContainer.channels[index].data)/ch.resample_factor)==nr_of_values_ch):
                             
                             # transform and downsample data as required
                             if (ch.resample_factor>1):
@@ -116,12 +122,28 @@ class LiveThread():
                         else:
                             if (nr_of_values_ch>0):
                                 print("Error: invalid nr of values for channel ", index)
-                                print("nr of values measured: ", len(self.channelDataContainer.channels[index].data))
+                                print("nr of values measured: ", np.int32(len(self.channelDataContainer.channels[index].data)/ch.resample_factor))
+                                print("nr_of_values_ch: ", nr_of_values_ch)
+                                print("len data receive: ", len(data))
+                                # if (nr_of_values_ch>0):
+                                
+                                
                                 
                     # send data to client
                     send_data = np.asarray(send_buffer)
+                    
                     self.socketio.emit('update_data', {'data': send_data.tolist()}, namespace='/test')
-                       
+                    
+                     # get voltage data
+                    ch = self.loggerConfig.channels[2]
+                    nr_of_values = np.int32(0.025*ch.fs);
+                    voltage_data = np.float32(self.channelDataContainer.channels[2].data[nr_of_values:nr_of_values*2])*ch.scale+ch.offset
+                    
+                    # get current data
+                    ch = self.loggerConfig.channels[3]
+                    nr_of_values = np.int32(0.025*ch.fs);
+                    current_data = np.float32(self.channelDataContainer.channels[3].data[nr_of_values:nr_of_values*2])*ch.scale+ch.offset
+       
 
                     # reset channelDataContainer
                     self.channelDataContainer.resetBuffers()
@@ -130,6 +152,17 @@ class LiveThread():
                     self.k  =0
                     
                 elif self.k==0: 
+                    
+                    # get voltage data --> channel 2 (hardcoded)
+                    ch = self.loggerConfig.channels[2]
+                    nr_of_values = np.int32(0.025*ch.fs);
+                    
+                    voltage_data = np.float32(self.channelDataContainer.channels[2].data[0:nr_of_values])*ch.scale+ch.offset
+                    
+                    # get current data --> channel 3 (hardcoded)
+                    ch = self.loggerConfig.channels[3]
+                    nr_of_values = np.int32(0.025*ch.fs);
+                    current_data = np.float32(self.channelDataContainer.channels[3].data[0:nr_of_values])*ch.scale+ch.offset
                     
                     self.k+=1;       
                        
@@ -140,15 +173,17 @@ class LiveThread():
                 # current_data = (np.float32(self.channelDataContainer.dataCH3)/self.adc_scaling-self.ch3_intercept)*self.ch3_scaling
                 
                 # # condition finding
-                # try:
-                #     condition = self.conditionFinder.run(voltage_data, current_data)
-                #     self.conditionTracker.add_condition(condition)
-                #     flag = self.conditionTracker.check_condition_changed()
-                #     if (flag):
-                #         print("condition for t ime: ", self.nr_of_receptions*0.05, " : ", condition)
-                #         print("=====================================")
-                # except:
-                #     print("Error in condition tracker")
+                try:
+
+                    
+                    condition = self.conditionFinder.run(voltage_data, current_data)
+                    # self.conditionTracker.add_condition(condition)
+                    # flag = self.conditionTracker.check_condition_changed()
+                    # if (flag):
+                    #     print("condition for t ime: ", self.nr_of_receptions*0.025, " : ", condition)
+                    #     print("=====================================")
+                except:
+                    print("Error in condition tracker")
                     
                 # data preparation to send to client
 
@@ -195,3 +230,19 @@ class LiveThread():
     def stopThread(self):
         print("Live Thread: stop run")
         self._stop_thread.set()
+        
+    def setLoggerConfig(self, loggerConfig):
+        self.loggerConfig = loggerConfig
+        
+        # from loggerConfig define nr_of_values that need to be send to client
+        self.nr_of_values = 0
+        for ch in self.loggerConfig.channels:
+            
+            # according to fs and resample factor define nr_of_values in time interval 0.05
+            nr_of_values_ch= 0.05*ch.fs/ch.resample_factor
+            print(f"nr of values for ch {ch.name}: {nr_of_values_ch}")
+            
+            self.nr_of_values+=nr_of_values_ch
+            
+        print("nr_of_values ",self.nr_of_values)
+    

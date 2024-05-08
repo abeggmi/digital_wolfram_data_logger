@@ -62,9 +62,21 @@ class ChannelData():
 class ChannelDataContainer():
     
     channels = []
+    timestamps = []
+    channel_fs = []
+    channel_num_values = []
+    
     def __init__(self, nr_of_channels):
+        self.nr_of_channels = nr_of_channels
         for i in range(nr_of_channels):
             self.channels.append(ChannelData(i))
+            
+        for i in range(nr_of_channels):
+            self.channel_fs.append(0);
+            self.channel_num_values.append(0);
+            self.timestamps.append([])
+            
+            
         
      
     def checkLegality(self):
@@ -81,11 +93,20 @@ class ChannelDataContainer():
 
         for ch in self.channels:
             ch.resetBuffer()
+            
+        self.channel_fs = []
+        self.timestamps = []
+        self.channel_num_values = []
+        
+        for i in range(self.nr_of_channels):
+            self.channel_fs.append(0);
+            self.channel_num_values.append(0);
+            self.timestamps.append([])
+        
 
 
     def runParsing(self, data, num_bytes):
 
-        
         index = 0;
         # print("==========================================================")
         while(index<num_bytes):
@@ -96,10 +117,16 @@ class ChannelDataContainer():
             
             # get number of values
             nr_of_values = int.from_bytes(data[index:index+2], byteorder='little', signed=False)
+            if (self.channel_num_values[channel]>0 and self.channel_num_values[channel]!=nr_of_values):
+                print("inconsistent data")
+            self.channel_num_values[channel]=nr_of_values
             index+=2;
             
             # get timestamp
             timestamp = int.from_bytes(data[index:index+4], byteorder='little', signed=False)
+            self.timestamps[channel].append(np.float32(timestamp/10000))
+            
+            
             index+=4;
             
             if (channel<16): # analog channels
@@ -110,12 +137,18 @@ class ChannelDataContainer():
             else:
                 print("Error: illegal channel number")
                 
-            
-           
-
-      
-
-
+        for i in range(self.nr_of_channels):
+            if (self.channel_num_values[i]>0):
+                self.channel_fs[i] = np.round(1/np.mean(np.diff(self.timestamps[i]))*self.channel_num_values[i]/100,0)*100           
+                
+        # print(self.channel_num_values)
+        # print(self.channel_fs)
+        
+    def getChannelFs(self):
+        
+        return self.channel_fs
+                
+        
 
 def load_data(file_path):
     

@@ -118,28 +118,20 @@
 
         <div class="row">
           
-          <div class="col-10 organizer" >
+          <div class="col-9 organizer" >
             <div id="replay-chart" ></div> 
           </div>
-          <div class="col-1 organizer">
-              <p style="margin: 0px;font-weight: bold">Plot Settings</p>
-
-              <!--Voltage-->
+          <div class="col-2 organizer">
+            <p style="margin: 0px;font-weight: bold">Plot Settings</p>
+            <div class= "col-12" style = "display: flex;flex-wrap:wrap; padding:0px; margin: 0px;">
+            <div class = "col-6" style = "padding:0px; margin:0px;">
+              <!--Analog 0-->
               <div class="switch-container">
                 <!-- Rounded switch -->
-                <p class="switch-label" style="color:#1f77b4">Voltage</p>
+                <p class="switch-label" style="color:#1f77b4">Analog 0</p>
+  
                 <label class="switch" > 
-                  <input type="checkbox" id="voltageSwitch" onclick="voltageSwitchChanged()" checked>
-                  <span class="slider round"></span>
-                </label> 
-              </div>
-
-               <!--Current-->
-               <div class="switch-container">
-                <!-- Rounded switch -->
-                <p class="switch-label" style="color:#ff7f0e">Current</p>
-                <label class="switch" > 
-                  <input type="checkbox" id="currentSwitch" onclick="currentSwitchChanged()" checked>
+                  <input type="checkbox" id="analogSwitch0" onclick="analogSwitchChanged()" checked>
                   <span class="slider round"></span>
                 </label> 
               </div>
@@ -147,9 +139,9 @@
               <!--Analog 1-->
               <div class="switch-container">
                 <!-- Rounded switch -->
-                <p class="switch-label" style="color:#2ca02c">Analog 1</p>
+                <p class="switch-label" style="color:#ff7f0e">Analog 1</p>
                 <label class="switch" > 
-                  <input type="checkbox" id="analogSwitch1" onclick="analogSwitch1Changed()">
+                  <input type="checkbox" id="analogSwitch1" onclick="analogSwitchChanged()" checked>
                   <span class="slider round"></span>
                 </label> 
               </div>
@@ -157,9 +149,9 @@
               <!--Analog 2-->
               <div class="switch-container">
                 <!-- Rounded switch -->
-                <p class="switch-label" style="color:#d62728">Analog 2</p>
+                <p class="switch-label" style="color:#2ca02c">Analog 2</p>
                 <label class="switch" > 
-                  <input type="checkbox" id="analogSwitch2" onclick="analogSwitch2Changed()">
+                  <input type="checkbox" id="analogSwitch2" onclick="analogSwitchChanged()">
                   <span class="slider round"></span>
                 </label> 
               </div>
@@ -167,24 +159,139 @@
               <!--Analog 3-->
               <div class="switch-container">
                 <!-- Rounded switch -->
-                <p class="switch-label" style="color:#9467bd">Analog 3</p>
+                <p class="switch-label" style="color:#d62728">Analog 3</p>
                 <label class="switch" > 
-                  <input type="checkbox" id="analogSwitch3" onclick="analogSwitch3Changed()">
+                  <input type="checkbox" id="analogSwitch3" onclick="analogSwitchChanged()">
                   <span class="slider round"></span>
                 </label> 
               </div>
 
-               <!--Analog 4-->
-               <div class="switch-container">
+              <!--Analog 4-->
+              <div class="switch-container">
                 <!-- Rounded switch -->
-                <p class="switch-label" style="color:#8c564b">Analog4</p>
+                <p class="switch-label" style="color:#9467bd">Analog 4</p>
                 <label class="switch" > 
-                  <input type="checkbox" id="analogSwitch4" onclick="analogSwitch4Changed()">
+                  <input type="checkbox" id="analogSwitch4" onclick="analogSwitchChanged()">
                   <span class="slider round"></span>
                 </label> 
               </div>
-  
+
+              <!--Analog 5-->
+              <div class="switch-container">
+                <!-- Rounded switch -->
+                <p class="switch-label" style="color:#8c564b">Analog 5</p>
+                <label class="switch" > 
+                  <input type="checkbox" id="analogSwitch5" onclick="analogSwitchChanged()">
+                  <span class="slider round"></span>
+                </label> 
+              </div>
+
+              <!--Analog 6-->
+              <div class="switch-container">
+                <!-- Rounded switch -->
+                <p class="switch-label" style="color:#E377C2">Analog 6</p>
+                <label class="switch" > 
+                  <input type="checkbox" id="analogSwitch6" onclick="analogSwitchChanged()">
+                  <span class="slider round"></span>
+                </label> 
+              </div>
+
+              <!--Analog 7-->
+              <div class="switch-container">
+                <!-- Rounded switch -->
+                <p class="switch-label" style="color:#7F7F7F">Analog 7</p>
+                <label class="switch" > 
+                  <input type="checkbox" id="analogSwitch7" onclick="analogSwitchChanged()">
+                  <span class="slider round"></span>
+                </label> 
+              </div>
+
+              <!--Analog 8-->
+              <div class="switch-container">
+                <!-- Rounded switch -->
+                <p class="switch-label" style="color:#BCBD22">Analog 8</p>
+                <label class="switch" > 
+                  <input type="checkbox" id="analogSwitch8" onclick="analogSwitchChanged()">
+                  <span class="slider round"></span>
+                </label> 
+              </div>
+
+              <!--Analog 9-->
+              <div class="switch-container">
+                <!-- Rounded switch -->
+                <p class="switch-label" style="color:#17BECF">Analog 9</p>
+                <label class="switch" > 
+                  <input type="checkbox" id="analogSwitch9" onclick="analogSwitchChanged()">
+                  <span class="slider round"></span>
+                </label> 
+              </div>
+
+              <!--Analog 10-->
+              <div class="switch-container">
+                <!-- Rounded switch -->
+                <p class="switch-label" style="color:#8c564b">Analog 10</p>
+                <label class="switch" > 
+                  <input type="checkbox" id="analogSwitch10" onclick="analogSwitchChanged()">
+                  <span class="slider round"></span>
+                </label> 
+              </div>
+            </div>
+            <div class = "col-6" style = "padding:0px; margin:0px;">
+             <!--Analog 11-->
+             <div class="switch-container">
+              <!-- Rounded switch -->
+              <p class="switch-label" style="color:#8c564b">Analog 11</p>
+              <label class="switch" > 
+                <input type="checkbox" id="analogSwitch11" onclick="analogSwitchChanged()">
+                <span class="slider round"></span>
+              </label> 
+            </div>
+
+             <!--Analog 12-->
+             <div class="switch-container">
+              <!-- Rounded switch -->
+              <p class="switch-label" style="color:#8c564b">Analog 12</p>
+              <label class="switch" > 
+                <input type="checkbox" id="analogSwitch12" onclick="analogSwitchChanged()">
+                <span class="slider round"></span>
+              </label> 
+            </div>
+
+             <!--Analog 13-->
+             <div class="switch-container">
+              <!-- Rounded switch -->
+              <p class="switch-label" style="color:#8c564b">Analog 13</p>
+              <label class="switch" > 
+                <input type="checkbox" id="analogSwitch13" onclick="analogSwitchChanged()" >
+                <span class="slider round"></span>
+              </label> 
+            </div>
+
+             <!--Analog 14-->
+             <div class="switch-container">
+              <!-- Rounded switch -->
+              <p class="switch-label" style="color:#8c564b">Analog 14</p>
+              <label class="switch" > 
+                <input type="checkbox" id="analogSwitch14" onclick="analogSwitchChanged()" >
+                <span class="slider round"></span>
+              </label> 
+            </div>
+
+             <!--Analog 15-->
+             <div class="switch-container">
+              <!-- Rounded switch -->
+              <p class="switch-label" style="color:#8c564b">Analog 15</p>
+              <label class="switch" > 
+                <input type="checkbox" id="analogSwitch15" onclick="analogSwitchChanged()" >
+                <span class="slider round"></span>
+              </label> 
+            </div>
+
+            </div>
+
           </div>
+
+        </div>
   
         </div>
         <!-- Info LIne-->
@@ -248,56 +355,154 @@
         <div class = "col-2 organizer" style = "height:400px">
           <p style="font-weight: bold;font-size:18px;margin:0px">Sensor Monitoring</p>
           <div class = "col-12" style = "display: flex;flex-wrap:wrap; padding:0px; margin: 0px;">
-            <!--Arc Voltage-->
-            <div  class="col-5 info-container">
+            <!--Analog 0-->
+            
+            <div  class="col-4 info-container" >
               <center>
-              <p style="color:  #474747;font-weight:bold;margin-bottom: 1px;">Arc Voltage</p>
-              <output type="text" id="textArcVoltage" style="color: grey;font-weight:bold">    </output>
+              <p style="color:  #474747;font-weight:bold;margin-bottom: 1px;">Analog 0</p>
+              <output type="text" id="textAnalog0" style="color: grey;font-weight:bold">    </output>
               </center>
-              
-            </div>
-            <!--Arc Current-->
-            <div class="col-5 info-container">
-              <center>
-                <p style="color:  #474747;font-weight:bold;margin-bottom: 1px;">Arc Current</p>
-                <output type="text" id="textArcCurrent" style="color: grey;font-weight:bold">    </output>
-              </center>
-              
             </div>
             <!--Analog 1-->
-            <div class="col-5 info-container">
+            <div class="col-4 info-container" >
               <center>
-                <p style="color:  #474747;font-weight:bold;margin-bottom: 1px;">Analog1</p>
+                <p style="color:  #474747;font-weight:bold;margin-bottom: 1px;">Analog 1</p>
                 <output type="text" id="textAnalog1" style="color: grey;font-weight:bold">    </output>
               </center>
-              
             </div>
+              
+          
             <!--Analog 2-->
-            <div class="col-5 info-container">
+            <div class="col-4 info-container" >
               <center>
                 <p style="color:  #474747;font-weight:bold;margin-bottom: 1px;">Analog 2</p>
                 <output type="text" id="textAnalog2" style="color: grey;font-weight:bold">    </output>
               </center>
-              
             </div>
-              <!--Analog 3-->
-            <div class="col-5 info-container">
+              
+        
+            <!--Analog 3-->
+            <div class="col-4 info-container">
               <center>
                 <p style="color:  #474747;font-weight:bold;margin-bottom: 1px;">Analog 3</p>
                 <output type="text" id="textAnalog3" style="color: grey;font-weight:bold">    </output>
               </center>
               
             </div>
-            <!--Analog 4-->
-            <div class="col-5 info-container">
+              <!--Analog 4-->
+            <div class="col-4 info-container">
               <center>
                 <p style="color:  #474747;font-weight:bold;margin-bottom: 1px;">Analog 4</p>
                 <output type="text" id="textAnalog4" style="color: grey;font-weight:bold">    </output>
               </center>
               
             </div>
+            <!--Analog 5-->
+            <div class="col-4 info-container">
+              <center>
+                <p style="color:  #474747;font-weight:bold;margin-bottom: 1px;">Analog 5</p>
+                <output type="text" id="textAnalog5" style="color: grey;font-weight:bold">    </output>
+              </center>
+              
+            </div>
+
+             <!--Analog 6-->
+             <div class="col-4 info-container">
+              <center>
+                <p style="color:  #474747;font-weight:bold;margin-bottom: 1px;">Analog 6</p>
+                <output type="text" id="textAnalog6" style="color: grey;font-weight:bold">    </output>
+              </center>
+              
+            </div>
+
+
+             <!--Analog 7-->
+             <div class="col-4 info-container">
+              <center>
+                <p style="color:  #474747;font-weight:bold;margin-bottom: 1px;">Analog 7</p>
+                <output type="text" id="textAnalog7" style="color: grey;font-weight:bold">    </output>
+              </center>
+              
+            </div>
+
+
+             <!--Analog 8-->
+             <div class="col-4 info-container">
+              <center>
+                <p style="color:  #474747;font-weight:bold;margin-bottom: 1px;">Analog 8</p>
+                <output type="text" id="textAnalog8" style="color: grey;font-weight:bold">    </output>
+              </center>
+              
+            </div>
+
+
+             <!--Analog 9-->
+             <div class="col-4 info-container">
+              <center>
+                <p style="color:  #474747;font-weight:bold;margin-bottom: 1px;">Analog 9</p>
+                <output type="text" id="textAnalog9" style="color: grey;font-weight:bold">    </output>
+              </center>
+              
+            </div>
+
+
+             <!--Analog 10-->
+             <div class="col-4 info-container">
+              <center>
+                <p style="color:  #474747;font-weight:bold;margin-bottom: 1px;">Analog 10</p>
+                <output type="text" id="textAnalog10" style="color: grey;font-weight:bold">    </output>
+              </center>
+              
+            </div>
+
+
+             <!--Analog 11-->
+             <div class="col-4 info-container">
+              <center>
+                <p style="color:  #474747;font-weight:bold;margin-bottom: 1px;">Analog 11</p>
+                <output type="text" id="textAnalog11" style="color: grey;font-weight:bold">    </output>
+              </center>
+              
+            </div>
+
+             <!--Analog 12-->
+             <div class="col-4 info-container">
+              <center>
+                <p style="color:  #474747;font-weight:bold;margin-bottom: 1px;">Analog 12</p>
+                <output type="text" id="textAnalog12" style="color: grey;font-weight:bold">    </output>
+              </center>
+              
+            </div>
+
+             <!--Analog 13-->
+             <div class="col-4 info-container">
+              <center>
+                <p style="color:  #474747;font-weight:bold;margin-bottom: 1px;">Analog 13</p>
+                <output type="text" id="textAnalog13" style="color: grey;font-weight:bold">    </output>
+              </center>
+              
+            </div>
+
+             <!--Analog 14-->
+             <div class="col-4 info-container" >
+              <center>
+                <p style="color:  #474747;font-weight:bold;margin-bottom: 1px;">Analog 14</p>
+                <output type="text" id="textAnalog14" style="color: grey;font-weight:bold">    </output>
+              </center>
+              
+            </div>
+
+             <!--Analog 15-->
+             <div class="col-4 info-container">
+              <center>
+                <p style="color:  #474747;font-weight:bold;margin-bottom: 1px;">Analog 15</p>
+                <output type="text" id="textAnalog15" style="color: grey;font-weight:bold">    </output>
+              </center>
+              
+            </div>
+            </div>
+
           </div>
-        </div>
 
         <!--User Settings-->
           <div class = "col-1 organizer" style = "height:400px">

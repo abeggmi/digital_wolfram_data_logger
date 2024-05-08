@@ -24,7 +24,6 @@ class SocketApp:
         # get configuration
         self.loggerConfig = LoggerConfig(config)
         
-        print("loggerConfig: ", self.loggerConfig)
         
         # parameters
         self.sensor = "Roman"
@@ -179,6 +178,17 @@ class SocketApp:
                 self.replayMode.clearReplay()
                 self.replayMode.resetData()
                 self.data_loaded = False
+            
+            with open("config.toml", 'r') as f:
+                config = toml.load(f)
+                
+            # get configuration
+            self.loggerConfig.reset()
+            self.loggerConfig.setConfig(config)
+            
+            # print(self.loggerConfig.channels)
+            self.liveMode.setLoggerConfig(self.loggerConfig)
+                
                 
             print("LIve Page Loaded!")
             return jsonify({'message': 'Replay Page Loaded!'})
@@ -332,7 +342,9 @@ class SocketApp:
                 self.sensor='HKS'
             else:
                 print("File created after ", target_date)
-                legal_data = self.replayMode.load_data(file_path)
+                legal_data, self.loggerConfig = self.replayMode.load_data(file_path)
+                
+               
                 
         
             # notify legality of data
@@ -344,8 +356,12 @@ class SocketApp:
                 print("Data is not legal")
                 
             self.data_loaded = True
-
+            
+            # send status and also channel info
             self.socketio.emit('update_status', {'data': legal_data}, namespace='/test')
+            
+            # send channel info
+            self.socketio.emit('update_channel_info', {'channels':[ch.__dict__ for ch in self.loggerConfig.channels]}, namespace='/test')
             return jsonify({'message': f'Textfield Value: {textfield_value}'})  
         
         # Speed selected
@@ -417,6 +433,23 @@ class SocketApp:
             
             return jsonify({'message': copied_files})
         
+        @self.app.route('/remove_files', methods=['POST'])
+        def remove_files():
+            data = request.get_json()
+            selected_values = data.get('selectedValues', [])
+            removed_files = []
+            
+            for file in selected_values:
+                if os.path.exists(os.path.join(self.upload_folder,file)):
+                    os.remove(os.path.join(self.upload_folder,file))
+                    removed_files.append(file)
+
+
+            # Return a response if necessary
+            print("removed files: ", removed_files)
+            
+            return jsonify({'message': removed_files})
+        
          # File selected
         @self.app.route('/select_drive', methods=['POST'])
         def select_drive():
@@ -458,6 +491,8 @@ class SocketApp:
                 usb_drives.append(partition.mountpoint)
 
         return usb_drives
+    
+    
 
 
    

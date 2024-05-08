@@ -4,6 +4,10 @@ var shadedRegion;
 var layout;
 var plotData=[];
 var nr_of_receive_values;
+var nr_of_analog_channels = 16;
+var analogSwitchStates = Array.from({length:nr_of_analog_channels}).fill(0);
+
+
 
 
 class ChannelData{
@@ -38,7 +42,7 @@ class FifoBuffer {
         //     this.buffer.push(i);
         // }
     
-        this.buffer = Array(size).fill(5);
+        this.buffer = Array(size).fill(null);
     }
     push(data) {
         if (Array.isArray(data)) {
@@ -110,12 +114,12 @@ var socket = io.connect('http://' + document.domain + ':' + location.port + '/te
 // var fifoBuffer6 = new FifoBuffer(nr_of_points2);
 
 // state of switches
-var voltageSwitchState = 1;
-var currentSwitchState = 1;
-var analogSwitch1State = 0;
-var analogSwitch2State = 0;
-var analogSwitch3State = 0;
-var analogSwitch4State = 0;
+// var voltageSwitchState = 1;
+// var currentSwitchState = 1;
+// var analogSwitch1State = 0;
+// var analogSwitch2State = 0;
+// var analogSwitch3State = 0;
+// var analogSwitch4State = 0;
 
 function preparePlot(){
 
@@ -135,7 +139,7 @@ function preparePlot(){
         xaxis: { title: 'time [s]', range: [0, 4] },
         yaxis1: { title: 'V / A', range: [-10, 10] },
         yaxis2: { title: 'Analog', range: [-10, 10] ,overlaying:'y1',side:'right'},
-        height: 380,
+        height: 420,
     };
 
     // prepare data container
@@ -222,87 +226,117 @@ function updateLampColor(lamp, color){
   }
 
   // Switch event listeners
-function voltageSwitchChanged() {
+// function voltageSwitchChanged() {
     
-    console.log("Voltage Switch Changed");
-    var voltageSwitch = document.getElementById('voltageSwitch');
+//     console.log("Voltage Switch Changed");
+//     var voltageSwitch = document.getElementById('voltageSwitch');
     
-    if (voltageSwitch.checked){
-        voltageSwitchState = 1;
-    }else{
-        voltageSwitchState = 0;
+//     if (voltageSwitch.checked){
+//         voltageSwitchState = 1;
+//     }else{
+//         voltageSwitchState = 0;
+//     }
+    
+// }
+
+function checkSwitches(){
+    var idSwitch = "analogSwitch"
+    var idText = "textAnalog"
+
+    for (let i = 0;i<analogSwitchStates.length;i++){
+        var id_tmp = idSwitch+i;
+        var switch_tmp = document.getElementById(id_tmp);
+        if (switch_tmp.checked){
+            analogSwitchStates[i]=1;
+        } else{
+            analogSwitchStates[i]=0;
+            plotData[i].y = Array(channelDataArray[i].nr_of_points).fill(null);
+            channelDataArray[i].fifoBuffer.reset()
+            textField = document.getElementById(idText+i);
+            textField.value="";
+
+        }
     }
-    
+
+    console.log("analog switches states: ", analogSwitchStates)
 }
+
+
+function analogSwitchChanged() {
+   
+    console.log("Analog Switch Changed");
+    checkSwitches();
+}
+
 
    
-function currentSwitchChanged() {
+// function currentSwitchChanged() {
     
-    console.log("Current Switch Changed");
-    var currentSwitch = document.getElementById('currentSwitch');
+//     console.log("Current Switch Changed");
+//     var currentSwitch = document.getElementById('currentSwitch');
     
-    if (currentSwitch.checked){
-        currentSwitchState = 1;
-    }else{
-        currentSwitchState = 0;
-    }
+//     if (currentSwitch.checked){
+//         currentSwitchState = 1;
+//     }else{
+//         currentSwitchState = 0;
+//     }
     
-}
+// }
 
-function analogSwitch1Changed() {
+// function analogSwitch1Changed() {
    
-    console.log("Analog 1 Switch Changed");
-    var analogSwitch1 = document.getElementById('analogSwitch1');
+//     console.log("Analog 1 Switch Changed");
+//     var analogSwitch1 = document.getElementById('analogSwitch1');
 
-    if (analogSwitch1.checked){
-        analogSwitch1State = 1;
-    }else{
-        analogSwitch1State = 0;
-    }
+//     if (analogSwitch1.checked){
+//         analogSwitch1State = 1;
+//     }else{
+//         analogSwitch1State = 0;
+//     }
     
-}
+// }
 
-function analogSwitch2Changed() {
+// function analogSwitch2Changed() {
 
-    console.log("Analog 2 Switch Changed");
+//     console.log("Analog 2 Switch Changed");
 
-    var analogSwitch2 = document.getElementById('analogSwitch2');
+//     var analogSwitch2 = document.getElementById('analogSwitch2');
 
-    if (analogSwitch2.checked){
-        analogSwitch2State = 1;
-    }else{
-        analogSwitch2State = 0;
-    }
+//     if (analogSwitch2.checked){
+//         analogSwitch2State = 1;
+//     }else{
+//         analogSwitch2State = 0;
+//     }
 
 
-}
+// }
 
-function analogSwitch3Changed() {
+// function analogSwitch3Changed() {
 
-    console.log("Analog 3 Switch Changed");
+//     console.log("Analog 3 Switch Changed");
 
-    var analogSwitch3 = document.getElementById('analogSwitch3');
+//     var analogSwitch3 = document.getElementById('analogSwitch3');
 
-    if (analogSwitch3.checked){
-        analogSwitch3State = 1;
-    }else{
-        analogSwitch3State = 0;
-    }
+//     if (analogSwitch3.checked){
+//         analogSwitch3State = 1;
+//     }else{
+//         analogSwitch3State = 0;
+//     }
 
-}
+// }
 
-function analogSwitch4Changed() {
+// function analogSwitch4Changed() {
 
-    console.log("Analog 4 Switch Changed");
+//     console.log("Analog 4 Switch Changed");
 
-    var analogSwitch4 = document.getElementById('analogSwitch4');
+//     var analogSwitch4 = document.getElementById('analogSwitch4');
 
-    if (analogSwitch4.checked){
-        analogSwitch4State = 1;
-    }else{
-        analogSwitch4State = 0;
-    }
-}
+//     if (analogSwitch4.checked){
+//         analogSwitch4State = 1;
+//     }else{
+//         analogSwitch4State = 0;
+//     }
+// }
 
 function changeResampleFactor(){
     let dropdown = document.getElementById('precisionInput');
@@ -382,10 +416,17 @@ window.onload = function() {
 
         console.log("nr of receive points", nr_of_receive_values)
 
+        // check switches
+        checkSwitches();
+
+        console.log("analog Switches: ", analogSwitchStates);
+
     })
     .catch(error => {
         console.error('Error fetching data:', error);
     });
+
+    
     
 };
 
@@ -446,6 +487,7 @@ socket.on('update_data', function(msg) {
         }
     }
 
+    // Calculate the time elapsed since the last update
     const currentTime = performance.now();
     const timeElapsed = currentTime - lastUpdateTimestamp;
 
@@ -464,20 +506,33 @@ socket.on('update_data', function(msg) {
     index_data = 0;
     channelDataArray.forEach((channel)=>{
 
-        // extract correct data from msg and push it to fifoBuffer
-        if (channel.fs>400 && resample_factor>1){
-            const dataForDataSet = downsample(msg.data.slice(index_data,index_data+channel.nr_of_values_per_interval),resample_factor)
-            channel.fifoBuffer.push(dataForDataSet);
-        }else{
-            const dataForDataSet = msg.data.slice(index_data,index_data+channel.nr_of_values_per_interval)
-            channel.fifoBuffer.push(dataForDataSet);
+        // console.log("channel: ", channel.index);
+        // console.log("analog Switch State for channel: ",analogSwitchStates[channel.index]==1 )
+        if (analogSwitchStates[channel.index]==1 && channel.nr_of_values_per_interval){
+            // extract correct data from msg and push it to fifoBuffer
+            if (channel.fs>400 && resample_factor>1){
+                const dataForDataSet = downsample(msg.data.slice(index_data,index_data+channel.nr_of_values_per_interval),resample_factor)
+                channel.fifoBuffer.push(dataForDataSet);
+            }else{
+                const dataForDataSet = msg.data.slice(index_data,index_data+channel.nr_of_values_per_interval)
+                channel.fifoBuffer.push(dataForDataSet);
+            }
+
+            // assign plotData
+            plotData[channel.index].x = channel.timeVector;
+            plotData[channel.index].y = channel.fifoBuffer.toArray();
+
+            // write textfield
+            let lastValue = plotData[channel.index].y[channel.nr_of_points-1];
+            var id = "textAnalog"+channel.index;
+            textField = document.getElementById(id);
+            textField.value = lastValue.toFixed(1);
+
         }
 
+        // increment index for msg parsing
         index_data+=channel.nr_of_values_per_interval;
-
-        // assign plotData
-        plotData[channel.index].x = channel.timeVector;
-        plotData[channel.index].y = channel.fifoBuffer.toArray();
+        
         
            
     });
@@ -487,102 +542,6 @@ socket.on('update_data', function(msg) {
 
     // increment time measurement index
     index+=1;
-
-
-    // if (resample_factor == 1){
-    //     const dataForDataset1 = msg.data.slice(0, 500);
-    //     const dataForDataset2 = msg.data.slice(500,1000);
-    //     fifoBuffer1.push(dataForDataset1);
-    //     fifoBuffer2.push(dataForDataset2);
-    // }else if (resample_factor>1){
-    //     const dataForDataset1 = downsample(msg.data.slice(0, 500), resample_factor);
-    //     const dataForDataset2 = downsample(msg.data.slice(500,1000), resample_factor);
-    //     fifoBuffer1.push(dataForDataset1);
-    //     fifoBuffer2.push(dataForDataset2);
-
-    // }
-
-   
-    // const dataForDataset3 = msg.data.slice(1000,1020);
-    // const dataForDataset4 = msg.data.slice(1020,1040);
-    // const dataForDataset5 = msg.data.slice(1040,1060);
-    // const dataForDataset6 = msg.data.slice(1060,1080);
-
-
-    // // Update the fifoBuffer with the new data
-    // fifoBuffer3.push(dataForDataset3);
-    // fifoBuffer4.push(dataForDataset4);
-    // fifoBuffer5.push(dataForDataset5);
-    // fifoBuffer6.push(dataForDataset6);
-
-
-    // // Get the data arrays from the fifoBuffer
-    // const dataArray1 = fifoBuffer1.toArray();
-    // const dataArray2 = fifoBuffer2.toArray();
-    // const dataArray3 = fifoBuffer3.toArray();
-    // const dataArray4 = fifoBuffer4.toArray();
-    // const dataArray5 = fifoBuffer5.toArray();
-    // const dataArray6 = fifoBuffer6.toArray();
-
-
-    // // Update the Plotly plot with the new data
-    // if (voltageSwitchState ==1){
-    //     data[0].y = dataArray1;
-    //     document.getElementById("textArcVoltage").value = msg.data[499].toFixed(1);
-    // }else{
-    //     data[0].y = Array(dataArray1.length).fill(null);
-    //     document.getElementById("textArcVoltage").value = '';
-    // }
-    // if (currentSwitchState ==1){
-    //     data[1].y = dataArray2;
-    //     document.getElementById("textArcCurrent").value = msg.data[999].toFixed(1);
-        
-    // }else{
-    //     data[1].y = Array(dataArray2.length).fill(null);
-    //     document.getElementById("textArcCurrent").value = '';
-    // }
-    // if (analogSwitch1State ==1){
-    //     data[2].y = dataArray3;
-    //     document.getElementById("textAnalog1").value = msg.data[1019].toFixed(1);
-    // }else{
-    //     data[2].y = Array(dataArray3.length).fill(null);
-    //     document.getElementById("textAnalog1").value = '';
-    // }
-    // if (analogSwitch2State ==1){
-    //     data[3].y = dataArray4;
-    //     document.getElementById("textAnalog2").value = msg.data[1039].toFixed(1);
-    // }else{
-    //     data[3].y = Array(dataArray4.length).fill(null);
-    //     document.getElementById("textAnalog2").value = '';
-    // }
-    // if (analogSwitch3State ==1){
-    //     data[4].y = dataArray5;
-    //     document.getElementById("textAnalog3").value = msg.data[1059].toFixed(1);
-    // }else{
-    //     data[4].y = Array(dataArray5.length).fill(null);
-    //     document.getElementById("textAnalog3").value = '';
-    // }
-    // if (analogSwitch4State ==1){
-    //     data[5].y = dataArray6;
-    //     document.getElementById("textAnalog4").value = msg.data[1079].toFixed(1);
-    // }else{
-    //     data[5].y = Array(dataArray6.length).fill(null);
-    //     document.getElementById("textAnalog4").value = '';
-    // }
-    
-
-
-    // update text fields
-
-    
-    
-    
-    
-    
-    
-
-
-
 
 
 });
@@ -824,12 +783,13 @@ function clearAll(){
     dashboardOut.innerHTML = "";
 
     // clear output Texts Sensor Monitoring
-    document.getElementById("textArcVoltage").value = "";
-    document.getElementById("textArcCurrent").value = "";
-    document.getElementById("textAnalog1").value = "";
-    document.getElementById("textAnalog2").value = "";
-    document.getElementById("textAnalog3").value = "";
-    document.getElementById("textAnalog4").value = "";
+
+    var id = "textAnalog";
+
+    for (let i = 0;i<nr_of_analog_channels;i++){
+        document.getElementById(id+i).value = "";
+    }
+
 
     // clear status lamps
     var lampASL = document.getElementById("statusLampASL");
