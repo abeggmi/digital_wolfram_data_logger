@@ -36,7 +36,7 @@ class ChannelData():
                 # print("All diff values lie between 250 and 255")
                 self.legal_data=1
             else:
-                print("Not all diff values lie between 250 and 255")
+                print("Not all diff values lie between 250 and 255 channel nr: ", self.index)
                 # print("Elements of diff outside the range [245, 255]:")
                 out_of_range_diff = diff[(diff < 245) | (diff > 255)]
                 print(out_of_range_diff)
@@ -67,6 +67,7 @@ class ChannelDataContainer():
     channel_num_values = []
     
     def __init__(self, nr_of_channels):
+        print("nr of channels for Channel Data Container", nr_of_channels)
         self.nr_of_channels = nr_of_channels
         for i in range(nr_of_channels):
             self.channels.append(ChannelData(i))
@@ -114,9 +115,11 @@ class ChannelDataContainer():
             # get channel number
             channel = data[index];
             index += 1;
+            print("channel: ", channel)
             
             # get number of values
             nr_of_values = int.from_bytes(data[index:index+2], byteorder='little', signed=False)
+            print("nr of values = ", nr_of_values)
             if (self.channel_num_values[channel]>0 and self.channel_num_values[channel]!=nr_of_values):
                 print("inconsistent data")
             self.channel_num_values[channel]=nr_of_values
@@ -134,6 +137,21 @@ class ChannelDataContainer():
                 for i in range(nr_of_values):
                     self.channels[channel].appendData(int.from_bytes(data[index:index+2], byteorder='little',signed='True'))
                     index+=2;
+            elif(channel==16):
+                
+                for i in range(16,16+12):
+                    self.channels[i].appendTimestamp(timestamp)
+                # parse digital data
+                for i in range(nr_of_values):
+                    lower_byte = data[index]
+                    upper_byte = data[index+1]
+                    for j in range(16,16+12):
+                        if ((j-16)<8):
+                            self.channels[j].appendData((lower_byte>>(j-16))&0b1)
+                        else:
+                            self.channels[j].appendData((upper_byte>>(j-16-8))&0b1)
+                        
+                    index+=2                
             else:
                 print("Error: illegal channel number")
                 

@@ -33,7 +33,7 @@ class LiveThread():
         self.sock = socket.socket(socket.AF_INET,socket.SOCK_DGRAM)
         self.sock.bind((UDP_IP,UDP_PORT))
         
-        self.rec_array_size = 8244 # size of udp reception array
+        self.rec_array_size = 8271 # size of udp reception array
         self.nr_of_receptions = 0;
         self.k = 0;
         self.resample_factor = 4;
@@ -56,10 +56,6 @@ class LiveThread():
             
         # print("nr_of_values ",self.nr_of_values)
             
-    
-        
-        
-
         
         
     def run(self):
@@ -76,11 +72,9 @@ class LiveThread():
 
             while self._run_measurement.is_set():
                 
-
                 # receive data udp data
                 data, addr = self.sock.recvfrom(self.rec_array_size)
                 
-            
                 # parse data
                 self.channelDataContainer.runParsing(data, self.rec_array_size)
                 

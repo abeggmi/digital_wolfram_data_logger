@@ -13,7 +13,7 @@ loggerConfig.channels[5].print()
 
 # print("hello world")
 
-filepath = "/home/isc/temp/240330085615_turb1.bin"
+filepath = "/home/isc/temp/240508191437_testDIG5.bin"
 
 with open(filepath,"rb") as file:
     data = file.read()
@@ -26,5 +26,10 @@ channelDataContainer = ChannelDataContainer(loggerConfig.nr_of_channels)
 start = time.time()
 channelDataContainer.runParsing(data,num_bytes)
 stop = time.time()
+
+channelDataContainer.checkLegality()
+
+print(channelDataContainer.channels[18].data)
+
 
 print(stop-start)
