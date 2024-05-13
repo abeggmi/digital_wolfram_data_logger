@@ -128,7 +128,10 @@ class ReplayThread():
             # get nr of pakets for each channel, take smallest number
             nr_of_pakets = []
             for i in range(self.loggerConfig.nr_of_channels):
-                if (len(self.channelDataContainer.channels[i].data)>0):
+                if (len(self.channelDataContainer.channels[i].data)>0 and self.channelDataContainer.channel_num_values[i]/2>0):
+                    print("channel ", i)
+                    print(len(self.channelDataContainer.channels[i].data))
+                    print(self.channelDataContainer.channel_num_values[i]/2)
                     nr_of_pakets.append(len(self.channelDataContainer.channels[i].data)/ self.channelDataContainer.channel_num_values[i]/2) # intervall is 0.05 and not 0.025 , num values corresponds to 0.025
                    
             self.nr_of_pakets = np.min(nr_of_pakets)

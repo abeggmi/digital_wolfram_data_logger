@@ -4,9 +4,9 @@ var shadedRegion;
 var layout;
 var plotData=[];
 var nr_of_receive_values;
-var nr_of_analog_channels = 16;
-var analogSwitchStates = Array.from({length:nr_of_analog_channels}).fill(0);
-
+var nr_of_analog_channels = 22;
+var switchStates = Array.from({length:nr_of_analog_channels}).fill(0);
+var colormap = ['#5f4690', '#38a6a5', '#1d6996', '#e17c05', '#0f8554', '#73af48', '#edad08','#cc503e', '#94346e', '#6f4070', '#666666','#88ccee', '#cc6677', '#ddcc77', '#117733', '#332288', '#aa4499', '#44aa99', '#999933', '#882255', '#661100', '#888888','#e58606', '#5d69b1', '#52bca3', '#99c945', '#cc61b0', '#24796c', '#daa51b', '#2f8ac4', '#764e9f', '#ed645a', '#a5aa99']
 
 
 
@@ -116,10 +116,10 @@ var socket = io.connect('http://' + document.domain + ':' + location.port + '/te
 // state of switches
 // var voltageSwitchState = 1;
 // var currentSwitchState = 1;
-// var analogSwitch1State = 0;
-// var analogSwitch2State = 0;
-// var analogSwitch3State = 0;
-// var analogSwitch4State = 0;
+// var switch1State = 0;
+// var switch2State = 0;
+// var switch3State = 0;
+// var switch4State = 0;
 
 function preparePlot(){
 
@@ -140,6 +140,7 @@ function preparePlot(){
         yaxis1: { title: 'V / A', range: [-10, 10] },
         yaxis2: { title: 'Analog', range: [-10, 10] ,overlaying:'y1',side:'right'},
         height: 420,
+        colorway: colormap,
     };
 
     // prepare data container
@@ -240,16 +241,16 @@ function updateLampColor(lamp, color){
 // }
 
 function checkSwitches(){
-    var idSwitch = "analogSwitch"
-    var idText = "textAnalog"
+    var idSwitch = "switch"
+    var idText = "textCH"
 
-    for (let i = 0;i<analogSwitchStates.length;i++){
+    for (let i = 0;i<switchStates.length;i++){
         var id_tmp = idSwitch+i;
         var switch_tmp = document.getElementById(id_tmp);
         if (switch_tmp.checked){
-            analogSwitchStates[i]=1;
+            switchStates[i]=1;
         } else{
-            analogSwitchStates[i]=0;
+            switchStates[i]=0;
             plotData[i].y = Array(channelDataArray[i].nr_of_points).fill(null);
             channelDataArray[i].fifoBuffer.reset()
             textField = document.getElementById(idText+i);
@@ -258,11 +259,11 @@ function checkSwitches(){
         }
     }
 
-    console.log("analog switches states: ", analogSwitchStates)
+    console.log("analog switches states: ", switchStates)
 }
 
 
-function analogSwitchChanged() {
+function switchChanged() {
    
     console.log("Analog Switch Changed");
     checkSwitches();
@@ -283,58 +284,58 @@ function analogSwitchChanged() {
     
 // }
 
-// function analogSwitch1Changed() {
+// function switch1Changed() {
    
 //     console.log("Analog 1 Switch Changed");
-//     var analogSwitch1 = document.getElementById('analogSwitch1');
+//     var switch1 = document.getElementById('switch1');
 
-//     if (analogSwitch1.checked){
-//         analogSwitch1State = 1;
+//     if (switch1.checked){
+//         switch1State = 1;
 //     }else{
-//         analogSwitch1State = 0;
+//         switch1State = 0;
 //     }
     
 // }
 
-// function analogSwitch2Changed() {
+// function switch2Changed() {
 
 //     console.log("Analog 2 Switch Changed");
 
-//     var analogSwitch2 = document.getElementById('analogSwitch2');
+//     var switch2 = document.getElementById('switch2');
 
-//     if (analogSwitch2.checked){
-//         analogSwitch2State = 1;
+//     if (switch2.checked){
+//         switch2State = 1;
 //     }else{
-//         analogSwitch2State = 0;
+//         switch2State = 0;
 //     }
 
 
 // }
 
-// function analogSwitch3Changed() {
+// function switch3Changed() {
 
 //     console.log("Analog 3 Switch Changed");
 
-//     var analogSwitch3 = document.getElementById('analogSwitch3');
+//     var switch3 = document.getElementById('switch3');
 
-//     if (analogSwitch3.checked){
-//         analogSwitch3State = 1;
+//     if (switch3.checked){
+//         switch3State = 1;
 //     }else{
-//         analogSwitch3State = 0;
+//         switch3State = 0;
 //     }
 
 // }
 
-// function analogSwitch4Changed() {
+// function switch4Changed() {
 
 //     console.log("Analog 4 Switch Changed");
 
-//     var analogSwitch4 = document.getElementById('analogSwitch4');
+//     var switch4 = document.getElementById('switch4');
 
-//     if (analogSwitch4.checked){
-//         analogSwitch4State = 1;
+//     if (switch4.checked){
+//         switch4State = 1;
 //     }else{
-//         analogSwitch4State = 0;
+//         switch4State = 0;
 //     }
 // }
 
@@ -391,6 +392,8 @@ function changeResampleFactor(){
 // Function to be called when the page loads
 window.onload = function() {
 
+
+
     console.log("Live Page Loaded")
     $.ajax({
         type: 'POST',
@@ -416,10 +419,12 @@ window.onload = function() {
 
         console.log("nr of receive points", nr_of_receive_values)
 
+
+
         // check switches
         checkSwitches();
 
-        console.log("analog Switches: ", analogSwitchStates);
+        console.log("analog Switches: ", switchStates);
 
     })
     .catch(error => {
@@ -507,8 +512,8 @@ socket.on('update_data', function(msg) {
     channelDataArray.forEach((channel)=>{
 
         // console.log("channel: ", channel.index);
-        // console.log("analog Switch State for channel: ",analogSwitchStates[channel.index]==1 )
-        if (analogSwitchStates[channel.index]==1 && channel.nr_of_values_per_interval){
+        // console.log("analog Switch State for channel: ",switchStates[channel.index]==1 )
+        if (switchStates[channel.index]==1 && channel.nr_of_values_per_interval){
             // extract correct data from msg and push it to fifoBuffer
             if (channel.fs>400 && resample_factor>1){
                 const dataForDataSet = downsample(msg.data.slice(index_data,index_data+channel.nr_of_values_per_interval),resample_factor)
@@ -524,7 +529,7 @@ socket.on('update_data', function(msg) {
 
             // write textfield
             let lastValue = plotData[channel.index].y[channel.nr_of_points-1];
-            var id = "textAnalog"+channel.index;
+            var id = "textCH"+channel.index;
             textField = document.getElementById(id);
             textField.value = lastValue.toFixed(1);
 
@@ -784,7 +789,7 @@ function clearAll(){
 
     // clear output Texts Sensor Monitoring
 
-    var id = "textAnalog";
+    var id = "textCH";
 
     for (let i = 0;i<nr_of_analog_channels;i++){
         document.getElementById(id+i).value = "";

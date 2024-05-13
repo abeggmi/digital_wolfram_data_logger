@@ -112,6 +112,10 @@ class LiveThread():
                             # append tmp data to send_buffer
                             for i in range(len(data_tmp)):
                                 send_buffer.append(data_tmp[i])
+                                
+                            if (index>=16):
+                                print("digital channel ", index-16)
+                                print(data_tmp)
                             
                         else:
                             if (nr_of_values_ch>0):

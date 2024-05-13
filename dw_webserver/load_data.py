@@ -50,14 +50,7 @@ class ChannelData():
         
         return np.float32(self.data)*scale+offset
         
-        
-        
-        
-    
-        
-        
-        
-    
+      
 
 class ChannelDataContainer():
     
@@ -115,32 +108,33 @@ class ChannelDataContainer():
             # get channel number
             channel = data[index];
             index += 1;
-            print("channel: ", channel)
+            # print("channel: ", channel)
             
             # get number of values
             nr_of_values = int.from_bytes(data[index:index+2], byteorder='little', signed=False)
-            print("nr of values = ", nr_of_values)
+            # print("nr of values = ", nr_of_values)
             if (self.channel_num_values[channel]>0 and self.channel_num_values[channel]!=nr_of_values):
                 print("inconsistent data")
-            self.channel_num_values[channel]=nr_of_values
+            
             index+=2;
             
             # get timestamp
             timestamp = int.from_bytes(data[index:index+4], byteorder='little', signed=False)
-            self.timestamps[channel].append(np.float32(timestamp/10000))
-            
-            
             index+=4;
             
             if (channel<16): # analog channels
+                self.channel_num_values[channel]=nr_of_values
                 self.channels[channel].appendTimestamp(timestamp)
+                self.timestamps[channel].append(np.float32(timestamp/10000))
                 for i in range(nr_of_values):
                     self.channels[channel].appendData(int.from_bytes(data[index:index+2], byteorder='little',signed='True'))
                     index+=2;
             elif(channel==16):
                 
                 for i in range(16,16+12):
+                    self.timestamps[i].append(np.float32(timestamp/10000))
                     self.channels[i].appendTimestamp(timestamp)
+                    self.channel_num_values[i]=nr_of_values
                 # parse digital data
                 for i in range(nr_of_values):
                     lower_byte = data[index]

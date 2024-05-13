@@ -359,9 +359,9 @@ class SocketApp:
             
             # send status and also channel info
             self.socketio.emit('update_status', {'data': legal_data}, namespace='/test')
-            
             # send channel info
             self.socketio.emit('update_channel_info', {'channels':[ch.__dict__ for ch in self.loggerConfig.channels]}, namespace='/test')
+            
             return jsonify({'message': f'Textfield Value: {textfield_value}'})  
         
         # Speed selected

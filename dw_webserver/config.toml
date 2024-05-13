@@ -180,9 +180,9 @@ name = "CH16"
 signal_type="digital"
 range_lower = 0
 range_upper = 5
-scale = 0
+scale = 5
 offset = 0
-fs = 0
+fs = 400
 resample_factor = 1
 
 [[channel]]
@@ -191,9 +191,9 @@ name = "CH17"
 signal_type="digital"
 range_lower = 0
 range_upper = 5
-scale = 0
+scale = 5
 offset = 0
-fs = 0
+fs = 400
 resample_factor = 1
 
 [[channel]]
@@ -202,9 +202,9 @@ name = "CH18"
 signal_type="digital"
 range_lower = 0
 range_upper = 5
-scale = 0
+scale = 5
 offset = 0
-fs = 0
+fs = 400
 resample_factor = 1
 
 [[channel]]
@@ -213,9 +213,9 @@ name = "CH19"
 signal_type="digital"
 range_lower = 0
 range_upper = 5
-scale = 0
+scale = 5
 offset = 0
-fs = 0
+fs = 400
 resample_factor = 1
 
 [[channel]]
@@ -224,9 +224,9 @@ name = "CH20"
 signal_type="digital"
 range_lower = 0
 range_upper = 5
-scale = 0
+scale = 5
 offset = 0
-fs = 0
+fs = 400
 resample_factor = 1
 
 [[channel]]
@@ -235,9 +235,9 @@ name = "CH21"
 signal_type="digital"
 range_lower = 0
 range_upper = 5
-scale = 0
+scale = 5
 offset = 0
-fs = 0
+fs = 400
 resample_factor = 1
 
 [[channel]]
