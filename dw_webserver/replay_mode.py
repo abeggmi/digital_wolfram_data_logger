@@ -115,7 +115,7 @@ class ReplayThread():
                     self.socketio.emit('replay_finished', {'data': 'success'}, namespace='/test')
                 
                 # sleep for defined time that decides the replay speed
-                eventlet.sleep(0.05*1/self.replay_speed)
+                eventlet.sleep(0.04*1/self.replay_speed)
                 
             eventlet.sleep(0.1) # to ensure yielding of the thread
                 

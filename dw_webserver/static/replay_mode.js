@@ -250,13 +250,13 @@ function updateLampColor(lamp, color){
         }
     }
 
-    console.log("analog switches states: ", switchStates)
+    //console.log("analog switches states: ", switchStates)
 }
 
 
 function switchChanged() {
    
-    console.log("Analog Switch Changed");
+    //console.log("Analog Switch Changed");
     checkSwitches();
 }
 
@@ -264,7 +264,7 @@ function switchChanged() {
 // Switch event listeners
 // function voltageSwitchChanged() {
     
-//     console.log("Voltage Switch Changed");
+//     //console.log("Voltage Switch Changed");
 //     var voltageSwitch = document.getElementById('voltageSwitch');
     
 //     if (voltageSwitch.checked){
@@ -278,7 +278,7 @@ function switchChanged() {
    
 // function currentSwitchChanged() {
     
-//     console.log("Current Switch Changed");
+//     //console.log("Current Switch Changed");
 //     var currentSwitch = document.getElementById('currentSwitch');
     
 //     if (currentSwitch.checked){
@@ -291,7 +291,7 @@ function switchChanged() {
 
 // function switch1Changed() {
    
-//     console.log("Analog 1 Switch Changed");
+//     //console.log("Analog 1 Switch Changed");
 //     var switch1 = document.getElementById('switch1');
 
 //     if (switch1.checked){
@@ -304,7 +304,7 @@ function switchChanged() {
 
 // function switch2Changed() {
 
-//     console.log("Analog 2 Switch Changed");
+//     //console.log("Analog 2 Switch Changed");
 
 //     var switch2 = document.getElementById('switch2');
 
@@ -318,7 +318,7 @@ function switchChanged() {
 
 // function switch3Changed() {
 
-//     console.log("Analog 3 Switch Changed");
+//     //console.log("Analog 3 Switch Changed");
 
 //     var switch3 = document.getElementById('switch3');
 
@@ -332,7 +332,7 @@ function switchChanged() {
 
 // function switch4Changed() {
 
-//     console.log("Analog 4 Switch Changed");
+//     //console.log("Analog 4 Switch Changed");
 
 //     var switch4 = document.getElementById('switch4');
 
@@ -346,14 +346,14 @@ function switchChanged() {
   
 
 socket.on('connect', function() {
-    ////console.log('Connected to server');
+    //////console.log('Connected to server');
 });
 
 socket.on('update_dashboard',function(msg){
 
     // Dashboard string
-    console.log("Dashboard Message", msg.data);
-    console.log("Dashboard Message color", msg.color);
+    //console.log("Dashboard Message", msg.data);
+    //console.log("Dashboard Message color", msg.color);
 
     const newLine = document.createElement('div');
     newLine.textContent = msg.data;
@@ -368,7 +368,7 @@ socket.on('update_dashboard',function(msg){
 
 socket.on('replay_finished',function(msg){
 
-    console.log("replay finished")
+    //console.log("replay finished")
     var button = document.getElementById("btnStartPause");
     button.textContent = "Start";
     measurement_running = 0;
@@ -410,7 +410,7 @@ socket.on('update_data_replay', function(msg) {
         if (i == shadedRegions.length-1){
             // check if turbulence is ongoing
             if (tur_ongoing == 1){
-                console.log("time",index*0.05);
+                //console.log("time",index*0.05);
                 shadedRegions[i].x0 = shadedRegions[i].x0-500/resample_factor*1/samplingRate1;
                 shadedRegions[i].x1 = 4;
             }else{
@@ -430,7 +430,7 @@ socket.on('update_data_replay', function(msg) {
     const currentTime = performance.now();
     const timeElapsed = currentTime - lastUpdateTimestamp;
 
-    // console.log('Time elapsed:', timeElapsed);
+    //console.log('Time elapsed:', timeElapsed);
     lastUpdateTimestamp = currentTime;
 
     elapsed_times[k]=timeElapsed
@@ -450,8 +450,8 @@ socket.on('update_data_replay', function(msg) {
      index_data = 0;
      channelDataArray.forEach((channel)=>{
  
-         // console.log("channel: ", channel.index);
-         // console.log("analog Switch State for channel: ",switchStates[channel.index]==1 )
+         // //console.log("channel: ", channel.index);
+         // //console.log("analog Switch State for channel: ",switchStates[channel.index]==1 )
          if (switchStates[channel.index]==1 && channel.nr_of_values_per_interval){
              // extract correct data from msg and push it to fifoBuffer
              if (channel.fs>400 && resample_factor>1){
@@ -459,8 +459,8 @@ socket.on('update_data_replay', function(msg) {
                  channel.fifoBuffer.push(dataForDataSet);
              }else{
                  const dataForDataSet = msg.data.slice(index_data,index_data+channel.nr_of_values_per_interval)
-                //  console.log("ch", channel.index)
-                //  console.log("length data ", dataForDataSet.length)
+                //  //console.log("ch", channel.index)
+                //  //console.log("length data ", dataForDataSet.length)
                  channel.fifoBuffer.push(dataForDataSet);
              }
  
@@ -525,7 +525,7 @@ function resetPlot(){
     channelDataArray.forEach((channel)=>
     {
         channel.fifoBuffer.reset()
-        plotData[channel.index]=channel.fifoBuffer.toArray();
+        plotData[channel.index].y=channel.fifoBuffer.toArray();
 
     }
     );
@@ -539,7 +539,7 @@ function resetPlot(){
 
 
 socket.on('update_channel_info', function(msg) {
-    console.log("Channel Info", msg.channels)
+    //console.log("Channel Info", msg.channels)
 
     // reset channel info
     channelDataArray=[]
@@ -556,29 +556,29 @@ socket.on('update_channel_info', function(msg) {
     // react plot
     Plotly.react("replay-chart", plotData, layout, {staticPlot:true});
 
-    console.log("plotData", plotData)
+    //console.log("plotData", plotData)
 
     // obtain nr of values that are reception for each interval
     nr_of_receive_values = 0;
     channelDataArray.forEach((channel)=> nr_of_receive_values+=channel.nr_of_values_per_interval);
 
-    console.log(channelDataArray)
+    //console.log(channelDataArray)
 
-    console.log("nr of receive points", nr_of_receive_values)
+    //console.log("nr of receive points", nr_of_receive_values)
 
     // check switches
     checkSwitches();
 
-    console.log("analog Switches: ", switchStates);
+    //console.log("analog Switches: ", switchStates);
 
 
 });
 
 
 socket.on('update_status', function(msg) {
-    console.log("Status Message", msg.data)
+    //console.log("Status Message", msg.data)
     var lamp = document.getElementById("statusLamp");
-    //console.log("Status Lamp: ", lamp)
+    ////console.log("Status Lamp: ", lamp)
     updateLampColor(lamp, msg.data);
 
 
@@ -586,7 +586,7 @@ socket.on('update_status', function(msg) {
 
 
 socket.on('update_status_ASM', function(msg) {
-    ////console.log("ASM Message", msg.data)
+    //////console.log("ASM Message", msg.data)
     if (msg.data == 1){
         var text = "HF";
     }else if (msg.data == 2){
@@ -598,15 +598,15 @@ socket.on('update_status_ASM', function(msg) {
 });
 
 socket.on('update_status_ASL', function(msg) {
-    console.log("ASL Message", msg.data)
-    ////console.log("ASL Message", msg.data)
+    //console.log("ASL Message", msg.data)
+    //////console.log("ASL Message", msg.data)
     var lamp = document.getElementById("statusLampASL");
-    //console.log("Status Lamp ASL: ", lamp)
+    ////console.log("Status Lamp ASL: ", lamp)
     updateLampColor(lamp,msg.data);
 });
 
 socket.on('update_status_IMO', function(msg) {
-    ////console.log("IMO Message", msg.data)
+    //////console.log("IMO Message", msg.data)
     if (msg.data==1){
         var text = "DC";
     }else if (msg.data==2){
@@ -618,7 +618,7 @@ socket.on('update_status_IMO', function(msg) {
 });
 
 socket.on('update_status_POL', function(msg) {
-    ////console.log("POL Message", msg.data)
+    //////console.log("POL Message", msg.data)
     if (msg.data==1){
         var text = "DCEN";
     }else if (msg.data==2){
@@ -641,12 +641,12 @@ socket.on('update_status_AUA', function(msg) {
 });
 
 socket.on('update_status_TUR', function(msg) {
-    ////console.log("TUR Message", msg.data)
+    //////console.log("TUR Message", msg.data)
     if (msg.data==1){
         tur_ongoing = 1;
-        console.log("TUR Startzed at",index*0.05)
-        //console.log("TUR Started")
-        //console.log("Shaded Regions", layout.shapes);
+        //console.log("TUR Startzed at",index*0.05)
+        ////console.log("TUR Started")
+        ////console.log("Shaded Regions", layout.shapes);
         var shadedRegion = {
             type: 'rect',
             xref: 'x',
@@ -667,7 +667,7 @@ socket.on('update_status_TUR', function(msg) {
     }else{
        
         tur_ongoing = 0;
-        console.log("TUR Stopped at",index*0.05)
+        //console.log("TUR Stopped at",index*0.05)
     }
     var lamp = document.getElementById("statusLampTUR");
     if (msg.data==1){
@@ -694,7 +694,7 @@ $(document).ready(function () {
             return
         }
 
-        console.log("Star/Pause Replay");
+        //console.log("Star/Pause Replay");
         if (button.textContent === "Start") {
             button.textContent = "Pause";
             if (measurement_restart == 1){
@@ -710,7 +710,7 @@ $(document).ready(function () {
 
             // make plot interactive
             
-            console.log("Plotly.react")
+            //console.log("Plotly.react")
             Plotly.react('replay-chart',plotData,layout, {staticPlot:false});
         }
 
@@ -727,7 +727,7 @@ $(document).ready(function () {
             url: '/btn_replay_start_click',
             //data: { textfield: textfieldValue },
             success: function(response) {
-                console.log(response);
+                //console.log(response);
             },
             error: function(error) {
                 console.error('Error:', error);
@@ -865,7 +865,7 @@ window.onload = function() {
 };
 
 window.onunload=function(){
-  console.log("Unload Replay Page");
+  //console.log("Unload Replay Page");
   data_loaded = false;
 
   $.ajax({
@@ -887,7 +887,7 @@ function loadFile() {
     url: '/load_file',
     data: { textfield: selectedFile },
     success: function(response) {
-        console.log(response);
+        //console.log(response);
         data_loaded = true;
     },
     error: function(error) {

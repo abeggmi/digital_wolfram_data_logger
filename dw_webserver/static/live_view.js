@@ -137,7 +137,7 @@ function preparePlot(){
             pad: 4
         },
         xaxis: { title: 'time [s]', range: [0, 4] },
-        yaxis1: { title: 'V / A', range: [-10, 10] },
+        yaxis1: { title: 'V / A', range: [-100, 100] },
         yaxis2: { title: 'Analog', range: [-10, 10] ,overlaying:'y1',side:'right'},
         height: 420,
         colorway: colormap,
@@ -584,7 +584,7 @@ function resetPlot(){
     channelDataArray.forEach((channel)=>
     {
         channel.fifoBuffer.reset()
-        plotData[channel.index]=channel.fifoBuffer.toArray();
+        plotData[channel.index].y=channel.fifoBuffer.toArray();
 
     }
     );
