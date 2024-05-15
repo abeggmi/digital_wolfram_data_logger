@@ -121,7 +121,7 @@ resample_factor = 4
 
 [[channel]]
 index = 11
-name = "CH11"
+name = "Motor V"
 signal_type="analog"
 range_lower = 0
 range_upper = 10
@@ -132,7 +132,7 @@ resample_factor = 4
 
 [[channel]]
 index = 12
-name = "CH12"
+name = "Motor I"
 signal_type="analog"
 range_lower = -10
 range_upper = 10
@@ -165,7 +165,7 @@ resample_factor = 1
 
 [[channel]]
 index = 15
-name = "CH15"
+name = "Tacho"
 signal_type="analog"
 range_lower = -10
 range_upper = 10

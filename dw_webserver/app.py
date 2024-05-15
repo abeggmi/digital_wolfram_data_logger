@@ -29,6 +29,8 @@ class SocketApp:
         self.sensor = "Roman"
         self.data_loaded = False
         self.usb_drive = ""
+        self.weld_mode = 0 # 0: normal #1: orbital
+        
         
         # status
         self.live_measurement_running = False 
@@ -147,7 +149,32 @@ class SocketApp:
                 self.stop_live_measurement()
                 
             print("Settings Page Loaded!")
-            return jsonify({'message': 'Settings Page Loaded!'})
+            return jsonify({'message': self.weld_mode})
+        
+        # Load Settings Page
+        @self.app.route('/get_weld_mode', methods=['POST'])
+        def get_weld_mode():
+            print("get weld mode")
+           
+            return jsonify({'message': self.weld_mode})
+        
+    
+           # Load Settings Page
+        @self.app.route('/weld_mode_select', methods=['POST'])
+        def button_weld_mode_select():
+            textfield_value = request.form.get('textfield', '')
+            
+            print("textfield_value", textfield_value)
+            
+            if textfield_value=="normal":
+                self.weld_mode = 0;
+            elif textfield_value=="orbital":
+                self.weld_mode = 1;
+                
+            print(self.weld_mode)
+           
+            print("Weld Mode Select!")
+            return jsonify({'message': 'Weld Mode Selected!'})
         
     # LIVE MODE
     def register_socket_events_live_view(self):
@@ -208,7 +235,6 @@ class SocketApp:
             message_buffer = bytearray(b'\x00'*32)
             message_buffer[:5]=b'start'
             message_buffer[5:]=textfield_value.encode()
-
             sock = socket.socket(socket.AF_INET,socket.SOCK_DGRAM)
             sock.sendto(message_buffer,(UDP_IP,UDP_PORT))
             

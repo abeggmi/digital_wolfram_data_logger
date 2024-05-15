@@ -262,6 +262,18 @@ function checkSwitches(){
     console.log("analog switches states: ", switchStates)
 }
 
+function setSwitchNames(){
+    console.log("set switch names")
+    var idSwitch = "switchLabel";
+
+    for (let i = 0;i<nr_of_analog_channels;i++){
+
+        textField = document.getElementById(idSwitch+i);
+        textField.innerText = channelDataArray[i].name;
+        console.log(textField.innterText)
+    }
+}
+
 
 function switchChanged() {
    
@@ -419,7 +431,8 @@ window.onload = function() {
 
         console.log("nr of receive points", nr_of_receive_values)
 
-
+        // set switch names
+        setSwitchNames();
 
         // check switches
         checkSwitches();

@@ -1,12 +1,12 @@
-function sensorSelect() {
-    var selectedFile = document.getElementById('sensorInput').value;
+function weldModeSelect() {
+    var selectedMode = document.getElementById('weldMode').value;
     
-    console.log("Selected Sensor", selectedFile);
+    console.log("Weld Mode Select", selectedMode);
     
     $.ajax({
       type: 'POST',
-      url: '/sensor_select',
-      data: { textfield: selectedFile },
+      url: '/weld_mode_select',
+      data: { textfield: selectedMode },
       success: function(response) {
           console.log(response);
       },
@@ -16,6 +16,8 @@ function sensorSelect() {
     });
 }
 
+
+
 // Function to be called when the page loads
 window.onload = function() {
 
@@ -23,10 +25,30 @@ window.onload = function() {
     $.ajax({
         type: 'POST',
         url: '/load_settings_page',
+        success: function(response) {
+            
+            // write weld mode
+            if (response.message == '0'){
+                console.log("normal mode");
+            }else if (response.message =='1'){
+                console.log("orbital mode");
+            }
+            document.getElementById("weldMode").selectedIndex =response.message;
+            
+        },
         error: function (error) {
             console.error('Error:', error);
         }
     });
 
 
+
+
+
+
+
 };
+
+
+
+
