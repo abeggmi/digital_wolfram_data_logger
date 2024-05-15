@@ -149,14 +149,16 @@ class ChannelDataContainer():
             else:
                 print("Error: illegal channel number")
                 
-        for i in range(self.nr_of_channels):
-            if (self.channel_num_values[i]>0):
-                self.channel_fs[i] = np.round(1/np.mean(np.diff(self.timestamps[i]))*self.channel_num_values[i]/100,0)*100           
+       
                 
         # print(self.channel_num_values)
         # print(self.channel_fs)
         
     def getChannelFs(self):
+        
+        for i in range(self.nr_of_channels):
+            if (self.channel_num_values[i]>0):
+                self.channel_fs[i] = np.round(1/np.mean(np.diff(self.timestamps[i]))*self.channel_num_values[i]/100,0)*100           
         
         return self.channel_fs
                 

@@ -188,9 +188,9 @@ class SocketApp:
             fs = []
             
             
-            for ch in self.loggerConfig.channels:
-                fs.append(ch.fs/ch.resample_factor); 
-                print(ch.__dict__)   
+            # for ch in self.loggerConfig.channels:
+                # fs.append(ch.fs/ch.resample_factor); 
+                # print(ch.__dict__)   
                 
  
             
@@ -206,8 +206,13 @@ class SocketApp:
                 self.replayMode.resetData()
                 self.data_loaded = False
             
-            with open("config.toml", 'r') as f:
-                config = toml.load(f)
+            if self.weld_mode==0:
+                with open("config.toml", 'r') as f:
+                    config = toml.load(f)
+            elif self.weld_mode==1:
+                with open("config_orbital.toml", 'r') as f:
+                    config = toml.load(f)
+                print("orbital mode")
                 
             # get configuration
             self.loggerConfig.reset()

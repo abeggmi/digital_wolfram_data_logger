@@ -1,0 +1,310 @@
+[[channel]]
+index = 0
+name = "CH0"
+signal_type="analog"
+range_lower = -10
+range_upper = 10
+scale = 0.0004
+offset = 0
+fs = 0
+resample_factor = 1
+
+[[channel]]
+index = 1
+name = "CH1"
+signal_type="analog"
+range_lower = -10
+range_upper = 10
+scale = 0.0004
+offset = 0
+fs = 0
+resample_factor = 1
+
+[[channel]]
+index = 2
+name = "Voltage"
+signal_type="analog"
+range_lower = -10
+range_upper = 10
+scale = 0.01384083044982698961937716262976
+offset = -170.76124567474048442906574394464
+fs = 40000
+resample_factor = 4
+
+[[channel]]
+index = 3
+name = "Current"
+signal_type="analog"
+range_lower = -10
+range_upper = 10
+scale = 0.020512
+offset = 0
+fs = 40000
+resample_factor = 4
+
+[[channel]]
+index = 4
+name = "CH4"
+signal_type="analog"
+range_lower = -10
+range_upper = 10
+scale = 0.0004
+offset = 0
+fs = 0
+resample_factor = 1
+
+[[channel]]
+index = 5
+name = "CH5"
+signal_type="analog"
+range_lower = -10
+range_upper = 10
+scale = 0.0004
+offset = 0
+fs = 0
+resample_factor = 1
+
+[[channel]]
+index = 6
+name = "CH6"
+signal_type="analog"
+range_lower = 0
+range_upper = 10
+scale = 0.0004
+offset = 0
+fs = 0
+resample_factor = 1
+
+[[channel]]
+index = 7
+name = "CH7"
+signal_type="analog"
+range_lower = -10
+range_upper = 10
+scale = 0.0004
+offset = 0
+fs = 0
+resample_factor = 1
+
+[[channel]]
+index = 8
+name = "CH8"
+signal_type="analog"
+range_lower = -10
+range_upper = 10
+scale = 0.0004
+offset = 0
+fs = 0
+resample_factor = 1
+
+[[channel]]
+index = 9
+name = "CH9"
+signal_type="analog"
+range_lower = 0
+range_upper = 10
+scale = 0.0004
+offset = 0
+fs = 0
+resample_factor = 1
+
+[[channel]]
+index = 10
+name = "CH10"
+signal_type="analog"
+range_lower = -10
+range_upper = 10
+scale = 0.0004
+offset = 0
+fs = 0
+resample_factor = 4
+
+[[channel]]
+index = 11
+name = "Motor V"
+signal_type="analog"
+range_lower = 0
+range_upper = 10
+scale = 0.002
+offset = 0
+fs = 40000
+resample_factor = 4
+
+[[channel]]
+index = 12
+name = "Motor I"
+signal_type="analog"
+range_lower = -10
+range_upper = 10
+scale = 0.0004
+offset = 0
+fs = 400
+resample_factor = 1
+
+[[channel]]
+index = 13
+name = "CH13"
+signal_type="analog"
+range_lower = -10
+range_upper = 10
+scale = 0.0004
+offset = 0
+fs = 0
+resample_factor = 1
+
+[[channel]]
+index = 14
+name = "CH14"
+signal_type="analog"
+range_lower = -10
+range_upper = 10
+scale = 0.0004
+offset = 0
+fs = 0
+resample_factor = 1
+
+[[channel]]
+index = 15
+name = "Tacho"
+signal_type="analog"
+range_lower = -10
+range_upper = 10
+scale = 0.0004
+offset = 0
+fs = 400
+resample_factor = 1
+
+[[channel]]
+index = 16
+name = "CH16"
+signal_type="digital"
+range_lower = 0
+range_upper = 5
+scale = 5
+offset = 0
+fs = 0
+resample_factor = 1
+
+[[channel]]
+index = 17
+name = "CH17"
+signal_type="digital"
+range_lower = 0
+range_upper = 5
+scale = 5
+offset = 0
+fs = 0
+resample_factor = 1
+
+[[channel]]
+index = 18
+name = "CH18"
+signal_type="digital"
+range_lower = 0
+range_upper = 5
+scale = 5
+offset = 0
+fs = 0
+resample_factor = 1
+
+[[channel]]
+index = 19
+name = "CH19"
+signal_type="digital"
+range_lower = 0
+range_upper = 5
+scale = 5
+offset = 0
+fs = 0
+resample_factor = 1
+
+[[channel]]
+index = 20
+name = "CH20"
+signal_type="digital"
+range_lower = 0
+range_upper = 5
+scale = 5
+offset = 0
+fs = 0
+resample_factor = 1
+
+[[channel]]
+index = 21
+name = "CH21"
+signal_type="digital"
+range_lower = 0
+range_upper = 5
+scale = 5
+offset = 0
+fs = 0
+resample_factor = 1
+
+[[channel]]
+index = 22
+name = "CH22"
+signal_type="digital"
+range_lower = 0
+range_upper = 5
+scale = 0
+offset = 0
+fs = 0
+resample_factor = 1
+
+[[channel]]
+index = 23
+name = "CH23"
+signal_type="digital"
+range_lower = 0
+range_upper = 5
+scale = 0
+offset = 0
+fs = 0
+resample_factor = 1
+
+[[channel]]
+index = 24
+name = "CH24"
+signal_type="digital"
+range_lower = 0
+range_upper = 5
+scale = 0
+offset = 0
+fs = 0
+resample_factor = 1
+
+[[channel]]
+index = 25
+name = "CH25"
+signal_type="digital"
+range_lower = 0
+range_upper = 5
+scale = 0
+offset = 0
+fs = 0
+resample_factor = 1
+
+[[channel]]
+index = 26
+name = "CH26"
+signal_type="digital"
+range_lower = 0
+range_upper = 5
+scale = 0
+offset = 0
+fs = 0
+resample_factor = 1
+
+[[channel]]
+index = 27
+name = "CH27"
+signal_type="digital"
+range_lower = 0
+range_upper = 5
+scale = 0
+offset = 0
+fs = 0
+resample_factor = 1
+
+
+

@@ -73,10 +73,16 @@ class LiveThread():
             while self._run_measurement.is_set():
                 
                 # receive data udp data
-                data, addr = self.sock.recvfrom(self.rec_array_size)
+                try: 
+                    data, addr = self.sock.recvfrom(self.rec_array_size)
+                except Exception as error:
+                    print("error in receive udp: ", error)
                 
                 # parse data
-                self.channelDataContainer.runParsing(data, self.rec_array_size)
+                try:
+                    self.channelDataContainer.runParsing(data, self.rec_array_size)
+                except Exception as error:
+                    print("error in parse data: ", error)
                 
                 self.nr_of_receptions+=1;
                 
@@ -84,85 +90,92 @@ class LiveThread():
                 voltage_data = []
                 current_data = []
                 
+                
+                error_flag = 0;
+                
                 # every second time, send prepared data to client
-                if self.k ==1:
-                    
-                    # reset send buffer 
-                    send_buffer = []
-                    # transform each channel with scale and offset and assign it directly to the send_buffer
-                    for ch in self.loggerConfig.channels:
-                        # obtain index
-                        index = ch.channel_index
-                        # get nr of values for this channel
-                        nr_of_values_ch= np.int32(0.05*ch.fs/ch.resample_factor)
+                try: 
+                    if self.k ==1:
                         
-                        # print(f"nr of values for ch {index} : {nr_of_values_ch}")
-                         
-                        # check if corresponding channel data is available in channelDataContainer
-                        if (nr_of_values_ch>0 and np.int32(len(self.channelDataContainer.channels[index].data)/ch.resample_factor)==nr_of_values_ch):
+                        # reset send buffer 
+                        send_buffer = []
+                        # transform each channel with scale and offset and assign it directly to the send_buffer
+                        for ch in self.loggerConfig.channels:
+                            # obtain index
+                            index = ch.channel_index
+                            # get nr of values for this channel
+                            nr_of_values_ch= np.int32(0.05*ch.fs/ch.resample_factor)
                             
-                            # transform and downsample data as required
-                            if (ch.resample_factor>1):
-                                data_tmp = signal.decimate(np.float32(self.channelDataContainer.channels[index].data)*ch.scale+ch.offset, self.resample_factor);
+                            # print(f"nr of values for ch {index} : {nr_of_values_ch}")
+                            
+                            # check if corresponding channel data is available in channelDataContainer
+                            if (nr_of_values_ch>0 and np.int32(len(self.channelDataContainer.channels[index].data)/ch.resample_factor)==nr_of_values_ch):
+                                
+                                # transform and downsample data as required
+                                if (ch.resample_factor>1):
+                                    data_tmp = signal.decimate(np.float32(self.channelDataContainer.channels[index].data)*ch.scale+ch.offset, self.resample_factor);
+                                else:
+                                    data_tmp = np.float32(self.channelDataContainer.channels[index].data)*ch.scale+ch.offset
+                                # print(f"value for ch {ch.channel_index} : ", ch.channel_index,data_tmp[0:10])
+                                    
+                                    
+                                # append tmp data to send_buffer
+                                for i in range(len(data_tmp)):
+                                    send_buffer.append(data_tmp[i])
+                                    
+                                # if (index>=16):
+                                #     print("digital channel ", index-16)
+                                #     print(data_tmp)
+                                
                             else:
-                                data_tmp = np.float32(self.channelDataContainer.channels[index].data)*ch.scale+ch.offset
-                            # print(f"value for ch {ch.channel_index} : ", ch.channel_index,data_tmp[0:10])
-                                
-                                
-                            # append tmp data to send_buffer
-                            for i in range(len(data_tmp)):
-                                send_buffer.append(data_tmp[i])
-                                
-                            # if (index>=16):
-                            #     print("digital channel ", index-16)
-                            #     print(data_tmp)
+                                if (nr_of_values_ch>0):
+                                    print("Error: invalid nr of values for channel ", index)
+                                    print("nr of values measured: ", np.int32(len(self.channelDataContainer.channels[index].data)/ch.resample_factor))
+                                    print("nr_of_values_ch: ", nr_of_values_ch)
+                                    print("len data receive: ", len(data))
+                                    # error_flag = 1
+                                    # if (nr_of_values_ch>0):
+                                    
+                                    
+                        if error_flag==0:
+                            # send data to client
+                            send_data = np.asarray(send_buffer)
                             
-                        else:
-                            if (nr_of_values_ch>0):
-                                print("Error: invalid nr of values for channel ", index)
-                                print("nr of values measured: ", np.int32(len(self.channelDataContainer.channels[index].data)/ch.resample_factor))
-                                print("nr_of_values_ch: ", nr_of_values_ch)
-                                print("len data receive: ", len(data))
-                                # if (nr_of_values_ch>0):
-                                
-                                
-                                
-                    # send data to client
-                    send_data = np.asarray(send_buffer)
-                    
-                    self.socketio.emit('update_data', {'data': send_data.tolist()}, namespace='/test')
-                    
-                     # get voltage data
-                    ch = self.loggerConfig.channels[2]
-                    nr_of_values = np.int32(0.025*ch.fs);
-                    voltage_data = np.float32(self.channelDataContainer.channels[2].data[nr_of_values:nr_of_values*2])*ch.scale+ch.offset
-                    
-                    # get current data
-                    ch = self.loggerConfig.channels[3]
-                    nr_of_values = np.int32(0.025*ch.fs);
-                    current_data = np.float32(self.channelDataContainer.channels[3].data[nr_of_values:nr_of_values*2])*ch.scale+ch.offset
-       
+                            self.socketio.emit('update_data', {'data': send_data.tolist()}, namespace='/test')
+                            
+                            # get voltage data
+                            ch = self.loggerConfig.channels[2]
+                            nr_of_values = np.int32(0.025*ch.fs);
+                            voltage_data = np.float32(self.channelDataContainer.channels[2].data[nr_of_values:nr_of_values*2])*ch.scale+ch.offset
+                            
+                            # get current data
+                            ch = self.loggerConfig.channels[3]
+                            nr_of_values = np.int32(0.025*ch.fs);
+                            current_data = np.float32(self.channelDataContainer.channels[3].data[nr_of_values:nr_of_values*2])*ch.scale+ch.offset
+            
 
-                    # reset channelDataContainer
-                    self.channelDataContainer.resetBuffers()
-                            
-                    # reset k
-                    self.k  =0
-                    
-                elif self.k==0: 
-                    
-                    # get voltage data --> channel 2 (hardcoded)
-                    ch = self.loggerConfig.channels[2]
-                    nr_of_values = np.int32(0.025*ch.fs);
-                    
-                    voltage_data = np.float32(self.channelDataContainer.channels[2].data[0:nr_of_values])*ch.scale+ch.offset
-                    
-                    # get current data --> channel 3 (hardcoded)
-                    ch = self.loggerConfig.channels[3]
-                    nr_of_values = np.int32(0.025*ch.fs);
-                    current_data = np.float32(self.channelDataContainer.channels[3].data[0:nr_of_values])*ch.scale+ch.offset
-                    
-                    self.k+=1;       
+                            # reset channelDataContainer
+                            self.channelDataContainer.resetBuffers()
+                                    
+                            # reset k
+                            self.k  =0
+                        
+                    elif self.k==0: 
+                        
+                        # get voltage data --> channel 2 (hardcoded)
+                        ch = self.loggerConfig.channels[2]
+                        nr_of_values = np.int32(0.025*ch.fs);
+                        
+                        voltage_data = np.float32(self.channelDataContainer.channels[2].data[0:nr_of_values])*ch.scale+ch.offset
+                        
+                        # get current data --> channel 3 (hardcoded)
+                        ch = self.loggerConfig.channels[3]
+                        nr_of_values = np.int32(0.025*ch.fs);
+                        current_data = np.float32(self.channelDataContainer.channels[3].data[0:nr_of_values])*ch.scale+ch.offset
+                        
+                        self.k+=1;  
+                except Exception as error:
+                    print("error in sending: ", error)     
                        
 
                 # get voltage and current data
@@ -175,13 +188,13 @@ class LiveThread():
 
                     
                     condition = self.conditionFinder.run(voltage_data, current_data)
-                    # self.conditionTracker.add_condition(condition)
-                    # flag = self.conditionTracker.check_condition_changed()
-                    # if (flag):
-                    #     print("condition for t ime: ", self.nr_of_receptions*0.025, " : ", condition)
-                    #     print("=====================================")
-                except:
-                    print("Error in condition tracker")
+                    self.conditionTracker.add_condition(condition)
+                    flag = self.conditionTracker.check_condition_changed()
+                    if (flag):
+                        print("condition for t ime: ", self.nr_of_receptions*0.025, " : ", condition)
+                        print("=====================================")
+                except Exception as error:
+                    print("Error in condition tracker", error)
                     
                 # data preparation to send to client
 
@@ -206,8 +219,10 @@ class LiveThread():
     def startMeasurement(self):
         print("Live Thread: start measurement")
         # reset everything that is necessary
-        self._run_measurement.set()
-        
+        try: 
+            self._run_measurement.set()
+        except Exception as error:
+            print("start measurement fail", error)
     def stopMeasurement(self):
         print("Live Thread: stop measurement")
         self._run_measurement.clear()

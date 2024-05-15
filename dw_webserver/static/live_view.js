@@ -7,8 +7,98 @@ var nr_of_receive_values;
 var nr_of_analog_channels = 22;
 var switchStates = Array.from({length:nr_of_analog_channels}).fill(0);
 var colormap = ['#5f4690', '#38a6a5', '#1d6996', '#e17c05', '#0f8554', '#73af48', '#edad08','#cc503e', '#94346e', '#6f4070', '#666666','#88ccee', '#cc6677', '#ddcc77', '#117733', '#332288', '#aa4499', '#44aa99', '#999933', '#882255', '#661100', '#888888','#e58606', '#5d69b1', '#52bca3', '#99c945', '#cc61b0', '#24796c', '#daa51b', '#2f8ac4', '#764e9f', '#ed645a', '#a5aa99']
+var switchContainerArray = []
+var infoContainerArray = []
+
+function createInfoContainer(id, labelText) {
+    // Create container div
+    var containerDiv = document.createElement("div");
+    containerDiv.classList.add("col-3", "info-container"); // Add Bootstrap col-3 and info-container classes
+  
+    // Create center element
+    var centerElement = document.createElement("center");
+  
+    // Create paragraph for label
+    var labelParagraph = document.createElement("p");
+    labelParagraph.textContent = labelText;
+    labelParagraph.style.color = "#474747";
+    labelParagraph.style.fontWeight = "bold";
+    labelParagraph.style.marginBottom = "1px";
+  
+    // Create output element
+    var outputElement = document.createElement("output");
+    outputElement.id = "textCH" + id;
+    outputElement.setAttribute("type", "text");
+    outputElement.style.color = "grey";
+    outputElement.style.fontWeight = "bold";
+  
+    // Append label and output to center element
+    centerElement.appendChild(labelParagraph);
+    centerElement.appendChild(outputElement);
+  
+    // Append center element to container div
+    containerDiv.appendChild(centerElement);
+  
+    // Return the container div
+    return containerDiv;
+  }
+
+function createSwitchContainer(id, color,labelText) {
+    // Create container div
+    var containerDiv = document.createElement("div");
+    containerDiv.classList.add("col-6"); // Add Bootstrap col-5 class
+    containerDiv.style.margin = "0px"; // Set margin to 0px
+    containerDiv.style.padding = "0px"; // Set padding to 0px
+    containerDiv.index = id;
+  
+    // Create switch container div
+    var switchContainerDiv = document.createElement("div");
+    switchContainerDiv.classList.add("switch-container");
+    switchContainerDiv.id = "switchContainer" + id; // Set unique id
+    
+    // Create switch label paragraph
+    var switchLabel = document.createElement("p");
+    switchLabel.textContent = labelText;
+    switchLabel.classList.add("switch-label");
+    switchLabel.id = "switchLabel" + id; // Set unique id
+    switchLabel.style.color = color; // Set label color
+    
+    // Create label for switch
+    var label = document.createElement("label");
+    label.classList.add("switch");
+    
+    // Create switch input
+    var input = document.createElement("input");
+    input.type = "checkbox";
+    input.id = "switch" + id; // Set unique id
+    input.onclick = switchChanged; // Set onclick event
+    input.checked = true; // Checked by default
+    
+    // Create slider span
+    var sliderSpan = document.createElement("span");
+    sliderSpan.classList.add("slider", "round");
+    sliderSpan.style.width = "30px"; // Set width of the slider
+    sliderSpan.style.height = "17px"; // Set height of the slider
+    
+    // Append input and slider to label
+    label.appendChild(input);
+    label.appendChild(sliderSpan);
+    
+    // Append switch label and label to switch container
+    switchContainerDiv.appendChild(switchLabel);
+    switchContainerDiv.appendChild(label);
+    
+    // Append switch container to container div
+    containerDiv.appendChild(switchContainerDiv);
+  
+    // Return the container div
+    return containerDiv;
+  }
+  // Example usage:
 
 
+  
+ 
 
 class ChannelData{
     constructor(index,name, fs, nr_of_values_per_interval,nr_of_points){
@@ -146,6 +236,21 @@ function preparePlot(){
     // prepare data container
     channelDataArray.forEach((channel)=> plotData.push({x:channel.timeVector,y:channel.fifoBuffer.toArray(),type:'scattergl',name:channel.name,yaxis:channel.yaxis}))
 
+    var counter = 0;
+    for (let i = 0;i<nr_of_analog_channels;i++){
+
+        if (channelDataArray[i].fs>0){
+            switchContainerArray.push(createSwitchContainer(i, colormap[i],channelDataArray[i].name));
+            infoContainerArray.push(createInfoContainer(i,channelDataArray[i].name))
+            counter+=1;
+            console.log(switchContainerArray)
+            // Append the switch container  and infocontainer to corresponding to a parent element
+            document.getElementById("plotSettings").appendChild(switchContainerArray[switchContainerArray.length-1]);
+            document.getElementById("sensorMonitoring").appendChild(infoContainerArray[infoContainerArray.length-1])
+        }
+    }
+
+    console.log("plotData",plotData)
 
     // generate Plot
     Plotly.newPlot("live-chart", plotData, layout, {staticPlot:true});
@@ -241,38 +346,63 @@ function updateLampColor(lamp, color){
 // }
 
 function checkSwitches(){
-    var idSwitch = "switch"
-    var idText = "textCH"
+    var switchId ="switch";
+    var idText = "textCH";
+    var i = 0;
 
-    for (let i = 0;i<switchStates.length;i++){
-        var id_tmp = idSwitch+i;
-        var switch_tmp = document.getElementById(id_tmp);
-        if (switch_tmp.checked){
-            switchStates[i]=1;
-        } else{
-            switchStates[i]=0;
-            plotData[i].y = Array(channelDataArray[i].nr_of_points).fill(null);
-            channelDataArray[i].fifoBuffer.reset()
+    for (let i = 0;i<switchContainerArray.length;i++){
+        // console.log(switchContainerArray[i].index)
+        var ch_index = switchContainerArray[i].index
+        var inputElement = switchContainerArray[i].querySelector("input[type='checkbox']");
+        // console.log(inputElement.checked);
+        if (inputElement.checked){
+            switchStates[ch_index]=1;
+        }else{
+            switchStates[ch_index]=0;
+            plotData[ch_index].y = Array(channelDataArray[ch_index].nr_of_points).fill(null);
             textField = document.getElementById(idText+i);
             textField.value="";
-
         }
+        // var switch_tmp = document.getElementById();
+        // var ch_index = switchContainerArray[i].index;
+        // console.log("ch_index", ch_index)
+        // if (switch_tmp.checked){
+        //     switchStates[i]=1;
+        // }else{
+        //     switchStates[i]=0;
+        //     plotData[ch_index].y = Array(channelDataArray[ch_index].nr_of_points).fill(null);
+        // }
     }
+  
+    // for (let i = 0;i<switchStates.length;i++){
+    //     var id_tmp = idSwitch+i;
+    //     var switch_tmp = document.getElementById(id_tmp);
+    //     if (switch_tmp.checked){
+    //         switchStates[i]=1;
+    //     } else{
+    //         switchStates[i]=0;
+    //         plotData[i].y = Array(channelDataArray[i].nr_of_points).fill(null);
+    //         channelDataArray[i].fifoBuffer.reset()
+    //         textField = document.getElementById(idText+i);
+    //         textField.value="";
+
+    //     }
+    // }
 
     console.log("analog switches states: ", switchStates)
 }
 
-function setSwitchNames(){
-    console.log("set switch names")
-    var idSwitch = "switchLabel";
+// function setSwitchNames(){
+//     console.log("set switch names")
+//     var idSwitch = "switchLabel";
 
-    for (let i = 0;i<nr_of_analog_channels;i++){
+//     for (let i = 0;i<nr_of_analog_channels;i++){
 
-        textField = document.getElementById(idSwitch+i);
-        textField.innerText = channelDataArray[i].name;
-        console.log(textField.innterText)
-    }
-}
+//         textField = document.getElementById(idSwitch+i);
+//         textField.innerText = channelDataArray[i].name;
+//         console.log(textField.innterText)
+//     }
+// }
 
 
 function switchChanged() {
@@ -432,7 +562,7 @@ window.onload = function() {
         console.log("nr of receive points", nr_of_receive_values)
 
         // set switch names
-        setSwitchNames();
+        // setSwitchNames();
 
         // check switches
         checkSwitches();
