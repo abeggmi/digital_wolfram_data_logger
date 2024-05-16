@@ -29,7 +29,7 @@ class SocketApp:
         self.sensor = "Roman"
         self.data_loaded = False
         self.usb_drive = ""
-        self.weld_mode = 0 # 0: normal #1: orbital
+        self.weld_mode = 1 # 0: normal #1: orbital
         
         
         # status
@@ -194,7 +194,7 @@ class SocketApp:
                 
  
             
-            return jsonify({"channels":[ch.__dict__ for ch in self.loggerConfig.channels]})
+            return jsonify({"channels":[ch.__dict__ for ch in self.loggerConfig.channels],"weld_mode":self.weld_mode})
         
         # Live Page Loaded
         @self.app.route('/load_live_page', methods=['POST'])
@@ -274,7 +274,15 @@ class SocketApp:
                 self.stop_live_measurement()
             
             # You can perform other actions here
-            return jsonify({'message': 'Button Clear Clicked!'})  
+            return jsonify({'message': 'Button Clear Clicked!'}) 
+        
+        @self.app.route('/get_weld_mode_live', methods=['GET'])
+        def get_weld_mode_live():
+
+    
+            return jsonify({"weld_mode":self.weld_mode})
+        
+         
     
     # REPLAY MODE
     def register_socket_events_replay_mode(self):
@@ -375,9 +383,6 @@ class SocketApp:
                 print("File created after ", target_date)
                 legal_data, self.loggerConfig = self.replayMode.load_data(file_path)
                 
-               
-                
-        
             # notify legality of data
             if legal_data:
                 status = "Data is legal"
@@ -407,6 +412,38 @@ class SocketApp:
             print("selected speed", replay_speed)
             self.replayMode.setReplaySpeed(replay_speed)
             return jsonify({'message': f'Textfield Value: {textfield_value}'})  
+        
+          # Get the list of available files
+        @self.app.route('/get_channel_info_replay', methods=['GET'])
+        def get_channel_data_replay():
+
+            print("get channel info replay at start")
+            
+            fs = []
+            
+            if self.weld_mode==0:
+                with open("config.toml", 'r') as f:
+                    config = toml.load(f)
+            elif self.weld_mode==1:
+                with open("config_orbital.toml", 'r') as f:
+                    config = toml.load(f)
+                print("orbital mode")
+                
+            # get configuration
+            self.loggerConfig.reset()
+            self.loggerConfig.setConfig(config)
+            
+            # print(self.loggerConfig.channels)
+            self.liveMode.setLoggerConfig(self.loggerConfig)
+ 
+            
+            return jsonify({"channels":[ch.__dict__ for ch in self.loggerConfig.channels], "weld_mode":self.weld_mode})
+        
+        @self.app.route('/get_weld_mode_replay', methods=['GET'])
+        def get_weld_mode_replay():
+
+    
+            return jsonify({"weld_mode":self.weld_mode})
                 
                 
      # File Transfer

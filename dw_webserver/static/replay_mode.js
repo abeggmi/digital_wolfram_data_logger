@@ -1,13 +1,103 @@
 
 // global variables
 var channelDataArray=[]
-var shadedRegion;
+var shadedRegions;
 var layout;
 var plotData=[];
 var nr_of_receive_values;
 var nr_of_analog_channels = 22;
 var switchStates = Array.from({length:nr_of_analog_channels}).fill(0);
 var colormap = ['#5f4690', '#38a6a5', '#1d6996', '#e17c05', '#0f8554', '#73af48', '#edad08','#cc503e', '#94346e', '#6f4070', '#666666','#88ccee', '#cc6677', '#ddcc77', '#117733', '#332288', '#aa4499', '#44aa99', '#999933', '#882255', '#661100', '#888888','#e58606', '#5d69b1', '#52bca3', '#99c945', '#cc61b0', '#24796c', '#daa51b', '#2f8ac4', '#764e9f', '#ed645a', '#a5aa99']
+var switchContainerArray = []
+var infoContainerArray = []
+var weld_mode = 0 // 0: normal, 1: orbital
+
+function createInfoContainer(id, labelText) {
+    // Create container div
+    var containerDiv = document.createElement("div");
+    containerDiv.classList.add("col-3", "info-container"); // Add Bootstrap col-3 and info-container classes
+    containerDiv.index = id;
+    // Create center element
+    var centerElement = document.createElement("center");
+  
+    // Create paragraph for label
+    var labelParagraph = document.createElement("p");
+    labelParagraph.textContent = labelText;
+    labelParagraph.style.color = "#474747";
+    labelParagraph.style.fontWeight = "bold";
+    labelParagraph.style.marginBottom = "1px";
+  
+    // Create output element
+    var outputElement = document.createElement("output");
+    outputElement.id = "textCH" + id;
+    outputElement.setAttribute("type", "text");
+    outputElement.style.color = "grey";
+    outputElement.style.fontWeight = "bold";
+  
+    // Append label and output to center element
+    centerElement.appendChild(labelParagraph);
+    centerElement.appendChild(outputElement);
+  
+    // Append center element to container div
+    containerDiv.appendChild(centerElement);
+  
+    // Return the container div
+    return containerDiv;
+}
+
+function createSwitchContainer(id, color,labelText) {
+    // Create container div
+    var containerDiv = document.createElement("div");
+    containerDiv.classList.add("col-6"); // Add Bootstrap col-5 class
+    containerDiv.style.margin = "0px"; // Set margin to 0px
+    containerDiv.style.padding = "0px"; // Set padding to 0px
+    containerDiv.index = id;
+    containerDiv.name = labelText;
+  
+    // Create switch container div
+    var switchContainerDiv = document.createElement("div");
+    switchContainerDiv.classList.add("switch-container");
+    switchContainerDiv.id = "switchContainer" + id; // Set unique id
+    
+    // Create switch label paragraph
+    var switchLabel = document.createElement("p");
+    switchLabel.textContent = labelText;
+    switchLabel.classList.add("switch-label");
+    switchLabel.id = "switchLabel" + id; // Set unique id
+    switchLabel.style.color = color; // Set label color
+    
+    // Create label for switch
+    var label = document.createElement("label");
+    label.classList.add("switch");
+    
+    // Create switch input
+    var input = document.createElement("input");
+    input.type = "checkbox";
+    input.id = "switch" + id; // Set unique id
+    input.onclick = switchChanged; // Set onclick event
+    input.checked = false; // Checked by default
+    
+    // Create slider span
+    var sliderSpan = document.createElement("span");
+    sliderSpan.classList.add("slider", "round");
+    sliderSpan.style.width = "30px"; // Set width of the slider
+    sliderSpan.style.height = "17px"; // Set height of the slider
+    
+    // Append input and slider to label
+    label.appendChild(input);
+    label.appendChild(sliderSpan);
+    
+    // Append switch label and label to switch container
+    switchContainerDiv.appendChild(switchLabel);
+    switchContainerDiv.appendChild(label);
+    
+    // Append switch container to container div
+    containerDiv.appendChild(switchContainerDiv);
+  
+    // Return the container div
+    return containerDiv;
+  }
+
 // Channel Data Class
 class ChannelData{
     constructor(index,name, fs, nr_of_values_per_interval,nr_of_points){
@@ -92,7 +182,6 @@ timeVector2.push(time2);
 
 
 // global variables
-
 var tur_ongoing = 0;                                    // 0: no turbulence, 1: turbulence ongoing
 var measurement_running = 0;
 var measurement_restart = 0;
@@ -108,20 +197,6 @@ var k = 0;
 // Definition of Websocket
 var socket = io.connect('http://' + document.domain + ':' + location.port + '/test');
 
-// var fifoBuffer1 = new FifoBuffer(nr_of_points);
-// var fifoBuffer2 = new FifoBuffer(nr_of_points);
-// var fifoBuffer3 = new FifoBuffer(nr_of_points2);
-// var fifoBuffer4 = new FifoBuffer(nr_of_points2);
-// var fifoBuffer5 = new FifoBuffer(nr_of_points2);
-// var fifoBuffer6 = new FifoBuffer(nr_of_points2);
-
-// state of switches
-// var voltageSwitchState = 1;
-// var currentSwitchState = 1;
-// var switch1State = 0;
-// var switch2State = 0;
-// var switch3State = 0;
-// var switch4State = 0;
 
 function preparePlot(){
     // Prepare Plot
@@ -148,7 +223,37 @@ function preparePlot(){
 
 
     // prepare data container
-    // channelDataArray.forEach((channel)=> plotData.push({x:channel.timeVector,y:channel.fifoBuffer.toArray(),type:'scattergl',name:channel.name,yaxis:channel.yaxis}))
+    channelDataArray.forEach((channel)=> plotData.push({x:channel.timeVector,y:channel.fifoBuffer.toArray(),type:'scattergl',name:channel.name,yaxis:channel.yaxis}))
+
+    var counter = 0;
+    for (let i = 0;i<nr_of_analog_channels;i++){
+
+        if (channelDataArray[i].fs>0){
+            switchContainerArray.push(createSwitchContainer(i, colormap[i],channelDataArray[i].name));
+            infoContainerArray.push(createInfoContainer(i,channelDataArray[i].name))
+            counter+=1;
+
+            // Append the switch container  and infocontainer to corresponding to a parent element
+            document.getElementById("plotSettings").appendChild(switchContainerArray[switchContainerArray.length-1]);
+            document.getElementById("sensorMonitoring").appendChild(infoContainerArray[infoContainerArray.length-1])
+        }
+    }
+
+    
+    for (let i = 0;i<switchContainerArray.length;i++){
+        var name = switchContainerArray[i].name;
+
+        if (name=='Voltage' || name=='Current'){
+            switchContainerArray[i].querySelector("input[type='checkbox']").checked=true;
+        }
+        if (weld_mode==1){
+            if (name=='Motor I' || name=='Motor V' || name=='Tacho' || name=='Endswitch'){
+                switchContainerArray[i].querySelector("input[type='checkbox']").checked=true;
+            }
+        }
+    }
+    
+    
 
     // generate Plot
     Plotly.newPlot("replay-chart", plotData, layout, {staticPlot:true});
@@ -156,55 +261,6 @@ function preparePlot(){
 
 }
 
-
-
-// data container for chart
-// var data = [{
-//     x: timeVector, 
-//     y: fifoBuffer1.toArray(), 
-//     type: 'scattergl',
-//     name: 'Voltage',
-//     yaxis: 'y1'
-// },
-// {
-//     x: timeVector, 
-//     y: fifoBuffer2.toArray(), 
-//     type: 'scattergl',
-//     name: 'Current',
-//     yaxis: 'y1'
-// },
-// {
-//     x: timeVector2, 
-//     y: fifoBuffer3.toArray(), 
-//     type: 'scattergl',
-//     name: 'An1',
-//     yaxis: 'y2'
-// },
-// {
-//     x: timeVector2, 
-//     y: fifoBuffer4.toArray(), 
-//     type: 'scattergl',
-//     name: 'An2',
-//     yaxis: 'y2'
-// },
-// {
-//     x: timeVector2, 
-//     y: fifoBuffer5.toArray(), 
-//     type: 'scattergl',
-//     name: 'An3',
-//     yaxis: 'y2'
-// },
-// {
-//     x: timeVector2, 
-//     y: fifoBuffer6.toArray(), 
-//     type: 'scattergl',
-//     name: 'An4',
-//     yaxis: 'y2'
-// }
-
-// ]; 
-
-// Plotly.newPlot("replay-chart", data, layout, {staticPlot:true});
 
 // general functions
 function updateLampColor(lamp, color){
@@ -230,131 +286,45 @@ function updateLampColor(lamp, color){
   }
 
   function checkSwitches(){
-    var idSwitch = "switch"
-    var idText = "textCH"
+    var switchId ="switch";
+    var idText = "textCH";
+    var i = 0;
 
-    for (let i = 0;i<switchStates.length;i++){
-        var id_tmp = idSwitch+i;
-        var switch_tmp = document.getElementById(id_tmp);
-        if (switch_tmp.checked){
-            switchStates[i]=1;
-        } else{
-            switchStates[i]=0;
-            if (data_loaded){
-                plotData[i].y = Array(channelDataArray[i].nr_of_points).fill(null);
-                channelDataArray[i].fifoBuffer.reset()
-            }
-            textField = document.getElementById(idText+i);
-            textField.value="";
+    for (let i = 0;i<switchContainerArray.length;i++){
 
+        var ch_index = switchContainerArray[i].index
+        var inputElement = switchContainerArray[i].querySelector("input[type='checkbox']");
+
+        if (inputElement.checked){
+            switchStates[ch_index]=1;
+        }else{
+            switchStates[ch_index]=0;
+            plotData[ch_index].y = Array(channelDataArray[ch_index].nr_of_points).fill(null);
+            textField = document.getElementById(idText+ch_index);
+            textField.textContent="";
         }
-    }
 
-    //console.log("analog switches states: ", switchStates)
+    }
+  
+
+
+
 }
 
 
 function switchChanged() {
    
-    //console.log("Analog Switch Changed");
+
     checkSwitches();
 }
 
-
-// Switch event listeners
-// function voltageSwitchChanged() {
-    
-//     //console.log("Voltage Switch Changed");
-//     var voltageSwitch = document.getElementById('voltageSwitch');
-    
-//     if (voltageSwitch.checked){
-//         voltageSwitchState = 1;
-//     }else{
-//         voltageSwitchState = 0;
-//     }
-    
-// }
-
-   
-// function currentSwitchChanged() {
-    
-//     //console.log("Current Switch Changed");
-//     var currentSwitch = document.getElementById('currentSwitch');
-    
-//     if (currentSwitch.checked){
-//         currentSwitchState = 1;
-//     }else{
-//         currentSwitchState = 0;
-//     }
-    
-// }
-
-// function switch1Changed() {
-   
-//     //console.log("Analog 1 Switch Changed");
-//     var switch1 = document.getElementById('switch1');
-
-//     if (switch1.checked){
-//         switch1State = 1;
-//     }else{
-//         switch1State = 0;
-//     }
-    
-// }
-
-// function switch2Changed() {
-
-//     //console.log("Analog 2 Switch Changed");
-
-//     var switch2 = document.getElementById('switch2');
-
-//     if (switch2.checked){
-//         switch2State = 1;
-//     }else{
-//         switch2State = 0;
-//     }
-
-// }
-
-// function switch3Changed() {
-
-//     //console.log("Analog 3 Switch Changed");
-
-//     var switch3 = document.getElementById('switch3');
-
-//     if (switch3.checked){
-//         switch3State = 1;
-//     }else{
-//         switch3State = 0;
-//     }
-
-// }
-
-// function switch4Changed() {
-
-//     //console.log("Analog 4 Switch Changed");
-
-//     var switch4 = document.getElementById('switch4');
-
-//     if (switch4.checked){
-//         switch4State = 1;
-//     }else{
-//         switch4State = 0;
-//     }
-// }
-  
-  
-
 socket.on('connect', function() {
-    //////console.log('Connected to server');
+    
 });
 
 socket.on('update_dashboard',function(msg){
 
     // Dashboard string
-    //console.log("Dashboard Message", msg.data);
-    //console.log("Dashboard Message color", msg.color);
-
     const newLine = document.createElement('div');
     newLine.textContent = msg.data;
     newLine.style.backgroundColor = msg.color;
@@ -368,7 +338,7 @@ socket.on('update_dashboard',function(msg){
 
 socket.on('replay_finished',function(msg){
 
-    //console.log("replay finished")
+
     var button = document.getElementById("btnStartPause");
     button.textContent = "Start";
     measurement_running = 0;
@@ -410,7 +380,6 @@ socket.on('update_data_replay', function(msg) {
         if (i == shadedRegions.length-1){
             // check if turbulence is ongoing
             if (tur_ongoing == 1){
-                //console.log("time",index*0.05);
                 shadedRegions[i].x0 = shadedRegions[i].x0-500/resample_factor*1/samplingRate1;
                 shadedRegions[i].x1 = 4;
             }else{
@@ -430,7 +399,7 @@ socket.on('update_data_replay', function(msg) {
     const currentTime = performance.now();
     const timeElapsed = currentTime - lastUpdateTimestamp;
 
-    //console.log('Time elapsed:', timeElapsed);
+  
     lastUpdateTimestamp = currentTime;
 
     elapsed_times[k]=timeElapsed
@@ -450,8 +419,7 @@ socket.on('update_data_replay', function(msg) {
      index_data = 0;
      channelDataArray.forEach((channel)=>{
  
-         // //console.log("channel: ", channel.index);
-         // //console.log("analog Switch State for channel: ",switchStates[channel.index]==1 )
+       
          if (switchStates[channel.index]==1 && channel.nr_of_values_per_interval){
              // extract correct data from msg and push it to fifoBuffer
              if (channel.fs>400 && resample_factor>1){
@@ -459,8 +427,7 @@ socket.on('update_data_replay', function(msg) {
                  channel.fifoBuffer.push(dataForDataSet);
              }else{
                  const dataForDataSet = msg.data.slice(index_data,index_data+channel.nr_of_values_per_interval)
-                //  //console.log("ch", channel.index)
-                //  //console.log("length data ", dataForDataSet.length)
+
                  channel.fifoBuffer.push(dataForDataSet);
              }
  
@@ -472,7 +439,7 @@ socket.on('update_data_replay', function(msg) {
              let lastValue = plotData[channel.index].y[channel.nr_of_points-1];
              var id = "textCH"+channel.index;
              textField = document.getElementById(id);
-             textField.value = lastValue.toFixed(1);
+             textField.textContent = lastValue.toFixed(1);
  
          }
  
@@ -539,7 +506,7 @@ function resetPlot(){
 
 
 socket.on('update_channel_info', function(msg) {
-    //console.log("Channel Info", msg.channels)
+
 
     // reset channel info
     channelDataArray=[]
@@ -556,29 +523,22 @@ socket.on('update_channel_info', function(msg) {
     // react plot
     Plotly.react("replay-chart", plotData, layout, {staticPlot:true});
 
-    //console.log("plotData", plotData)
-
     // obtain nr of values that are reception for each interval
     nr_of_receive_values = 0;
     channelDataArray.forEach((channel)=> nr_of_receive_values+=channel.nr_of_values_per_interval);
 
-    //console.log(channelDataArray)
-
-    //console.log("nr of receive points", nr_of_receive_values)
 
     // check switches
     checkSwitches();
 
-    //console.log("analog Switches: ", switchStates);
 
 
 });
 
 
 socket.on('update_status', function(msg) {
-    //console.log("Status Message", msg.data)
+
     var lamp = document.getElementById("statusLamp");
-    ////console.log("Status Lamp: ", lamp)
     updateLampColor(lamp, msg.data);
 
 
@@ -586,7 +546,7 @@ socket.on('update_status', function(msg) {
 
 
 socket.on('update_status_ASM', function(msg) {
-    //////console.log("ASM Message", msg.data)
+
     if (msg.data == 1){
         var text = "HF";
     }else if (msg.data == 2){
@@ -598,15 +558,11 @@ socket.on('update_status_ASM', function(msg) {
 });
 
 socket.on('update_status_ASL', function(msg) {
-    //console.log("ASL Message", msg.data)
-    //////console.log("ASL Message", msg.data)
     var lamp = document.getElementById("statusLampASL");
-    ////console.log("Status Lamp ASL: ", lamp)
     updateLampColor(lamp,msg.data);
 });
 
 socket.on('update_status_IMO', function(msg) {
-    //////console.log("IMO Message", msg.data)
     if (msg.data==1){
         var text = "DC";
     }else if (msg.data==2){
@@ -618,7 +574,7 @@ socket.on('update_status_IMO', function(msg) {
 });
 
 socket.on('update_status_POL', function(msg) {
-    //////console.log("POL Message", msg.data)
+
     if (msg.data==1){
         var text = "DCEN";
     }else if (msg.data==2){
@@ -641,12 +597,9 @@ socket.on('update_status_AUA', function(msg) {
 });
 
 socket.on('update_status_TUR', function(msg) {
-    //////console.log("TUR Message", msg.data)
+
     if (msg.data==1){
         tur_ongoing = 1;
-        //console.log("TUR Startzed at",index*0.05)
-        ////console.log("TUR Started")
-        ////console.log("Shaded Regions", layout.shapes);
         var shadedRegion = {
             type: 'rect',
             xref: 'x',
@@ -667,7 +620,7 @@ socket.on('update_status_TUR', function(msg) {
     }else{
        
         tur_ongoing = 0;
-        //console.log("TUR Stopped at",index*0.05)
+
     }
     var lamp = document.getElementById("statusLampTUR");
     if (msg.data==1){
@@ -694,7 +647,6 @@ $(document).ready(function () {
             return
         }
 
-        //console.log("Star/Pause Replay");
         if (button.textContent === "Start") {
             button.textContent = "Pause";
             if (measurement_restart == 1){
@@ -710,7 +662,7 @@ $(document).ready(function () {
 
             // make plot interactive
             
-            //console.log("Plotly.react")
+
             Plotly.react('replay-chart',plotData,layout, {staticPlot:false});
         }
 
@@ -727,7 +679,7 @@ $(document).ready(function () {
             url: '/btn_replay_start_click',
             //data: { textfield: textfieldValue },
             success: function(response) {
-                //console.log(response);
+
             },
             error: function(error) {
                 console.error('Error:', error);
@@ -748,8 +700,9 @@ function resetAll(){
      // clear output Texts Sensor Monitoring
      var id = "textCH";
 
-    for (let i = 0;i<nr_of_analog_channels;i++){
-        document.getElementById(id+i).value = "";
+    for (let i = 0;i<infoContainerArray.length;i++){
+        ch_index = infoContainerArray[i].index;
+        document.getElementById(id+ch_index).value = "";
     }
 
      // clear status Lamps
@@ -856,8 +809,41 @@ window.onload = function() {
         }
     });
 
+
+    fetch('/get_channel_info_replay')
+    .then(response => response.json())
+    .then(data => {
+
+
+        weld_mode = data.weld_mode
+
+
+        data.channels.forEach((channel)=> channelDataArray.push(new ChannelData(channel.channel_index,channel.name,channel.fs/channel.resample_factor,channel.fs/channel.resample_factor*0.05,channel.fs/channel.resample_factor*duration)));
+
+
+        // prepare plot according to channel data
+        preparePlot();
+        nr_of_receive_values = 0;
+        channelDataArray.forEach((channel)=> nr_of_receive_values+=channel.nr_of_values_per_interval);
+
+
+
+        // set switch names
+        // setSwitchNames();
+
+        // check switches
+        checkSwitches();
+
+
+
+    })
+    .catch(error => {
+        console.error('Error fetching data:', error);
+    });
+
+
     fetchAvailableFiles();
-    preparePlot();
+    // preparePlot();
     
 
 
@@ -865,7 +851,7 @@ window.onload = function() {
 };
 
 window.onunload=function(){
-  //console.log("Unload Replay Page");
+
   data_loaded = false;
 
   $.ajax({
@@ -887,7 +873,7 @@ function loadFile() {
     url: '/load_file',
     data: { textfield: selectedFile },
     success: function(response) {
-        //console.log(response);
+   
         data_loaded = true;
     },
     error: function(error) {
