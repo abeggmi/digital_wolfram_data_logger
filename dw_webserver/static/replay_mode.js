@@ -702,7 +702,7 @@ function resetAll(){
 
     for (let i = 0;i<infoContainerArray.length;i++){
         ch_index = infoContainerArray[i].index;
-        document.getElementById(id+ch_index).value = "";
+        document.getElementById(id+ch_index).textContent = "";
     }
 
      // clear status Lamps

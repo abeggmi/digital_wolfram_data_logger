@@ -16,7 +16,7 @@ function createInfoContainer(id, labelText) {
     // Create container div
     var containerDiv = document.createElement("div");
     containerDiv.classList.add("col-3", "info-container"); // Add Bootstrap col-3 and info-container classes
-  
+    containerDiv.index = id;
     // Create center element
     var centerElement = document.createElement("center");
   
@@ -539,6 +539,7 @@ socket.on('update_data', function(msg) {
     if (k>=100){
         k=0;
         var average_time_elapsed = calculateAverage(elapsed_times);
+        console.log("averate time elapsed: ", average_time_elapsed)
 
     }
 
@@ -828,7 +829,8 @@ function clearAll(){
 
     for (let i = 0;i<infoContainerArray.length;i++){
         ch_index = infoContainerArray[i].index;
-        document.getElementById(id+ch_index).value = "";
+        console.log("ch_index:", ch_index)
+        document.getElementById(id+ch_index).textContent = "";
     }
 
 
