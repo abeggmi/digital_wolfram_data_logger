@@ -6,6 +6,22 @@ import scipy.signal as signal
 import time
 import os
 import platform
+from numba import njit
+
+def bytes_to_int(data, i):
+    # Extract two bytes from the data starting at index i
+    byte1 = data[i]
+    byte2 = data[i + 1]
+
+    # Convert bytes to an integer, considering little-endian order
+    value = (byte2 << 8) | byte1
+
+    # If the number is signed and the most significant bit is set, convert to negative
+    if value & 0x8000:  # Check if the highest bit is set for a signed 16-bit integer
+        value -= 65536
+
+    return value
+
 
 class ChannelData():
     
@@ -22,6 +38,8 @@ class ChannelData():
         
     def appendData(self,item):
         
+        self.data.extend(item)
+    def appendDataSingle(self,item):
         self.data.append(item)
     
     def appendTimestamp (self,timestamp):
@@ -70,8 +88,7 @@ class ChannelDataContainer():
             self.channel_num_values.append(0);
             self.timestamps.append([])
             
-            
-        
+                  
      
     def checkLegality(self):
         
@@ -98,10 +115,11 @@ class ChannelDataContainer():
             self.timestamps.append([])
         
 
-
     def runParsing(self, data, num_bytes):
-
+        
         index = 0;
+        counter = 0;
+        total_time = 0;
         # print("==========================================================")
         while(index<num_bytes):
             
@@ -111,8 +129,9 @@ class ChannelDataContainer():
             # print("channel: ", channel)
             
             # get number of values
-            nr_of_values = int.from_bytes(data[index:index+2], byteorder='little', signed=False)
-            # print("nr of values = ", nr_of_values)
+            nr_of_values = bytes_to_int(data,index)
+
+
             if (self.channel_num_values[channel]>0 and self.channel_num_values[channel]!=nr_of_values):
                 print("inconsistent data")
             
@@ -126,9 +145,10 @@ class ChannelDataContainer():
                 self.channel_num_values[channel]=nr_of_values
                 self.channels[channel].appendTimestamp(timestamp)
                 self.timestamps[channel].append(np.float32(timestamp/10000))
-                for i in range(nr_of_values):
-                    self.channels[channel].appendData(int.from_bytes(data[index:index+2], byteorder='little',signed='True'))
-                    index+=2;
+                result=self.parseArray(data[index:index+2*nr_of_values],nr_of_values)
+                index+=nr_of_values*2
+                self.channels[channel].appendData(result)
+               
             elif(channel==16):
                 
                 for i in range(16,16+12):
@@ -141,18 +161,34 @@ class ChannelDataContainer():
                     upper_byte = data[index+1]
                     for j in range(16,16+12):
                         if ((j-16)<8):
-                            self.channels[j].appendData((lower_byte>>(j-16))&0b1)
+                            self.channels[j].appendDataSingle((lower_byte>>(j-16))&0b1)
                         else:
-                            self.channels[j].appendData((upper_byte>>(j-16-8))&0b1)
+                            self.channels[j].appendDataSingle((upper_byte>>(j-16-8))&0b1)
                         
                     index+=2                
             else:
                 print("Error: illegal channel number")
                 
-       
-                
-        # print(self.channel_num_values)
-        # print(self.channel_fs)
+
+        
+   
+    @staticmethod
+    @njit
+    def testJit(data, num_bytes):
+        dummy = 0
+        for i in range(num_bytes//2):
+            # Extract two bytes from the data starting at index i
+            byte1 = data[i]
+            byte2 = data[i + 1]
+
+            # Convert bytes to an integer, considering little-endian order
+            value = (byte2 << 8) | byte1
+
+            # If the number is signed and the most significant bit is set, convert to negative
+            if value & 0x8000:  # Check if the highest bit is set for a signed 16-bit integer
+                value -= 65536  # Convert to negative value
+            # dummy = int.from_bytes(data[i:i+2], byteorder='little',signed='True')
+            # dummy = int.from_bytes(data[i:i+2], byteorder='little', signed=True)
         
     def getChannelFs(self):
         
@@ -161,23 +197,45 @@ class ChannelDataContainer():
                 self.channel_fs[i] = np.round(1/np.mean(np.diff(self.timestamps[i]))*self.channel_num_values[i]/100,0)*100           
         
         return self.channel_fs
+    @staticmethod
+    @njit
+    def parseArray(data,nr_of_values):
+        result = np.zeros(nr_of_values, dtype=np.int16)
+        for i in range(nr_of_values):
+            byte1 = data[2*i]
+            byte2 = data[2*i + 1]
+            value = (byte2 << 8) | byte1
+            if value & 0x8000:
+                value -= 65536
+                
+            result[i] = value
+        
+        return result
                 
         
 
-def load_data(file_path):
+def load_data(file_path, old):
     
+
     with open(file_path,"rb") as file:
      data = file.read()
-     
+
     num_bytes = len(data)
     
-    channelDataContainer = ChannelDataContainer()
-    channelDataContainer.runParsing(data,num_bytes)
-
+    channelDataContainer = ChannelDataContainer(28)
+    if (old==0):
+        channelDataContainer.runParsing(data,num_bytes)
+    else:
+        channelDataContainer.runParsingOld(data,num_bytes)
+    # start = time.time()
+    # for i in range(10):
+    #     # channelDataContainer.testJit(data,num_bytes)
+    # stop = time.time()
+    # print("testJit: ", (stop-start)/10)
     
     
-    voltage_values= np.float32(channelDataContainer.dataCH2)/250;#signal.decimate(voltage_values, 4)/2500
-    current_values = np.float32(channelDataContainer.dataCH3)/2500#signal.decimate(current_values, 4)/2500
+    # voltage_values= np.float32(channelDataContainer.dataCH2)/250;#signal.decimate(voltage_values, 4)/2500
+    # current_values = np.float32(channelDataContainer.dataCH3)/2500#signal.decimate(current_values, 4)/2500
     
     
     legal_data = channelDataContainer.checkLegality()

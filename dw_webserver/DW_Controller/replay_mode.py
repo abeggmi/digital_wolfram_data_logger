@@ -5,16 +5,17 @@ import time
 from flask import Flask, render_template, jsonify, request
 from flask_socketio import SocketIO, emit
 
-from DW_Classes.DW_Condition_Classes import DataHandler
-from condition_tracker import ConditionTracker
+# from DW_Model.model import DWModel
+from DW_Controller.condition_tracker import ConditionTracker
 from  scipy import signal
-from load_data import ChannelDataContainer, load_data_old
+from DW_Controller.load_data import ChannelDataContainer, load_data_old
 import numpy as np
 import eventlet
 
 class ReplayThread():
     # constructor
-    def __init__(self, socketio, loggerConfig,namespace='/test'):
+    def __init__(self, model,socketio, loggerConfig,namespace='/test'):
+        self.model = model          # model object: DWModel
         self._stop_thread = Event()
         self._replay_running = Event()
         self._stop_thread.clear()
@@ -24,7 +25,7 @@ class ReplayThread():
         self.loggerConfig = loggerConfig
         
         # data container used for condition finding
-        self.conditionFinder = DataHandler()
+        # self.conditionFinder = DataHandler()
         self.conditionTracker = ConditionTracker(self.socketio)
         self.channelDataContainer = ChannelDataContainer(self.loggerConfig.nr_of_channels)
         self.voltage_data = None
@@ -90,7 +91,7 @@ class ReplayThread():
                     offset = self.index*2000+i*1000; # HARDCODED!!
                     # offset = self.index*self.channelDataContainer.channel_num_values[2]/2*self.resample_factor+i*self.channelDataContainer.channel_num_values[2]
                     try:
-                        condition = self.conditionFinder.run(self.voltage_data[offset:offset+1000],self.current_data[offset:offset+1000])                
+                        condition = self.model.evaluateData(self.voltage_data[offset:offset+1000],self.current_data[offset:offset+1000])                
                         self.conditionTracker.add_condition(condition)
                         flag =self. conditionTracker.check_condition_changed()
                         if (flag):
@@ -193,7 +194,7 @@ class ReplayThread():
         
     def reset(self):
         self.index = 0
-        self.conditionFinder = DataHandler()
+        self.model.dw_algorithm.reset()
         self.conditionTracker.reset_conditions()
         # self.channelDataContainer.resetBuffers()
         # self.voltage_data = None

@@ -3,17 +3,19 @@ from threading import Event
 import time 
 from flask_socketio import SocketIO, emit
 import eventlet
-from load_data import ChannelDataContainer
+from DW_Controller.load_data import ChannelDataContainer
 from DW_Classes.DW_Condition_Classes import DataHandler
-from condition_tracker import ConditionTracker
+from DW_Controller.condition_tracker import ConditionTracker
+from DW_Model.dw_model import DWModel
 import socket
 import numpy as np
 import scipy.signal as signal
 
 class LiveThread():
     # constructor
-    def __init__(self ,socketio, loggerConfig,namespace='/test'):
+    def __init__(self ,model,socketio, loggerConfig,namespace='/test'):
        
+        self.model = model              # model object: DWModel
         self._run_measurement = Event()
         self._stop_thread = Event()
         self._stop_thread.clear()
@@ -23,7 +25,7 @@ class LiveThread():
         self.loggerConfig = loggerConfig
         
         # data container used for condition finding
-        self.conditionFinder = DataHandler()
+        # self.conditionFinder = DataHandler()
         self.conditionTracker = ConditionTracker(self.socketio)
         self.channelDataContainer = ChannelDataContainer(self.loggerConfig.nr_of_channels)
         
@@ -187,7 +189,7 @@ class LiveThread():
                 try:
 
                     
-                    condition = self.conditionFinder.run(voltage_data, current_data)
+                    condition = self.model.evaluateData(voltage_data, current_data)
                     self.conditionTracker.add_condition(condition)
                     flag = self.conditionTracker.check_condition_changed()
                     if (flag):
@@ -235,7 +237,8 @@ class LiveThread():
     def reset(self):
         self.k = 0
         self.nr_of_receptions=0
-        self.conditionFinder = DataHandler()
+        self.model.dw_algorithm.reset()
+        # self.conditionFinder = DataHandler()
         self.conditionTracker.reset_conditions()
         self.channelDataContainer.resetBuffers()
 
