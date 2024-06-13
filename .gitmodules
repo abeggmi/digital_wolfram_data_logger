@@ -2,3 +2,6 @@
 [submodule "dw_webserver/DW_Classes"]
 	path = dw_webserver/DW_Classes
 	url = https://github.zhaw.ch/meda/DW_Classes.git
+[submodule "dw_webserver/DW_Model"]
+	path = dw_webserver/DW_Model
+	url = https://github.zhaw.ch/abem/DW_Model.git
