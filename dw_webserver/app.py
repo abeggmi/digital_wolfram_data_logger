@@ -24,13 +24,11 @@ class SocketApp:
         # get configuration
         self.loggerConfig = LoggerConfig(config)
         
-        
         # parameters
         self.sensor = "Roman"
         self.data_loaded = False
         self.usb_drive = ""
-        self.weld_mode = 1 # 0: normal #1: orbital
-        
+        self.weld_mode = 1 # 0: normal #1: orbital 
         
         # status
         self.live_measurement_running = False 
@@ -60,6 +58,7 @@ class SocketApp:
         # self.liveThread = LiveThread(self.socketio)
         self.replayMode = ReplayThread(self.socketio, self.loggerConfig)
         self.replayThread = None
+        
         
         self.liveMode = LiveThread(self.socketio,self.loggerConfig)
         self.liveThread = None
