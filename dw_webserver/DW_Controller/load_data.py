@@ -214,7 +214,7 @@ class ChannelDataContainer():
                 
         
 
-def load_data(file_path, old):
+def load_data(file_path):
     
 
     with open(file_path,"rb") as file:
@@ -223,10 +223,9 @@ def load_data(file_path, old):
     num_bytes = len(data)
     
     channelDataContainer = ChannelDataContainer(28)
-    if (old==0):
-        channelDataContainer.runParsing(data,num_bytes)
-    else:
-        channelDataContainer.runParsingOld(data,num_bytes)
+
+    channelDataContainer.runParsing(data,num_bytes)
+
     # start = time.time()
     # for i in range(10):
     #     # channelDataContainer.testJit(data,num_bytes)

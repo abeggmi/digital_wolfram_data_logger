@@ -9,6 +9,7 @@
   <link rel="stylesheet" href="{{ url_for('static', filename='fontawesome/css/fontawesome.css') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='fontawesome/css/brands.css') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='fontawesome/css/solid.css') }}">
+  <script src="{{ url_for('static', filename='plotly-latest.min.js') }}"></script>
 </head>
 <body>
 
@@ -65,6 +66,12 @@
 
             </select>
           </form>
+
+          <div class="row">
+          
+            <div class="col-9 organizer" >
+              <div id="orbital-chart" ></div> 
+            </div>
         </div>
 
     </div>

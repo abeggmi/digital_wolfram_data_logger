@@ -23,6 +23,7 @@ class ReplayThread():
         self.socketio = socketio
         self.namespace = namespace
         self.loggerConfig = loggerConfig
+        self.mode = 1 # 0: normal, 1: orbital
         
         # data container used for condition finding
         # self.conditionFinder = DataHandler()
@@ -56,6 +57,7 @@ class ReplayThread():
         while not self._stop_thread.is_set():
             while self._replay_running.is_set():
                 start = time.time()
+                # print("start replay")
                 # extract data from channelDataContainer
                 send_buffer=[]
                 try:
@@ -82,21 +84,34 @@ class ReplayThread():
                                 send_buffer.append(data_tmp[i])
                         
                     send_data = np.asarray(send_buffer)
-
+                    # print("socketio emit ", len(send_data))
+                    # print("index: ", self.index )
                     self.socketio.emit('update_data_replay', {'data': send_data.tolist()}, namespace='/test')
                 except Exception as error:
                     print("Error in replay mode", error)
                
                 for i in range(2):
                     offset = self.index*2000+i*1000; # HARDCODED!!
+                    offset_400hz = self.index*20+i*10; # HARDCODED!!
+                    
                     # offset = self.index*self.channelDataContainer.channel_num_values[2]/2*self.resample_factor+i*self.channelDataContainer.channel_num_values[2]
                     try:
-                        condition = self.model.evaluateData(self.voltage_data[offset:offset+1000],self.current_data[offset:offset+1000])                
+                        if (self.mode==1):
+                            # run algo
+                            condition = self.model.evaluateData(self.voltage_data[offset:offset+1000],self.current_data[offset:offset+1000],self.motor_voltage[offset:offset+1000],self.endswitch[offset_400hz:offset_400hz+10],self.tacho_data[offset_400hz:offset_400hz+10])
+                        
+                            # get localisation
+                            loc = self.model.dw_algorithm.getLoc()
+        
+                        else:
+                            condition = self.model.evaluateData(self.voltage_data[offset:offset+1000],self.current_data[offset:offset+1000])                
+                        
+                        
                         self.conditionTracker.add_condition(condition)
                         flag =self. conditionTracker.check_condition_changed()
-                        if (flag):
-                            print("condition for time: ", self.index*0.05, " : ", condition)
-                            print("=====================================")
+                        # if (flag):
+                        #     print("condition for time: ", self.index*0.05, " : ", condition)
+                        #     print("=====================================")
                     except:
                         print("Error in condition tracker")
                 
@@ -113,6 +128,7 @@ class ReplayThread():
                     self.index = 0
                     self._replay_running.clear()
                     print("Dataset finished, stopping replay mode")
+                    print("model ocal list: ", self.model.dw_stats.ocal_list)
                     self.socketio.emit('replay_finished', {'data': 'success'}, namespace='/test')
                 
                 # sleep for defined time that decides the replay speed
@@ -127,12 +143,13 @@ class ReplayThread():
             return
         else:
             # get nr of pakets for each channel, take smallest number
+            print("start Replay")
             nr_of_pakets = []
             for i in range(self.loggerConfig.nr_of_channels):
                 if (len(self.channelDataContainer.channels[i].data)>0 and self.channelDataContainer.channel_num_values[i]/2>0):
-                    print("channel ", i)
-                    print(len(self.channelDataContainer.channels[i].data))
-                    print(self.channelDataContainer.channel_num_values[i]/2)
+                    # print("channel ", i)
+                    # print(len(self.channelDataContainer.channels[i].data))
+                    # print(self.channelDataContainer.channel_num_values[i]/2)
                     nr_of_pakets.append(len(self.channelDataContainer.channels[i].data)/ self.channelDataContainer.channel_num_values[i]/2) # intervall is 0.05 and not 0.025 , num values corresponds to 0.025
                    
             self.nr_of_pakets = np.min(nr_of_pakets)
@@ -168,19 +185,28 @@ class ReplayThread():
         self.channelDataContainer.runParsing(data,num_bytes)
         stop = time.time()
         print("parse data took: ", stop-start)
+        
+        # scale data 
         ch = self.loggerConfig.channels[2]
         self.voltage_data= np.float32(self.channelDataContainer.channels[2].data)*ch.scale+ch.offset
         ch = self.loggerConfig.channels[3]
         self.current_data =np.float32(self.channelDataContainer.channels[3].data)*ch.scale+ch.offset
-        
+        if (self.mode==1):
+            ch = self.loggerConfig.channels[15]
+            self.tacho_data = np.float32(self.channelDataContainer.channels[15].data)*ch.scale+ch.offset
+            ch = self.loggerConfig.channels[11]
+            self.motor_voltage = np.float32(self.channelDataContainer.channels[11].data)*ch.scale+ch.offset
+            ch = self.loggerConfig.channels[12]
+            self.motor_current = np.float32(self.channelDataContainer.channels[12].data)*ch.scale+ch.offset
+            ch = self.loggerConfig.channels[9]
+            self.endswitch = np.float32(self.channelDataContainer.channels[9].data)*ch.scale+ch.offset
+                
         legal_data = self.channelDataContainer.checkLegality()
-        
         channel_fs = self.channelDataContainer.getChannelFs();
         
         for i in range(self.loggerConfig.nr_of_channels):
             self.loggerConfig.channels[i].fs = channel_fs[i];
             
-        print(channel_fs)
         
         return legal_data, self.loggerConfig
     
@@ -195,6 +221,9 @@ class ReplayThread():
     def reset(self):
         self.index = 0
         self.model.dw_algorithm.reset()
+          # if ocal value is available, add it to dw_algorithm
+        if (self.model.dw_stats.ocal_list!=[]): 
+            self.model.dw_algorithm.setOcal(self.model.dw_stats.ocal_list[-1])
         self.conditionTracker.reset_conditions()
         # self.channelDataContainer.resetBuffers()
         # self.voltage_data = None

@@ -5,7 +5,7 @@ from DW_Controller.load_data import load_data
 import time
 
 
-file_path = r"E:\temp\example_data\240516182619_Weld 1.bin"
+file_path = r"E:\temp\example_data\240330085615_turb1.bin"
 start = time.time()
 # channelDataContainer, legal_data = load_data(file_path)
 # start = time.time()

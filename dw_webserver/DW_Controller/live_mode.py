@@ -23,6 +23,7 @@ class LiveThread():
         self.socketio = socketio
         self.namespace = namespace
         self.loggerConfig = loggerConfig
+        self.mode = 0                # 0: normal, 1: orbital
         
         # data container used for condition finding
         # self.conditionFinder = DataHandler()
