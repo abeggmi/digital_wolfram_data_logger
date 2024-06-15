@@ -4,7 +4,6 @@ import time
 from flask_socketio import SocketIO, emit
 import eventlet
 from DW_Controller.load_data import ChannelDataContainer
-from DW_Classes.DW_Condition_Classes import DataHandler
 from DW_Controller.condition_tracker import ConditionTracker
 from DW_Model.dw_model import DWModel
 import socket
@@ -71,8 +70,11 @@ class LiveThread():
         send_buffer = []
         send_data = np.zeros(np.int32(self.nr_of_values))
         
+        
         while not self._stop_thread.is_set():
-
+            # reset orbital weld head location
+            orb_loc = 0
+            orb_loc_prev = 0
             while self._run_measurement.is_set():
                 
                 # receive data udp data
@@ -92,6 +94,10 @@ class LiveThread():
                 # reset voltage and current data
                 voltage_data = []
                 current_data = []
+                motor_voltage = []
+                motor_current = []
+                tacho_data = []
+                endswitch = []
                 
                 
                 error_flag = 0;
@@ -109,8 +115,6 @@ class LiveThread():
                             # get nr of values for this channel
                             nr_of_values_ch= np.int32(0.05*ch.fs/ch.resample_factor)
                             
-                            # print(f"nr of values for ch {index} : {nr_of_values_ch}")
-                            
                             # check if corresponding channel data is available in channelDataContainer
                             if (nr_of_values_ch>0 and np.int32(len(self.channelDataContainer.channels[index].data)/ch.resample_factor)==nr_of_values_ch):
                                 
@@ -119,16 +123,11 @@ class LiveThread():
                                     data_tmp = signal.decimate(np.float32(self.channelDataContainer.channels[index].data)*ch.scale+ch.offset, self.resample_factor);
                                 else:
                                     data_tmp = np.float32(self.channelDataContainer.channels[index].data)*ch.scale+ch.offset
-                                # print(f"value for ch {ch.channel_index} : ", ch.channel_index,data_tmp[0:10])
                                     
                                     
                                 # append tmp data to send_buffer
                                 for i in range(len(data_tmp)):
                                     send_buffer.append(data_tmp[i])
-                                    
-                                # if (index>=16):
-                                #     print("digital channel ", index-16)
-                                #     print(data_tmp)
                                 
                             else:
                                 if (nr_of_values_ch>0):
@@ -156,7 +155,26 @@ class LiveThread():
                             nr_of_values = np.int32(0.025*ch.fs);
                             current_data = np.float32(self.channelDataContainer.channels[3].data[nr_of_values:nr_of_values*2])*ch.scale+ch.offset
             
-
+                            # get motor voltage data
+                            ch = self.loggerConfig.channels[11]
+                            nr_of_values = np.int32(0.025*ch.fs);
+                            motor_voltage = np.float32(self.channelDataContainer.channels[11].data[nr_of_values:nr_of_values*2])*ch.scale+ch.offset
+                            
+                            # get motor current data
+                            ch = self.loggerConfig.channels[12]
+                            nr_of_values = np.int32(0.025*ch.fs);
+                            motor_current = np.float32(self.channelDataContainer.channels[12].data[nr_of_values:nr_of_values*2])*ch.scale+ch.offset
+                            
+                            # get tacho data
+                            ch = self.loggerConfig.channels[15]
+                            nr_of_values = np.int32(0.025*ch.fs);
+                            tacho_data = np.float32(self.channelDataContainer.channels[15].data[nr_of_values:nr_of_values*2])*ch.scale+ch.offset
+                            
+                            # get endswitch data
+                            ch = self.loggerConfig.channels[9]
+                            nr_of_values = np.int32(0.025*ch.fs);
+                            endswitch = np.float32(self.channelDataContainer.channels[9].data[nr_of_values:nr_of_values*2])*ch.scale+ch.offset
+                            
                             # reset channelDataContainer
                             self.channelDataContainer.resetBuffers()
                                     
@@ -168,7 +186,6 @@ class LiveThread():
                         # get voltage data --> channel 2 (hardcoded)
                         ch = self.loggerConfig.channels[2]
                         nr_of_values = np.int32(0.025*ch.fs);
-                        
                         voltage_data = np.float32(self.channelDataContainer.channels[2].data[0:nr_of_values])*ch.scale+ch.offset
                         
                         # get current data --> channel 3 (hardcoded)
@@ -176,21 +193,47 @@ class LiveThread():
                         nr_of_values = np.int32(0.025*ch.fs);
                         current_data = np.float32(self.channelDataContainer.channels[3].data[0:nr_of_values])*ch.scale+ch.offset
                         
+                        # get morot voltage data --> channel 11 (hardcoded)
+                        ch = self.loggerConfig.channels[11]
+                        nr_of_values = np.int32(0.025*ch.fs);
+                        motor_voltage = np.float32(self.channelDataContainer.channels[11].data[0:nr_of_values])*ch.scale+ch.offset
+                        
+                        # get motor current data --> channel 12 (hardcoded)
+                        ch = self.loggerConfig.channels[12]
+                        nr_of_values = np.int32(0.025*ch.fs);
+                        motor_current = np.float32(self.channelDataContainer.channels[12].data[0:nr_of_values])*ch.scale+ch.offset
+                        
+                        # get tacho data --> channel 15 (hardcoded)
+                        ch = self.loggerConfig.channels[15]
+                        nr_of_values = np.int32(0.025*ch.fs);
+                        tacho_data = np.float32(self.channelDataContainer.channels[15].data[0:nr_of_values])*ch.scale+ch.offset
+                        
+                        # get endswitch data --> channel 9 (hardcoded)
+                        ch = self.loggerConfig.channels[9]
+                        nr_of_values = np.int32(0.025*ch.fs);
+                        endswitch = np.float32(self.channelDataContainer.channels[9].data[0:nr_of_values])*ch.scale+ch.offset
+                        
+                        
                         self.k+=1;  
                 except Exception as error:
                     print("error in sending: ", error)     
                        
 
-                # get voltage and current data
-                
-                # voltage_data = (np.float32(self.channelDataContainer.dataCH2)/self.adc_scaling-self.ch2_intercept)*self.ch2_scaling
-                # current_data = (np.float32(self.channelDataContainer.dataCH3)/self.adc_scaling-self.ch3_intercept)*self.ch3_scaling
-                
-                # # condition finding
+            
+                # condition finding
                 try:
-
-                    
-                    condition = self.model.evaluateData(voltage_data, current_data)
+                    if (self.model.mode == 0):
+                        condition = self.model.evaluateData(voltage_data, current_data)
+                    elif (self.model.mode == 1):
+                        condition = self.model.evaluateData(voltage_data, current_data, motor_voltage, motor_current, tacho_data, endswitch)
+                        
+                        # get localisaion
+                        orb_loc = self.model.dw_algorithm.getLoc()
+                        if (orb_loc!=orb_loc_prev):
+                            orb_loc_prev = orb_loc
+                            self.socketio.emit('update_localisation_live', {'data': orb_loc}, namespace='/test')
+                            print("Orbital Weld Head Location: ", orb_loc)
+                        
                     self.conditionTracker.add_condition(condition)
                     flag = self.conditionTracker.check_condition_changed()
                     if (flag):
@@ -199,7 +242,6 @@ class LiveThread():
                 except Exception as error:
                     print("Error in condition tracker", error)
                     
-                # data preparation to send to client
 
                 # send data to client
                 stop = time.time()

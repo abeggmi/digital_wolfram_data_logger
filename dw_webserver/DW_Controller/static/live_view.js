@@ -11,6 +11,81 @@ var switchContainerArray = []
 var infoContainerArray = []
 var weld_mode = 0 // 0: normal, 1: orbital
 
+// Define the circle
+let circleX = [];
+let circleY = [];
+let r = [];
+for (let i = 0; i < 540; i++) {
+    let rad = (180-i) * (Math.PI / 180);
+    
+    r.push(1+i/1000);
+    circleX.push((1+i/1000)*Math.cos(rad));
+    circleY.push((1+i/1000)*Math.sin(rad));
+}
+
+// Set the angle value in degrees
+let angleInDegrees = 0;
+
+// Convert the angle to radians
+let angleInRadians = (180-angleInDegrees) * (Math.PI / 180);
+
+// Calculate the x and y coordinates on the circle
+let x_orbital = r[angleInDegrees]*Math.cos(angleInRadians);
+let y_orbital = r[angleInDegrees]*Math.sin(angleInRadians);
+
+
+// Data for the plot
+let data_orbital = [
+    {
+        x: circleX,
+        y: circleY,
+        mode: 'line',
+        name: 'Circle',
+        line: {
+            color: '#097479',
+            width: 3
+        },
+        showlegend: false // Hide legend for this trace
+    },
+    {
+        x: [x_orbital],
+        y: [y_orbital],
+        mode: 'markers',
+        name: `Point at ${angleInDegrees}°`,
+        marker: {
+            size: 10,
+            color: 'red'
+        },
+        showlegend: false // Hide legend for this trace
+    }
+];
+
+// Layout for the plot
+let layout_orbital = {
+    title: `${angleInDegrees}°`,
+    margin: {
+        l: 40,
+        r: 40,
+        b: 40,
+        t: 40,
+        pad: 10
+    },
+
+    xaxis: {
+        range: [-1.5, 1.5],
+        zeroline: false,
+        showticklabels: false
+    },
+    yaxis: {
+        range: [-1.5, 1.5],
+        scaleanchor: 'x',
+        zeroline: false,
+        showticklabels: false
+    },
+    height: 200,
+    staticPlot: true // Disable interactivity
+};
+
 
 function createInfoContainer(id, labelText) {
     // Create container div
@@ -269,6 +344,11 @@ function preparePlot(){
     // generate Plot
     Plotly.newPlot("live-chart", plotData, layout, {staticPlot:true});
 
+    // Render the plot
+    if (weld_mode==1){
+        Plotly.newPlot('orbitalChart', data_orbital, layout_orbital, {staticPlot:true});
+    }
+
 }
 
 
@@ -494,6 +574,20 @@ socket.on('update_dashboard',function(msg){
     dashboardOut.appendChild(newLine);
     dashboardOut.scrollTop = dashboardOut.scrollHeight;
    
+});
+
+socket.on('update_localisation_live',function(msg){
+    console.log("localisation: ", msg.data)
+    let angleInRadians = (180-msg.data) * (Math.PI / 180);
+    x_orbital = r[Math.ceil(msg.data)]*Math.cos(angleInRadians);
+    y_orbital = r[Math.ceil(msg.data)]*Math.sin(angleInRadians);
+
+    data_orbital[1].x = [x_orbital];
+    data_orbital[1].y = [y_orbital];
+
+    layout_orbital.title = `${Math.ceil(msg.data)}°`;
+
+    Plotly.react('orbitalChart', data_orbital, layout_orbital, {staticPlot:true});
 });
 
 socket.on('update_data', function(msg) {
@@ -820,6 +914,17 @@ $(document).ready(function () {
 });
 
 function clearAll(){
+
+    // if orbital mode is set reset angle
+    if (weld_mode==1){
+        let angleInRadians = (180) * (Math.PI / 180);
+        data_orbital[1].x =r[0]*Math.cos(angleInRadians);;
+        data_orbital[1].y = r[0]*Math.sin(angleInRadians);
+        layout_orbital.title = `0°`;
+        console.log(data_orbital[1].x,data_orbital[1].y)
+        Plotly.react('orbitalChart', data_orbital, layout_orbital, {staticPlot:true});
+    }
+
     // clear dashboard
     dashboardOut.innerHTML = "";
 

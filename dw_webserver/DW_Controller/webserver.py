@@ -14,6 +14,7 @@ from DW_Controller.load_data import file_created_before
 import psutil, shutil
 import toml
 from DW_Controller.logger_config import LoggerConfig
+import re
 
 class SocketApp:
     def __init__(self, model,upload_folder, config):
@@ -174,6 +175,10 @@ class SocketApp:
                 self.weld_mode = 1;
                 
             print(self.weld_mode)
+            
+            
+            # update weld mode in model
+            self.model.setMode(self.weld_mode)
            
             print("Weld Mode Select!")
             return jsonify({'message': 'Weld Mode Selected!'})
@@ -235,13 +240,20 @@ class SocketApp:
             # get File Name
             textfield_value = request.form.get('textfield', '')
             print("Measurement Name", textfield_value)
-        
+            
+            # limit the textfield_value to 20 characters
+            textfield_value = textfield_value[:20]
+            pattern = r'[\\/:*?"<>|]'
+            filename = re.sub(pattern, '_', textfield_value)
+            
+            print("filename", filename)
+            
             # Open UDP Socket and send start message
             UDP_IP = "127.0.0.1"
             UDP_PORT = 8585
             message_buffer = bytearray(b'\x00'*32)
             message_buffer[:5]=b'start'
-            message_buffer[5:]=textfield_value.encode()
+            message_buffer[5:]=filename.encode()
             sock = socket.socket(socket.AF_INET,socket.SOCK_DGRAM)
             sock.sendto(message_buffer,(UDP_IP,UDP_PORT))
             

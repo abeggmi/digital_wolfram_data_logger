@@ -11,13 +11,13 @@ import numpy as np
 # parameters
 replay_speed = 5    # 1: real time, 2: double speed, 0.5: half speed
 delay = 0.025/replay_speed
-mode =1             # 0: normal, 1: orbital
+mode =0             # 0: normal, 1: orbital
 # load data
-file_path = r"E:\temp\example_data\240516182918_Weld 1 (cupper).bin"
+file_path = r"E:\temp\example_data\240219113351_pulsed2.bin"
 channelDataContainer,legal_data=load_data(file_path)
 
 # laod configuration
-with open("config_orbital.toml", 'r') as f:
+with open("config.toml", 'r') as f:
     config = toml.load(f)
         
 # create logger config

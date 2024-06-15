@@ -7,6 +7,7 @@ import time
 import os
 import platform
 from numba import njit
+from DW_Controller.logger_config import LoggerConfig, ChannelConfig
 
 def bytes_to_int(data, i):
     # Extract two bytes from the data starting at index i
@@ -281,7 +282,7 @@ def load_data_old(file_path):
     # voltage_values= signal.decimate(voltage_values, 4)/2500
     # current_values = signal.decimate(current_values, 4)/2500
 
-    channelDataContainer = ChannelDataContainer()
+    channelDataContainer = ChannelDataContainer(28)
     
     for i in range(len(voltage_values)):
         channelDataContainer.dataCH2.append(voltage_values[i])
