@@ -94,12 +94,14 @@ class ReplayThread():
                     
                     # offset = self.index*self.channelDataContainer.channel_num_values[2]/2*self.resample_factor+i*self.channelDataContainer.channel_num_values[2]
                     try:
+                       
                         if (self.model.mode==1):
                             # run algo
                             condition = self.model.evaluateData(self.voltage_data[offset:offset+1000],self.current_data[offset:offset+1000],self.motor_voltage[offset:offset+1000],self.endswitch[offset_400hz:offset_400hz+10],self.tacho_data[offset_400hz:offset_400hz+10])
                         
                             # get localisation
                             loc = self.model.dw_algorithm.getLoc()
+                            
                         else:
                             condition = self.model.evaluateData(self.voltage_data[offset:offset+1000],self.current_data[offset:offset+1000])                
                         
@@ -116,7 +118,7 @@ class ReplayThread():
                 if (self.model.mode==1):
                     if (loc!=loc_prev):
                         loc_prev = loc
-                        print("send loc: ", loc)
+                        # print("send loc: ", loc)
                         self.socketio.emit('update_localisation', {'data': loc}, namespace='/test')
                 
                 stop = time.time()
@@ -191,6 +193,7 @@ class ReplayThread():
         print("parse data took: ", stop-start)
         
         # scale data 
+        
         ch = self.loggerConfig.channels[2]
         self.voltage_data= np.float32(self.channelDataContainer.channels[2].data)*ch.scale+ch.offset
         ch = self.loggerConfig.channels[3]
@@ -211,7 +214,6 @@ class ReplayThread():
         for i in range(self.loggerConfig.nr_of_channels):
             self.loggerConfig.channels[i].fs = channel_fs[i];
             
-        
         return legal_data, self.loggerConfig
     
     def load_data_old(self, file_path):

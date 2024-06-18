@@ -577,7 +577,7 @@ socket.on('update_dashboard',function(msg){
 });
 
 socket.on('update_localisation_live',function(msg){
-    console.log("localisation: ", msg.data)
+    // console.log("localisation: ", msg.data)
     let angleInRadians = (180-msg.data) * (Math.PI / 180);
     x_orbital = r[Math.ceil(msg.data)]*Math.cos(angleInRadians);
     y_orbital = r[Math.ceil(msg.data)]*Math.sin(angleInRadians);

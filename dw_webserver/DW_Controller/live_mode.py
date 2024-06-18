@@ -225,14 +225,13 @@ class LiveThread():
                     if (self.model.mode == 0):
                         condition = self.model.evaluateData(voltage_data, current_data)
                     elif (self.model.mode == 1):
-                        condition = self.model.evaluateData(voltage_data, current_data, motor_voltage, motor_current, tacho_data, endswitch)
-                        
+                        condition = self.model.evaluateData(voltage_data, current_data, motor_voltage, endswitch, tacho_data)
                         # get localisaion
                         orb_loc = self.model.dw_algorithm.getLoc()
                         if (orb_loc!=orb_loc_prev):
                             orb_loc_prev = orb_loc
                             self.socketio.emit('update_localisation_live', {'data': orb_loc}, namespace='/test')
-                            print("Orbital Weld Head Location: ", orb_loc)
+                            # print("Orbital Weld Head Location: ", orb_loc)
                         
                     self.conditionTracker.add_condition(condition)
                     flag = self.conditionTracker.check_condition_changed()
@@ -252,7 +251,7 @@ class LiveThread():
 
                 if (index_e>=100):
                     index_e = 0;
-                    print("elapsed time: ", np.mean(elapsed_times))
+                    # print("elapsed time: ", np.mean(elapsed_times))
                     
 
                 start = time.time()
