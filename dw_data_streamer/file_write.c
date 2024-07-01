@@ -76,10 +76,11 @@ void extractAndWriteDataFilter(uint8_t* buffer,FILE *file){
     uint8_t header_channel_offset=20;
     uint32_t read_index = 0;
     uint16_t number_of_values_to_read = 0;
-    // check which device it is: device 0 written to channelDataArray0-7, device is written to chanenlDataArray 8-15
+    // check which device it is: device 0 written to channelDataArray0-7, device 1 is written to chanenlDataArray 8-15
     uint8_t offset = 0;
     uint8_t device_nr = buffer[FILTER_BLOCK-12];
     uint8_t digital_offset = 80; // HARDCODED --> offset to other channels need to be adjusted
+    uint8_t oxygen_offset = 80; // HARDCODED --> offset to other channels need to be adjusted
     // check control sequence again
     if (buffer[FILTER_BLOCK-5]==0xFF && buffer[FILTER_BLOCK-4]==0x00 && buffer[FILTER_BLOCK-3]==0xFF && buffer[FILTER_BLOCK-2]==0x00 && buffer[FILTER_BLOCK-1]==0xFF){
     
@@ -93,8 +94,8 @@ void extractAndWriteDataFilter(uint8_t* buffer,FILE *file){
 
             // write info to file
             fwrite(&channel_nr,sizeof(uint8_t),1,file);                         // write channel number
-            fwrite(&number_of_values_to_read,sizeof(uint16_t),1,file); // write number of bytes for this channel
-            fwrite(&tmpstmp,sizeof(uint32_t),1,file);                 // write timestmp
+            fwrite(&number_of_values_to_read,sizeof(uint16_t),1,file);         // write number of bytes for this channel
+            fwrite(&tmpstmp,sizeof(uint32_t),1,file);                          // write timestmp
             
             // define read and write index
             uint32_t write_index_channel = channelDataArray[channel_nr]->write_index;
@@ -124,6 +125,108 @@ void extractAndWriteDataFilter(uint8_t* buffer,FILE *file){
             // update write index again
             channelDataArray[channel_nr]->write_index = write_index_channel;
 
+        }
+
+        // Extract Oxygen Data
+        if (buffer[FILTER_BLOCK-17]==1 && device_nr==0){
+            uint8_t nr_of_oxygen_values = buffer[FILTER_BLOCK-18]*2; // unfortunately oxygen sensor hands out 32 bit value --> needs to be stored in two int16 therefore the nr of oxygen values is multiplied by two, to be compliant to struct
+            if (nr_of_oxygen_values>0){
+
+                uint8_t channel_nr = 17; // channel nr 17 corresponds to oxygen values
+
+                // get write channel index
+                uint32_t write_index_channel = channelDataArray[channel_nr]->write_index;
+
+                 // reset channel index if necessary
+                if (!(write_index_channel < (NR_OF_BLOCKS*VALUES_PER_BLOCK))) write_index_channel=0;
+                 
+                uint32_t timestamp_oxygen = 0;
+                timestamp_oxygen |= (uint32_t)buffer[oxygen_offset+7]<<24;
+                timestamp_oxygen |= (uint32_t)buffer[oxygen_offset+6]<<16;
+                timestamp_oxygen |= (uint32_t)buffer[oxygen_offset+5]<<8;
+                timestamp_oxygen |= (uint32_t)buffer[oxygen_offset+4];
+
+                fwrite(&channel_nr,sizeof(uint8_t),1,file);                  // write channel number
+                fwrite(&nr_of_oxygen_values,sizeof(uint16_t),1,file);       // write number of bytes for this channel
+                fwrite(&timestamp_oxygen,sizeof(uint32_t),1,file);          // write timestmp
+
+                uint32_t value = 0;
+                value |= (uint32_t)buffer[oxygen_offset+3]<<24;
+                value |= (uint32_t)buffer[oxygen_offset+2]<<16;
+                value |= (uint32_t)buffer[oxygen_offset+1]<<8;
+                value |= (uint32_t)buffer[oxygen_offset];
+
+                // write channel value (upper) to channelDataArray
+                channelDataArray[channel_nr]->data[write_index_channel]=(int16_t)(value>>16&0xFFFF); // write upper bits from value to channel
+
+                // wrote channel timestamp to channelDataArray
+                channelDataArray[channel_nr]->timestamps[write_index_channel]=timestamp_oxygen;//timestamp_oxygen;
+
+                // write upper to file
+                fwrite(&(channelDataArray[channel_nr]->data[write_index_channel]),sizeof(int16_t), 1, file);
+
+                // increment write_index_channel by one
+                write_index_channel+=1;
+                 // reset channel index if necessary
+                if (!(write_index_channel < (NR_OF_BLOCKS*VALUES_PER_BLOCK))) write_index_channel=0;
+
+                // get channel value (lower)
+                channelDataArray[channel_nr]->data[write_index_channel]=(int16_t)(value&0xFFFF); // write upper bits from value to channel
+
+                // get channel timestamp
+                channelDataArray[channel_nr]->timestamps[write_index_channel]=timestamp_oxygen;
+
+                // write lower to file
+                fwrite(&(channelDataArray[channel_nr]->data[write_index_channel]),sizeof(int16_t), 1, file);
+
+                // increment write_index_channel by one
+                write_index_channel+=1;
+                 // reset channel index if necessary
+                if (!(write_index_channel < (NR_OF_BLOCKS*VALUES_PER_BLOCK))) write_index_channel=0;
+
+                // update write index again
+                channelDataArray[channel_nr]->write_index = write_index_channel;
+
+                printf("nr of oxygen values available: %d \n",nr_of_oxygen_values);
+
+            } else{
+                uint8_t channel_nr = 17;
+
+                // get write channel index
+                uint32_t write_index_channel = channelDataArray[channel_nr]->write_index;
+
+                 // reset channel index if necessary
+                if (!(write_index_channel < (NR_OF_BLOCKS*VALUES_PER_BLOCK))) write_index_channel=0;
+
+                // write empty information
+                channelDataArray[channel_nr]->values_per_block=2;
+
+                
+                // write channel value (upper) to channelDataArray
+                channelDataArray[channel_nr]->data[write_index_channel]=(int16_t)(-1); // write upper bits from value to channel
+
+                // wrote channel timestamp to channelDataArray
+                channelDataArray[channel_nr]->timestamps[write_index_channel]=0;//timestamp_oxygen;
+
+                write_index_channel+=1;
+                // reset channel index if necessary
+                if (!(write_index_channel < (NR_OF_BLOCKS*VALUES_PER_BLOCK))) write_index_channel=0;
+                  
+                // write channel value (upper) to channelDataArray
+                channelDataArray[channel_nr]->data[write_index_channel]=(int16_t)(-1); // write upper bits from value to channel
+
+                // wrote channel timestamp to channelDataArray
+                channelDataArray[channel_nr]->timestamps[write_index_channel]=0;//timestamp_oxygen;
+
+                
+                write_index_channel+=1;
+                // reset channel index if necessary
+                if (!(write_index_channel < (NR_OF_BLOCKS*VALUES_PER_BLOCK))) write_index_channel=0;
+
+                // update write index again
+                channelDataArray[channel_nr]->write_index = write_index_channel;
+
+            }
         }
 
         // Extract Analog values

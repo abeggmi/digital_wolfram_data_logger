@@ -24,6 +24,6 @@ extern uint32_t timestamp_data[NR_OF_BLOCKS*VALUES_PER_BLOCK];
 extern uint32_t block_index_0;
 extern uint32_t block_index_1;
 
-extern struct channelData* channelDataArray[17];
+extern struct channelData* channelDataArray[18];
 
 #endif

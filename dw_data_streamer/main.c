@@ -71,8 +71,9 @@ struct channelData* dataCH14;
 struct channelData* dataCH15;
 
 struct channelData* dataDig;
+struct channelData* dataOxygen;
 
-struct channelData* channelDataArray[17];
+struct channelData* channelDataArray[18];
 
 
 // serial thread global variables
@@ -296,6 +297,7 @@ void *udpReceiveThread(void *arg){
                     dataCH14 = createChannelData();
                     dataCH15 = createChannelData();
                     dataDig = createChannelData();
+                    dataOxygen = createChannelData();
 
                     channelDataArray[0]=dataCH0;
                     channelDataArray[1]=dataCH1;
@@ -314,6 +316,7 @@ void *udpReceiveThread(void *arg){
                     channelDataArray[14]=dataCH14;
                     channelDataArray[15]=dataCH15;
                     channelDataArray[16]=dataDig;
+                    channelDataArray[17]=dataOxygen;
 
                     // start file write
                     startFileWrite(filename);
@@ -323,7 +326,6 @@ void *udpReceiveThread(void *arg){
 
                     // start udp thread
                     startUDPCommunication();
-
 
                     measurement_running = 1;
                 }else{
@@ -367,6 +369,8 @@ void *udpReceiveThread(void *arg){
                     destroyChannelData(dataCH13);
                     destroyChannelData(dataCH14);
                     destroyChannelData(dataCH15);
+                    destroyChannelData(dataDig);
+                    destroyChannelData(dataOxygen);
                     
 
                     printf("stop measurement\n");

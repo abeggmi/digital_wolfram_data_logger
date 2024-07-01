@@ -30,6 +30,10 @@ void writeSendBuffer(uint8_t device,uint32_t* block_index_udp,uint32_t* block_in
 
     for (uint8_t i = 0+channel_offset;i<(nr_of_channels_per_device+channel_offset);i++){
 
+        if (device ==0 && i==8){ // oxygen channel 
+            i =17;
+        }
+
         uint32_t write_index_channel = channelDataArray[i]->write_index;
         uint32_t read_index_channel = channelDataArray[i]->read_index;
         uint16_t values_per_block_channel = channelDataArray[i]->values_per_block;
@@ -55,7 +59,7 @@ void writeSendBuffer(uint8_t device,uint32_t* block_index_udp,uint32_t* block_in
             if (!(read_index_channel<(NR_OF_BLOCKS*VALUES_PER_BLOCK)))read_index_channel=0;
             memcpy(&buffer[*buffer_index], &(channelDataArray[i]->timestamps[read_index_channel]), sizeof(uint32_t));
             *buffer_index+=4;
-            printf("channel %d, timestamp %d\n: ",i,channelDataArray[i]->timestamps[read_index_channel]);
+            // printf("channel %d, timestamp %d\n: ",i,channelDataArray[i]->timestamps[read_index_channel]);
 
             // write values
             for (int k = 0;k<values_per_block_channel;k++){
@@ -151,7 +155,7 @@ void *udpThread(void* arg){
         // pthread_mutex_unlock(&udp_mutex);
 
         if (distance_1>=1 && distance_1<NR_OF_BLOCKS/2 && distance_0>=1 && distance_0<NR_OF_BLOCKS/2){
-            printf("========Start write Send Buffer================\n");
+            // printf("========Start write Send Buffer================\n");
             // write send Buffer device 0
             writeSendBuffer(0,&block_index_udp_0, &block_index_0, send_buffer, &buffer_index);
             // printf("buffer index after first write %i\n", buffer_index);
@@ -167,7 +171,7 @@ void *udpThread(void* arg){
                 udp_thread_running = 0;
             }
 
-            printf("========Start write Send Buffer================\n");
+            // printf("========Start write Send Buffer================\n");
 
         }else if (distance_1>=2 || distance_0>=2){
             printf("UDP is overwhelmed distance device 0: %d ,distance device 1; %d.\n", distance_0, distance_1);
@@ -176,7 +180,7 @@ void *udpThread(void* arg){
         
 
         if (distance_0==0 && distance_1){
-            printf("UDP leerlauf\n");
+            // printf("UDP leerlauf\n");
             // usleep(10000);
         }
 
