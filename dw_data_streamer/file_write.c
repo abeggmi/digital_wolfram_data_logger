@@ -14,9 +14,6 @@
 
 
 
-
-
-
 /* Function: Syncrhonize Reception
 * ---------------------------------------------------------------
 * - in recepte BLOCK find sequence 0xFF 0x00 0xFF 0x00 0xFF
@@ -129,7 +126,7 @@ void extractAndWriteDataFilter(uint8_t* buffer,FILE *file){
 
         // Extract Oxygen Data
         if (buffer[FILTER_BLOCK-17]==1 && device_nr==0){
-            uint8_t nr_of_oxygen_values = buffer[FILTER_BLOCK-18]*2; // unfortunately oxygen sensor hands out 32 bit value --> needs to be stored in two int16 therefore the nr of oxygen values is multiplied by two, to be compliant to struct
+            uint16_t nr_of_oxygen_values = buffer[FILTER_BLOCK-18]*2; // unfortunately oxygen sensor hands out 32 bit value --> needs to be stored in two int16 therefore the nr of oxygen values is multiplied by two, to be compliant to struct
             if (nr_of_oxygen_values>0){
 
                 uint8_t channel_nr = 17; // channel nr 17 corresponds to oxygen values
