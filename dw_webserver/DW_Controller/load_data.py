@@ -196,8 +196,39 @@ class ChannelDataContainer():
                 
         # print("====================PARSE STOP===========================")
                 
+    def syncChannels(self):
+        max_timestamp = 0;   
 
-        
+        for i in range(28):
+            
+            if (len(self.channels[i].timestamps)>0):
+                if (self.channels[i].timestamps[0]>max_timestamp):
+                    max_timestamp = self.channels[i].timestamps[0];
+                # print(f"timestamp 0 for ch{i}: {self.channels[i].timestamps[0]}")
+
+        # print(max_timestamp)
+
+        # sync data : remove all data that occur more than 12ms before the max timesamp
+        for i in range(self.nr_of_channels):
+            if (len(self.channels[i].timestamps)>0):
+                while (self.channels[i].timestamps[0]<(max_timestamp-50)):
+                    
+                    # pop first timestamp elemnts
+                    self.channels[i].timestamps.pop(0);
+                    
+                    # pop data elements according to number of values
+                    for k in range(self.channel_num_values[i]):
+                        self.channels[i].data.pop(0);
+                
+        # print("synced channels: ")        
+        # for i in range(29):
+            
+        #     if (len(self.channels[i].timestamps)>0):
+        #         if (self.channels[i].timestamps[0]>max_timestamp):
+        #             max_timestamp = self.channels[i].timestamps[0];
+        #         print(f"timestamp 0 for ch{i}: {self.channels[i].timestamps[0]}")
+
+                
    
     @staticmethod
     @njit
