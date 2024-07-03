@@ -4,7 +4,7 @@ var shadedRegions;
 var layout;
 var plotData=[];
 var nr_of_receive_values;
-var nr_of_analog_channels = 22;
+var nr_of_analog_channels = 29;
 var switchStates = Array.from({length:nr_of_analog_channels}).fill(0);
 var colormap = ['#5f4690', '#38a6a5', '#1d6996', '#e17c05', '#0f8554', '#73af48', '#edad08','#cc503e', '#94346e', '#6f4070', '#666666','#88ccee', '#cc6677', '#ddcc77', '#117733', '#332288', '#aa4499', '#44aa99', '#999933', '#882255', '#661100', '#888888','#e58606', '#5d69b1', '#52bca3', '#99c945', '#cc61b0', '#24796c', '#daa51b', '#2f8ac4', '#764e9f', '#ed645a', '#a5aa99']
 var switchContainerArray = []
@@ -191,7 +191,9 @@ class ChannelData{
             const time = i /fs; // time in seconds
             this.timeVector.push(time);
         }
-        if (this.fs > 400){
+        if (this.fs<10){
+            this.yaxis='y3'
+        }else if (this.fs > 400){
             this.yaxis = 'y1'; // hard coded --> need to be adjusted
         }else{
             this.yaxis = 'y2';
@@ -304,9 +306,10 @@ function preparePlot(){
             t: 10,
             pad: 4
         },
-        xaxis: { title: 'time [s]', range: [0, 4] },
+        xaxis: { title: 'time [s]', range: [0, 4] ,domain: [0, 0.94]},
         yaxis1: { title: 'V / A', range: [-100, 100] },
         yaxis2: { title: 'Analog', range: [-10, 10] ,overlaying:'y1',side:'right'},
+        yaxis3: {title: 'Oxygen',range:[0,10000],overlaying:'y1',side:'right',position:0.99},
         height: 420,
         colorway: colormap,
     };
@@ -334,7 +337,7 @@ function preparePlot(){
             switchContainerArray[i].querySelector("input[type='checkbox']").checked=true;
         }
         if (weld_mode==1){
-            if (name=='Motor I' || name=='Motor V' || name=='Tacho' || name=='Endswitch'){
+            if (name=='Motor I' || name=='Motor V' || name=='Tacho' || name=='Endswitch' || name=='Oxygen'){
                 switchContainerArray[i].querySelector("input[type='checkbox']").checked=true;
             }
         }
@@ -350,56 +353,6 @@ function preparePlot(){
     }
 
 }
-
-
-
-// data container for chart
-// var data = [{
-//     x: timeVector, 
-//     y: fifoBuffer1.toArray(), 
-//     type: 'scattergl',
-//     name: 'Voltage',
-//     yaxis: 'y1'
-// },
-// {
-//     x: timeVector, 
-//     y: fifoBuffer2.toArray(), 
-//     type: 'scattergl',
-//     name: 'Current',
-//     yaxis: 'y1'
-// },
-// {
-//     x: timeVector2, 
-//     y: fifoBuffer3.toArray(), 
-//     type: 'scattergl',
-//     name: 'An1',
-//     yaxis: 'y2'
-// },
-// {
-//     x: timeVector2, 
-//     y: fifoBuffer4.toArray(), 
-//     type: 'scattergl',
-//     name: 'An2',
-//     yaxis: 'y2'
-// },
-// {
-//     x: timeVector2, 
-//     y: fifoBuffer5.toArray(), 
-//     type: 'scattergl',
-//     name: 'An3',
-//     yaxis: 'y2'
-// },
-// {
-//     x: timeVector2, 
-//     y: fifoBuffer6.toArray(), 
-//     type: 'scattergl',
-//     name: 'An4',
-//     yaxis: 'y2'
-// }
-
-// ]; 
-
-
 
 
 // general functions
@@ -447,8 +400,6 @@ function checkSwitches(){
         }
 
     }
-
-
   
 }
 
@@ -459,11 +410,6 @@ function switchChanged() {
 
     checkSwitches();
 }
-
-
-   
-
-
 
 
 function changeResampleFactor(){
@@ -536,11 +482,17 @@ window.onload = function() {
 
         data.channels.forEach((channel)=> channelDataArray.push(new ChannelData(channel.channel_index,channel.name,channel.fs/channel.resample_factor,channel.fs/channel.resample_factor*0.05,channel.fs/channel.resample_factor*duration)));
 
+        // for oxygen channel CH28 set nr_of_receive values per interval to one (HARDCODED)
+        
+        channelDataArray[28].nr_of_values_per_interval=1;
         // prepare plot according to channel data
         preparePlot();
         nr_of_receive_values = 0;
         channelDataArray.forEach((channel)=> nr_of_receive_values+=channel.nr_of_values_per_interval);
+        console.log("nr_of_receive_values: ", nr_of_receive_values)
 
+        console.log(channelDataArray)
+        console.log(switchContainerArray)
         // check switches
         checkSwitches();
 
@@ -591,8 +543,9 @@ socket.on('update_localisation_live',function(msg){
 });
 
 socket.on('update_data', function(msg) {
-
+    
     if (running == 0){
+        console.log("not running");
         return;
     }
     var plot = document.getElementById('live-chart');
@@ -603,7 +556,7 @@ socket.on('update_data', function(msg) {
         console.warn('no valid message');
         return;
     }
-
+    
     // Update shaded Region
     for (var i = 0; i < shadedRegions.length; i++){
 
@@ -644,15 +597,23 @@ socket.on('update_data', function(msg) {
     index_data = 0;
     channelDataArray.forEach((channel)=>{
 
-
+        
         if (switchStates[channel.index]==1 && channel.nr_of_values_per_interval){
             // extract correct data from msg and push it to fifoBuffer
             if (channel.fs>400 && resample_factor>1){
                 const dataForDataSet = downsample(msg.data.slice(index_data,index_data+channel.nr_of_values_per_interval),resample_factor)
                 channel.fifoBuffer.push(dataForDataSet);
             }else{
-                const dataForDataSet = msg.data.slice(index_data,index_data+channel.nr_of_values_per_interval)
-                channel.fifoBuffer.push(dataForDataSet);
+                if (channel.index==28){
+                    const dataForDataSet = msg.data.slice(index_data,index_data+channel.nr_of_values_per_interval)
+                    if (dataForDataSet>0){ // check if the value is legal
+                        channel.fifoBuffer.push(dataForDataSet);
+                    }
+                }else{
+                    const dataForDataSet = msg.data.slice(index_data,index_data+channel.nr_of_values_per_interval)
+                    channel.fifoBuffer.push(dataForDataSet);
+                }
+                    
             }
 
             // assign plotData
@@ -674,7 +635,7 @@ socket.on('update_data', function(msg) {
            
     });
 
-
+  
     Plotly.react(plot,plotData,layout, {staticPlot:true});
 
     // increment time measurement index
@@ -934,7 +895,7 @@ function clearAll(){
 
     for (let i = 0;i<infoContainerArray.length;i++){
         ch_index = infoContainerArray[i].index;
-        console.log("ch_index:", ch_index)
+        // console.log("ch_index:", ch_index)
         document.getElementById(id+ch_index).textContent = "";
     }
 

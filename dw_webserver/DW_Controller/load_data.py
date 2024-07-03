@@ -46,18 +46,18 @@ class ChannelData():
     def appendTimestamp (self,timestamp):
         self.timestamps.append(timestamp)
         
-    def checkLegality(self):
+    def checkLegality(self,lower_bound=245,upper_bound=255):
         if (len(self.timestamps)>0):
             diff = np.diff(self.timestamps)
             self.legal_data = 0;
 
-            if np.all(diff[(diff < 245) | (diff > 255) | (diff==0)] ):
+            if np.all(diff[(diff < lower_bound) | (diff > upper_bound) | (diff==0)] ):
                 # print("All diff values lie between 250 and 255")
                 self.legal_data=1
             else:
                 print("Not all diff values lie between 250 and 255 channel nr: ", self.index)
                 # print("Elements of diff outside the range [245, 255]:")
-                out_of_range_diff = diff[(diff < 245) | (diff > 255)]
+                out_of_range_diff = diff[(diff < lower_bound) | (diff > upper_bound)]
                 print(out_of_range_diff)
                 self.legal_data=0
         else: # no data is also legal
@@ -95,8 +95,15 @@ class ChannelDataContainer():
         
         overall_legal = 1;
         
+        
         for ch in self.channels:
-            overall_legal = overall_legal and ch.checkLegality()
+            if self.channels.index==28:
+                lower_bound = 1950
+                upper_bound = 2050
+            else:
+                lower_bound = 245
+                upper_bound = 255
+            overall_legal = overall_legal and ch.checkLegality(lower_bound, upper_bound)
             
         return overall_legal;
 
@@ -118,6 +125,8 @@ class ChannelDataContainer():
 
     def runParsing(self, data, num_bytes):
         
+        # print("====================PARSE START===========================")
+        
         index = 0;
         counter = 0;
         total_time = 0;
@@ -127,10 +136,15 @@ class ChannelDataContainer():
             # get channel number
             channel = data[index];
             index += 1;
+            
+            # ToDo Switch Digital Channel and Oxygen channel to prevent thes post ordering --> channel 17 in python is a digital channel
+            if (channel==17):
+                channel=28 # according to config should be oxygen channel
             # print("channel: ", channel)
             
             # get number of values
             nr_of_values = bytes_to_int(data,index)
+            # print("nr of values :", nr_of_values)
 
 
             if (self.channel_num_values[channel]>0 and self.channel_num_values[channel]!=nr_of_values):
@@ -141,6 +155,8 @@ class ChannelDataContainer():
             # get timestamp
             timestamp = int.from_bytes(data[index:index+4], byteorder='little', signed=False)
             index+=4;
+            
+            # print("timestamp: ", timestamp)
             
             if (channel<16): # analog channels
                 self.channel_num_values[channel]=nr_of_values
@@ -166,9 +182,19 @@ class ChannelDataContainer():
                         else:
                             self.channels[j].appendDataSingle((upper_byte>>(j-16-8))&0b1)
                         
-                    index+=2                
+                    index+=2      
+            elif(channel==28):
+                # nr_of_values = 2;
+                self.channel_num_values[channel]=nr_of_values
+                self.channels[channel].appendTimestamp(timestamp)
+                self.timestamps[channel].append(np.float32(timestamp/10000))
+                result=self.parseArray(data[index:index+2*nr_of_values],nr_of_values)
+                self.channels[channel].appendData(result)
+                index+=nr_of_values*2;          
             else:
                 print("Error: illegal channel number")
+                
+        # print("====================PARSE STOP===========================")
                 
 
         
@@ -195,8 +221,10 @@ class ChannelDataContainer():
         
         for i in range(self.nr_of_channels):
             if (self.channel_num_values[i]>0):
-                
-                self.channel_fs[i] = (np.round(1/np.mean(np.diff(self.timestamps[i]))*self.channel_num_values[i]/100,0)*100)       
+                if (i==28):
+                    self.channel_fs[i] = (np.round(1/np.mean(np.diff(self.timestamps[i]))*self.channel_num_values[i],0)) 
+                else:    
+                    self.channel_fs[i] = (np.round(1/np.mean(np.diff(self.timestamps[i]))*self.channel_num_values[i]/100,0)*100)       
         
         return self.channel_fs
     @staticmethod
@@ -224,7 +252,7 @@ def load_data(file_path):
 
     num_bytes = len(data)
     
-    channelDataContainer = ChannelDataContainer(28)
+    channelDataContainer = ChannelDataContainer(29)
 
     channelDataContainer.runParsing(data,num_bytes)
 
@@ -283,7 +311,7 @@ def load_data_old(file_path):
     # voltage_values= signal.decimate(voltage_values, 4)/2500
     # current_values = signal.decimate(current_values, 4)/2500
 
-    channelDataContainer = ChannelDataContainer(28)
+    channelDataContainer = ChannelDataContainer(29)
     
     for i in range(len(voltage_values)):
         channelDataContainer.dataCH2.append(voltage_values[i])

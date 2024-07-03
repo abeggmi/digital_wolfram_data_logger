@@ -54,7 +54,7 @@ class ChannelConfig:
 
 class LoggerConfig:
     
-    nr_of_channels = 28 # 16 analog channels, 12 digital channels
+    nr_of_channels = 29 # 16 analog channels, 12 digital channels, 1 channel for oxygen value
     channels = []
     
     def __init__(self, config):

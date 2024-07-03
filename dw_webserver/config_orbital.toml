@@ -306,5 +306,16 @@ offset = 0
 fs = 0
 resample_factor = 1
 
+[[channel]]
+index = 28
+name = "Oxygen"
+signal_type="oxygen"
+range_lower = 0
+range_upper = 5
+scale = 0.0001
+offset = 0
+fs = 5
+resample_factor = 1
+
 
 

@@ -35,7 +35,7 @@ class LiveThread():
         self.sock = socket.socket(socket.AF_INET,socket.SOCK_DGRAM)
         self.sock.bind((UDP_IP,UDP_PORT))
         
-        self.rec_array_size = 8271 # size of udp reception array
+        self.rec_array_size = 8282 # size of udp reception array
         self.nr_of_receptions = 0;
         self.k = 0;
         self.resample_factor = 4;
@@ -46,15 +46,22 @@ class LiveThread():
         self.ch3_intercept = 0
         self.adc_scaling = 25000
         
+        for ch in loggerConfig.channels:
+            print(ch.channel_index)
+        
         # from loggerConfig define nr_of_values that need to be send to client
+    
         self.nr_of_values = 0
-        for ch in self.loggerConfig.channels:
+        self.setLoggerConfig(loggerConfig)
+        # for ch in self.loggerConfig.channels:
             
-            # according to fs and resample factor define nr_of_values in time interval 0.05
-            nr_of_values_ch= 0.05*ch.fs/ch.resample_factor
-            # print(f"nr of values for ch {ch.name}: {nr_of_values_ch}")
-            
-            self.nr_of_values+=nr_of_values_ch
+        #     # according to fs and resample factor define nr_of_values in time interval 0.05
+        #     nr_of_values_ch= 0.05*ch.fs/ch.resample_factor
+           
+        #     if (ch.channel_index==28):
+        #         nr_of_values_ch = 1; # channel 28 has fs below 20 hz , therefore it is not one value per interval. we still want to transmit always one value, but we have to indicate if it is valid or not
+        #     print(f"nr of values for ch {ch.channel_index}: {nr_of_values_ch}")
+        #     self.nr_of_values+=nr_of_values_ch
             
         # print("nr_of_values ",self.nr_of_values)
             
@@ -98,7 +105,7 @@ class LiveThread():
                 motor_current = []
                 tacho_data = []
                 endswitch = []
-                
+                oxygen_values = []
                 
                 error_flag = 0;
                 
@@ -115,15 +122,38 @@ class LiveThread():
                             # get nr of values for this channel
                             nr_of_values_ch= np.int32(0.05*ch.fs/ch.resample_factor)
                             
+                            
+                            if (index==28):
+                                
+                                nr_of_oxygen_values = len(self.channelDataContainer.channels[index].data)//2
+                                data_tmp = np.float32(-1);
+                                for n in range(nr_of_oxygen_values):
+                                    # check legality of value
+                                    if (not(self.channelDataContainer.channels[28].data[2*n]==-1 and self.channelDataContainer.channels[28].data[2*n+1]==-1 and self.channelDataContainer.channels[28].timestamps[n]==0)):
+                                        upper = self.channelDataContainer.channels[28].data[2*n]&0xFFFF;
+                                        lower = self.channelDataContainer.channels[28].data[2*n+1]&0xFFFF;
+    
+                                        combined_uint32 = (upper<<16)|lower;
+                                        data_tmp = np.float32(combined_uint32)/10000;
+                                        # send_buffer.append(np.float32(combined_uint32)/10000);
+                                        # print("oxygen value: ", data_tmp)
+                                        break;
+                                    # else:
+                                        
+                                        # print("illegal oxygen value")
+                                        
+                                send_buffer.append(data_tmp);
+                                # nr_of_values_ch = 4;
+                            
                             # check if corresponding channel data is available in channelDataContainer
                             if (nr_of_values_ch>0 and np.int32(len(self.channelDataContainer.channels[index].data)/ch.resample_factor)==nr_of_values_ch):
                                 
                                 # transform and downsample data as required
-                                if (ch.resample_factor>1):
-                                    data_tmp = signal.decimate(np.float32(self.channelDataContainer.channels[index].data)*ch.scale+ch.offset, self.resample_factor);
-                                else:
-                                    data_tmp = np.float32(self.channelDataContainer.channels[index].data)*ch.scale+ch.offset
-                                    
+                                if (index!=28):
+                                    if (ch.resample_factor>1):
+                                        data_tmp = signal.decimate(np.float32(self.channelDataContainer.channels[index].data)*ch.scale+ch.offset, self.resample_factor);
+                                    else:
+                                        data_tmp = np.float32(self.channelDataContainer.channels[index].data)*ch.scale+ch.offset
                                     
                                 # append tmp data to send_buffer
                                 for i in range(len(data_tmp)):
@@ -144,6 +174,9 @@ class LiveThread():
                             send_data = np.asarray(send_buffer)
                             
                             self.socketio.emit('update_data', {'data': send_data.tolist()}, namespace='/test')
+                            # print("update_data")
+                            # print(len(send_buffer))
+                            
                             
                             # get voltage data
                             ch = self.loggerConfig.channels[2]
@@ -216,7 +249,10 @@ class LiveThread():
                         
                         self.k+=1;  
                 except Exception as error:
-                    print("error in sending: ", error)     
+                    print("error in sending: ", error)  
+                    self.channelDataContainer.resetBuffers()
+                    self.k = 0;
+                   
                        
 
             
@@ -298,8 +334,11 @@ class LiveThread():
             
             # according to fs and resample factor define nr_of_values in time interval 0.05
             nr_of_values_ch= 0.05*ch.fs/ch.resample_factor
-            print(f"nr of values for ch {ch.name}: {nr_of_values_ch}")
             
+            
+            if (ch.channel_index==28):
+                nr_of_values_ch = 1;
+            print(f"nr of values for ch {ch.name}: {nr_of_values_ch}")
             self.nr_of_values+=nr_of_values_ch
             
         print("nr_of_values ",self.nr_of_values)
