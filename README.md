@@ -18,6 +18,8 @@
 * Start Application `python .\dw_webserver\app.py --replay_folder_path E:/temp/example_data/`
 
 
-
-
+## ToDo's
+* Data Transmission Protocol from Webserver to Client according to File Save
+* Latency of Plotting
+* Remove Hardcoded Parts
 
