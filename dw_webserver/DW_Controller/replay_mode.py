@@ -39,14 +39,16 @@ class ReplayThread():
         
         # parameters
         self.index = 0
+        self.index_oxygen=0
         self.replay_speed = 0.25
         self.nr_of_pakets = None
         
         
-
         
     def run(self):
         print("Hello from Replay Thread")
+        start = 0
+        stop = 0
         
         # initialize location for orbital mode  
         loc = 0
@@ -54,22 +56,51 @@ class ReplayThread():
             loc = 0
             loc_prev = 0
             while self._replay_running.is_set():
-                start = time.time()
+                
                 # print("start replay")
                 
                 # extract data from channelDataContainer
                 send_buffer=[]
+                timestamp_of_channels= [];
+                timestamp_current = 0;
                 try:
                     # transform each channel with scale and offset and assign it directly to the send_buffer
                     for ch in self.loggerConfig.channels:
                         # obtain index
                         ch_index = ch.channel_index
+                        # print("channel inded: ", ch_index)
                         
                         # get nr of values that are posted in one round for this channel (0.05 is the send interval)
                         nr_of_values_ch= np.int32(np.round(0.05*ch.fs/ch.resample_factor,0))
+                        
+                        if (len(self.channelDataContainer.channels[ch_index].timestamps)>2*self.index and ch_index<28):
+                            timestamp_of_channels.append(self.channelDataContainer.channels[ch_index].timestamps[2*self.index]);
 
+                            
+                        if (ch_index==28):
+                            data_tmp = np.float32(-1)
+                            timestamp_current = np.mean(timestamp_of_channels);
+                            # print("timestamp_current", timestamp_current)
+                            
+                            nr_of_values_ch = 1;
+                            if (len(self.channelDataContainer.channels[ch_index].timestamps)>self.index_oxygen):
+                                timestamp_oxygen = self.channelDataContainer.channels[ch_index].timestamps[self.index_oxygen]
+                                # print("timestamp oxygen: ", timestamp_oxygen)
+                                if (abs(np.float32(timestamp_current)-np.float32(timestamp_oxygen))<250):
+                                    
+                                    # get oxygen value
+                                    upper = self.channelDataContainer.channels[28].data[2*self.index_oxygen]&0xFFFF;
+                                    lower = self.channelDataContainer.channels[28].data[2*self.index_oxygen+1]&0xFFFF;
+    
+                                    combined_uint32 = (upper<<16)|lower;
+                                    data_tmp = np.float32(combined_uint32)/10000;
+                                    print("oxygen value: ", data_tmp)
+                                    self.index_oxygen+=1;
+                                    
+                            send_buffer.append(data_tmp);
+                        
                         # check if corresponding channel data is available in channelDataContainer
-                        if (nr_of_values_ch>0):
+                        if (nr_of_values_ch>0 and ch_index<28):
                             
                             # transform and downsample data as required
                             if (ch.resample_factor>1):
@@ -80,14 +111,18 @@ class ReplayThread():
                             # append tmp data to send_buffer
                             for i in range(len(data_tmp)):
                                 send_buffer.append(data_tmp[i])
-                        
+                        # print(f"channel {ch_index}, len send data {len(send_buffer)}")
                     send_data = np.asarray(send_buffer)
-                    # print("socketio emit ", len(send_data))
+                    print("socketio emit ", len(send_data))
                     # print("index: ", self.index )
+                    stop = time.time()
+                    elapsed_time = stop-start;
+                    # print("Elapsed time: ", elapsed_time)
                     self.socketio.emit('update_data_replay', {'data': send_data.tolist()}, namespace='/test')
+                    start = time.time()
                 except Exception as error:
                     print("Error in replay mode", error)
-               
+
                 for i in range(2):
                     offset = self.index*2000+i*1000; # HARDCODED!!
                     offset_400hz = self.index*20+i*10; # HARDCODED!!
@@ -121,10 +156,6 @@ class ReplayThread():
                         # print("send loc: ", loc)
                         self.socketio.emit('update_localisation', {'data': loc}, namespace='/test')
                 
-                stop = time.time()
-                elapsed_time = stop-start;
-                # print("Elapsed time: ", elapsed_time)
-                
                 # increment index
                 self.index+=1
                 
@@ -154,10 +185,11 @@ class ReplayThread():
             # get nr of pakets for each channel, take smallest number
             print("start Replay")
             nr_of_pakets = []
-            for i in range(self.loggerConfig.nr_of_channels):
+            for i in range(self.loggerConfig.nr_of_channels-1):
                 if (len(self.channelDataContainer.channels[i].data)>0 and self.channelDataContainer.channel_num_values[i]/2>0):
                     nr_of_pakets.append(len(self.channelDataContainer.channels[i].data)/ self.channelDataContainer.channel_num_values[i]/2) # intervall is 0.05 and not 0.025 , num values corresponds to 0.025
-                   
+            
+          
             self.nr_of_pakets = np.min(nr_of_pakets)
             print(self.nr_of_pakets)
             self._replay_running.set()
@@ -181,6 +213,7 @@ class ReplayThread():
         
         self.channelDataContainer.resetBuffers()
         self.index =0
+        self.index_oxygen = 0;
         
         with open(file_path,"rb") as file:
             data = file.read()
@@ -189,6 +222,7 @@ class ReplayThread():
         
         start = time.time()
         self.channelDataContainer.runParsing(data,num_bytes)
+        self.channelDataContainer.syncChannels()
         stop = time.time()
         print("parse data took: ", stop-start)
         
@@ -210,8 +244,10 @@ class ReplayThread():
                 
         legal_data = self.channelDataContainer.checkLegality()
         channel_fs = self.channelDataContainer.getChannelFs();
+        channel_fs[28]=5;
+        print("channel fs: ", channel_fs)
         
-        for i in range(self.loggerConfig.nr_of_channels):
+        for i in range(self.loggerConfig.nr_of_channels): 
             self.loggerConfig.channels[i].fs = channel_fs[i];
             
         return legal_data, self.loggerConfig
@@ -226,6 +262,7 @@ class ReplayThread():
         
     def reset(self):
         self.index = 0
+        self.index_oxygen = 0;
         self.model.dw_algorithm.reset()
           # if ocal value is available, add it to dw_algorithm
         if (self.model.dw_stats.ocal_list!=[]): 

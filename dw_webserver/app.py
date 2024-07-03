@@ -4,7 +4,7 @@ import toml
 
 if __name__ == '__main__':
     # load configuration
-    with open("config.toml", 'r') as f:
+    with open("config_orbital.toml", 'r') as f:
         config = toml.load(f)
         
     upload_folder = r'/home/isc/temp'

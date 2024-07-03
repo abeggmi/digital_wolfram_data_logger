@@ -5,7 +5,7 @@ var shadedRegions;
 var layout;
 var plotData=[];
 var nr_of_receive_values;
-var nr_of_analog_channels = 22;
+var nr_of_analog_channels = 29;
 var switchStates = Array.from({length:nr_of_analog_channels}).fill(0);
 var colormap = ['#5f4690', '#38a6a5', '#1d6996', '#e17c05', '#0f8554', '#73af48', '#edad08','#cc503e', '#94346e', '#6f4070', '#666666','#88ccee', '#cc6677', '#ddcc77', '#117733', '#332288', '#aa4499', '#44aa99', '#999933', '#882255', '#661100', '#888888','#e58606', '#5d69b1', '#52bca3', '#99c945', '#cc61b0', '#24796c', '#daa51b', '#2f8ac4', '#764e9f', '#ed645a', '#a5aa99']
 var switchContainerArray = []
@@ -192,7 +192,9 @@ class ChannelData{
             const time = i /fs; // time in seconds
             this.timeVector.push(time);
         }
-        if (this.fs > 400){
+        if (this.fs<10){
+            this.yaxis='y3'; //hardcoded --> oxygen sensor on third axis
+        }else if (this.fs > 400){
             this.yaxis = 'y1'; // hard coded --> need to be adjusted
         }else{
             this.yaxis = 'y2';
@@ -292,9 +294,11 @@ function preparePlot(){
             t: 10,
             pad: 4
         },
-        xaxis: { title: 'time [s]', range: [0, 4] },
+       
+        xaxis: { title: 'time [s]', range: [0, 4] ,domain: [0, 0.94]},
         yaxis1: { title: 'V / A', range: [-100, 100] },
         yaxis2: { title: 'Analog', range: [-10, 10] ,overlaying:'y1',side:'right'},
+        yaxis3: {title: 'Oxygen',range:[0,10000],overlaying:'y1',side:'right',position:0.99},
         height: 420,
         colorway : colormap,
     };
@@ -327,7 +331,7 @@ function preparePlot(){
             switchContainerArray[i].querySelector("input[type='checkbox']").checked=true;
         }
         if (weld_mode==1){
-            if (name=='Motor I' || name=='Motor V' || name=='Tacho' || name=='Endswitch'){
+            if (name=='Motor I' || name=='Motor V' || name=='Tacho' || name=='Endswitch' || name=='Oxygen'){
                 switchContainerArray[i].querySelector("input[type='checkbox']").checked=true;
             }
         }
@@ -443,7 +447,7 @@ socket.on('replay_finished',function(msg){
 });
 
 socket.on('update_localisation',function(msg){
-    console.log("localisation: ", msg.data)
+    // console.log("localisation: ", msg.data)
     let angleInRadians = (180-msg.data) * (Math.PI / 180);
     x_orbital = r[Math.ceil(msg.data)]*Math.cos(angleInRadians);
     y_orbital = r[Math.ceil(msg.data)]*Math.sin(angleInRadians);
@@ -459,7 +463,23 @@ socket.on('update_localisation',function(msg){
 
 socket.on('update_data_replay', function(msg) {
 
+    // Calculate the time elapsed since the last update
+    const currentTime = performance.now();
+    const timeElapsed = currentTime - lastUpdateTimestamp;
 
+    // console.log("timeElapsed: ", timeElapsed);
+    lastUpdateTimestamp = currentTime;
+
+    elapsed_times[k]=timeElapsed
+    k+=1;
+    if (k>=100){
+        k=0;
+        var average_time_elapsed = calculateAverage(elapsed_times);
+        console.log("Time Elapsed per Update", average_time_elapsed);
+   
+
+    }
+    
     
     if (measurement_running == 0){
         return;
@@ -470,6 +490,7 @@ socket.on('update_data_replay', function(msg) {
     if (msg == null || msg.data.length != nr_of_receive_values) {
         // If the length is not as expected, do not update the chart
         console.warn('no valid message');
+        console.log("message length: ", msg.data.length)
         return;
     }
 
@@ -494,22 +515,10 @@ socket.on('update_data_replay', function(msg) {
 
     
 
-    // Calculate the time elapsed since the last update
-    const currentTime = performance.now();
-    const timeElapsed = currentTime - lastUpdateTimestamp;
+
 
   
-    lastUpdateTimestamp = currentTime;
-
-    elapsed_times[k]=timeElapsed
-    k+=1;
-    if (k>=100){
-        k=0;
-        var average_time_elapsed = calculateAverage(elapsed_times);
-        console.log("Time Elapsed per Update", average_time_elapsed);
    
-
-    }
 
     const halfLength = msg.data.length / 2;
 
@@ -525,9 +534,16 @@ socket.on('update_data_replay', function(msg) {
                  const dataForDataSet = downsample(msg.data.slice(index_data,index_data+channel.nr_of_values_per_interval),resample_factor)
                  channel.fifoBuffer.push(dataForDataSet);
              }else{
-                 const dataForDataSet = msg.data.slice(index_data,index_data+channel.nr_of_values_per_interval)
-
-                 channel.fifoBuffer.push(dataForDataSet);
+                if (channel.index==28){
+                    const dataForDataSet = msg.data.slice(index_data,index_data+channel.nr_of_values_per_interval)
+                    if (dataForDataSet>0){
+                        channel.fifoBuffer.push(dataForDataSet);
+                    }
+                }else{
+                    const dataForDataSet = msg.data.slice(index_data,index_data+channel.nr_of_values_per_interval)
+                    channel.fifoBuffer.push(dataForDataSet);
+                }
+               
              }
  
              // assign plotData
@@ -548,9 +564,11 @@ socket.on('update_data_replay', function(msg) {
          
             
      });
- 
+
  
      Plotly.react(plot,plotData,layout, {staticPlot:true});
+
+     return;
 
 
     // increment time measurement index
@@ -606,7 +624,6 @@ function resetPlot(){
 
 socket.on('update_channel_info', function(msg) {
 
-
     // reset channel info
     channelDataArray=[]
 
@@ -618,7 +635,9 @@ socket.on('update_channel_info', function(msg) {
 
     // prepare data container
     channelDataArray.forEach((channel)=> plotData.push({x:channel.timeVector,y:channel.fifoBuffer.toArray(),type:'scattergl',name:channel.name,yaxis:channel.yaxis}))
-
+     
+    // for oxygen channel CH28 set nr_of_receive values per interval to one (HARDCODED)
+     channelDataArray[28].nr_of_values_per_interval=1;
     // react plot
     Plotly.react("replay-chart", plotData, layout, {staticPlot:true});
 
@@ -626,7 +645,8 @@ socket.on('update_channel_info', function(msg) {
     nr_of_receive_values = 0;
     channelDataArray.forEach((channel)=> nr_of_receive_values+=channel.nr_of_values_per_interval);
 
-
+    console.log("nr_of_reeive_values: ", nr_of_receive_values)
+    // console.log(channelDataArray)
     // check switches
     checkSwitches();
 
@@ -796,7 +816,7 @@ function resetAll(){
         data_orbital[1].x =r[0]*Math.cos(angleInRadians);;
         data_orbital[1].y = r[0]*Math.sin(angleInRadians);
         layout_orbital.title = `0°`;
-        console.log(data_orbital[1].x,data_orbital[1].y)
+        // console.log(data_orbital[1].x,data_orbital[1].y)
         Plotly.react('orbitalChart', data_orbital, layout_orbital, {staticPlot:true});
     }
      // set button label to "Start"
@@ -929,13 +949,15 @@ window.onload = function() {
 
         data.channels.forEach((channel)=> channelDataArray.push(new ChannelData(channel.channel_index,channel.name,channel.fs/channel.resample_factor,channel.fs/channel.resample_factor*0.05,channel.fs/channel.resample_factor*duration)));
 
-
+        // for oxygen channel CH28 set nr_of_receive values per interval to one (HARDCODED)
+        
+        channelDataArray[28].nr_of_values_per_interval=1;
         // prepare plot according to channel data
         preparePlot();
         nr_of_receive_values = 0;
         channelDataArray.forEach((channel)=> nr_of_receive_values+=channel.nr_of_values_per_interval);
 
-
+        // console.log("nr_of_receive_values: ", nr_of_receive_values)
 
         // set switch names
         // setSwitchNames();
