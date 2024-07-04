@@ -44,7 +44,7 @@ resample_factor = 4
 
 [[channel]]
 index = 4
-name = "CH4"
+name = "velocity"
 signal_type="analog"
 range_lower = -10
 range_upper = 10
@@ -77,7 +77,7 @@ resample_factor = 1
 
 [[channel]]
 index = 7
-name = "CH7"
+name = "zAxis"
 signal_type="analog"
 range_lower = -10
 range_upper = 10
