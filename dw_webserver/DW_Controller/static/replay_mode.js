@@ -327,7 +327,7 @@ function preparePlot(){
     for (let i = 0;i<switchContainerArray.length;i++){
         var name = switchContainerArray[i].name;
 
-        if (name=='Voltage' || name=='Current'){
+        if (name=='Voltage' || name=='Current' || name=='velocity' || name=='zAxis'){
             switchContainerArray[i].querySelector("input[type='checkbox']").checked=true;
         }
         if (weld_mode==1){
@@ -482,6 +482,7 @@ socket.on('update_data_replay', function(msg) {
     
     
     if (measurement_running == 0){
+        console.log("meaurement not running")
         return;
     }
 
@@ -490,7 +491,7 @@ socket.on('update_data_replay', function(msg) {
     if (msg == null || msg.data.length != nr_of_receive_values) {
         // If the length is not as expected, do not update the chart
         console.warn('no valid message');
-        console.log("message length: ", msg.data.length)
+        console.warn("message length: ", msg.data.length)
         return;
     }
 
@@ -512,22 +513,17 @@ socket.on('update_data_replay', function(msg) {
             shadedRegions[i].x1 = shadedRegions[i].x1 - 500/resample_factor/samplingRate1;
         }
     }
-
+   
     
 
-
-
-  
-   
-
     const halfLength = msg.data.length / 2;
-
+   
 
      // extract all data
      index_data = 0;
      channelDataArray.forEach((channel)=>{
  
-       
+        // console.log("channel: ", channel.index)
          if (switchStates[channel.index]==1 && channel.nr_of_values_per_interval){
              // extract correct data from msg and push it to fifoBuffer
              if (channel.fs>400 && resample_factor>1){
@@ -538,23 +534,34 @@ socket.on('update_data_replay', function(msg) {
                     const dataForDataSet = msg.data.slice(index_data,index_data+channel.nr_of_values_per_interval)
                     if (dataForDataSet>0){
                         channel.fifoBuffer.push(dataForDataSet);
+                        plotData[channel.index].x = channel.timeVector;
+                        plotData[channel.index].y = channel.fifoBuffer.toArray();
+            
+                        // write textfield
+                        let lastValue = plotData[channel.index].y[channel.nr_of_points-1];
+                        var id = "textCH"+channel.index;
+                        textField = document.getElementById(id);
+                        textField.textContent = lastValue.toFixed(1);
                     }
+                    // console.log("channel: ", channel.index)
                 }else{
                     const dataForDataSet = msg.data.slice(index_data,index_data+channel.nr_of_values_per_interval)
                     channel.fifoBuffer.push(dataForDataSet);
+
+                     // assign plotData
+                    plotData[channel.index].x = channel.timeVector;
+                    plotData[channel.index].y = channel.fifoBuffer.toArray();
+        
+                    // write textfield
+                    let lastValue = plotData[channel.index].y[channel.nr_of_points-1];
+                    var id = "textCH"+channel.index;
+                    textField = document.getElementById(id);
+                    textField.textContent = lastValue.toFixed(1);
                 }
                
              }
  
-             // assign plotData
-             plotData[channel.index].x = channel.timeVector;
-             plotData[channel.index].y = channel.fifoBuffer.toArray();
- 
-             // write textfield
-             let lastValue = plotData[channel.index].y[channel.nr_of_points-1];
-             var id = "textCH"+channel.index;
-             textField = document.getElementById(id);
-             textField.textContent = lastValue.toFixed(1);
+            
  
          }
  

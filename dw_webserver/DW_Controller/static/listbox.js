@@ -44,7 +44,8 @@ var add = function (source, destination, sort, input) {
 
 		if (data.message) {
 			console.log('Message from server:', data.message);
-
+            // console log
+            console.log("data.message", data.message)
 			//update options with data.message of destination 
 			var optionData = data.message;
 

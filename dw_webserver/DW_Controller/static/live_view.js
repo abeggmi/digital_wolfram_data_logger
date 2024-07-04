@@ -184,6 +184,7 @@ class ChannelData{
         this.name = name
         this.fs = fs;
         this.nr_of_values_per_interval = 0.05*fs;
+
         this.nr_of_points = nr_of_points
         this.fifoBuffer = new FifoBuffer(nr_of_points)
         this.timeVector = []
@@ -333,7 +334,7 @@ function preparePlot(){
     for (let i = 0;i<switchContainerArray.length;i++){
         var name = switchContainerArray[i].name;
 
-        if (name=='Voltage' || name=='Current'){
+        if (name=='Voltage' || name=='Current' || name=='velocity' || name=='zAxis'){
             switchContainerArray[i].querySelector("input[type='checkbox']").checked=true;
         }
         if (weld_mode==1){
@@ -608,23 +609,36 @@ socket.on('update_data', function(msg) {
                     const dataForDataSet = msg.data.slice(index_data,index_data+channel.nr_of_values_per_interval)
                     if (dataForDataSet>0){ // check if the value is legal
                         channel.fifoBuffer.push(dataForDataSet);
+
+                          // assign plotData
+                        plotData[channel.index].x = channel.timeVector;
+                        plotData[channel.index].y = channel.fifoBuffer.toArray();
+
+                        // write textfield
+                        let lastValue = plotData[channel.index].y[channel.nr_of_points-1];
+                        var id = "textCH"+channel.index;
+                        textField = document.getElementById(id);
+                        textField.textContent = lastValue.toFixed(1);
+                        
                     }
                 }else{
                     const dataForDataSet = msg.data.slice(index_data,index_data+channel.nr_of_values_per_interval)
                     channel.fifoBuffer.push(dataForDataSet);
+
+                      // assign plotData
+                    plotData[channel.index].x = channel.timeVector;
+                    plotData[channel.index].y = channel.fifoBuffer.toArray();
+
+                    // write textfield
+                    let lastValue = plotData[channel.index].y[channel.nr_of_points-1];
+                    var id = "textCH"+channel.index;
+                    textField = document.getElementById(id);
+                    textField.textContent = lastValue.toFixed(1);
                 }
                     
             }
 
-            // assign plotData
-            plotData[channel.index].x = channel.timeVector;
-            plotData[channel.index].y = channel.fifoBuffer.toArray();
-
-            // write textfield
-            let lastValue = plotData[channel.index].y[channel.nr_of_points-1];
-            var id = "textCH"+channel.index;
-            textField = document.getElementById(id);
-            textField.textContent = lastValue.toFixed(1);
+          
 
         }
 
