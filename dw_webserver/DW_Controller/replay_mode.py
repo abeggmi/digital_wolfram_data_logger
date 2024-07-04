@@ -94,7 +94,7 @@ class ReplayThread():
     
                                     combined_uint32 = (upper<<16)|lower;
                                     data_tmp = np.float32(combined_uint32)/10000;
-                                    print("oxygen value: ", data_tmp)
+                                    # print("oxygen value: ", data_tmp)
                                     self.index_oxygen+=1;
                                     
                             send_buffer.append(data_tmp);
@@ -113,7 +113,7 @@ class ReplayThread():
                                 send_buffer.append(data_tmp[i])
                         # print(f"channel {ch_index}, len send data {len(send_buffer)}")
                     send_data = np.asarray(send_buffer)
-                    print("socketio emit ", len(send_data))
+                    # print("socketio emit ", len(send_data))
                     # print("index: ", self.index )
                     stop = time.time()
                     elapsed_time = stop-start;
@@ -222,7 +222,7 @@ class ReplayThread():
         
         start = time.time()
         self.channelDataContainer.runParsing(data,num_bytes)
-        self.channelDataContainer.syncChannels()
+        # self.channelDataContainer.syncChannels()
         stop = time.time()
         print("parse data took: ", stop-start)
         

@@ -47,11 +47,12 @@ class ChannelData():
         self.timestamps.append(timestamp)
         
     def checkLegality(self,lower_bound=245,upper_bound=255):
+        
         if (len(self.timestamps)>0):
             diff = np.diff(self.timestamps)
             self.legal_data = 0;
 
-            if np.all(diff[(diff < lower_bound) | (diff > upper_bound) | (diff==0)] ):
+            if all((lower_bound <= x <= upper_bound) or (x==0) for x in diff):
                 # print("All diff values lie between 250 and 255")
                 self.legal_data=1
             else:
@@ -62,6 +63,8 @@ class ChannelData():
                 self.legal_data=0
         else: # no data is also legal
             self.legal_data = 1
+
+        # print(f"legality for channel {self.index} is {self.legal_data}")
 
         return self.legal_data
     
@@ -97,12 +100,14 @@ class ChannelDataContainer():
         
         
         for ch in self.channels:
-            if self.channels.index==28:
+
+            if ch.index==28:
                 lower_bound = 1950
                 upper_bound = 2050
             else:
-                lower_bound = 245
-                upper_bound = 255
+                lower_bound = 150
+                upper_bound = 350
+
             overall_legal = overall_legal and ch.checkLegality(lower_bound, upper_bound)
             
         return overall_legal;

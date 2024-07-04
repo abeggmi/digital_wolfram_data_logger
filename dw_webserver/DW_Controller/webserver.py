@@ -512,6 +512,7 @@ class SocketApp:
 
 
             # Return a response if necessary
+            print("files copied")
             
             return jsonify({'message': copied_files})
         
