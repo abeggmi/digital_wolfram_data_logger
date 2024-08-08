@@ -22,8 +22,9 @@ class ChannelConfig:
     offset = None
     fs = None
     resample_factor = None 
+    active = None
     
-    def __init__(self,channel_index,name,signal_type,range_lower, range_upper,scale,offset,fs, resample_factor):
+    def __init__(self,channel_index,name,signal_type,range_lower, range_upper,scale,offset,fs, resample_factor, active):
         self.channel_index = channel_index
         self.name = name
         self.signal_type = signal_type
@@ -33,6 +34,7 @@ class ChannelConfig:
         self.offset = offset
         self.fs = fs
         self.resample_factor = resample_factor
+        self.active = active
         
     def print(self):
         print("========================================")
@@ -58,7 +60,7 @@ class LoggerConfig:
     channels = []
     
     def __init__(self, config):
-        
+
         for channel in config['channel']:
             self.channels.append(ChannelConfig(
                 channel['index'],
@@ -69,7 +71,8 @@ class LoggerConfig:
                 channel['scale'],
                 channel['offset'],
                 channel['fs'],
-                channel['resample_factor']
+                channel['resample_factor'],
+                channel['active']
             ))
             
     def reset(self):
@@ -86,7 +89,8 @@ class LoggerConfig:
                 channel['scale'],
                 channel['offset'],
                 channel['fs'],
-                channel['resample_factor']
+                channel['resample_factor'],
+                channel['active']
             ))
 
             

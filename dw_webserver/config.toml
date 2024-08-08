@@ -8,6 +8,7 @@ scale = 0.0004
 offset = 0
 fs = 400
 resample_factor = 1
+active = 0
 
 [[channel]]
 index = 1
@@ -19,6 +20,7 @@ scale = 0.0004
 offset = 0
 fs = 400
 resample_factor = 1
+active = 0
 
 [[channel]]
 index = 2
@@ -30,6 +32,7 @@ scale = 0.01384083044982698961937716262976
 offset = -170.76124567474048442906574394464
 fs = 40000
 resample_factor = 4
+active = 1
 
 [[channel]]
 index = 3
@@ -41,6 +44,7 @@ scale = 0.020512
 offset = 0
 fs = 40000
 resample_factor = 4
+active = 1
 
 [[channel]]
 index = 4
@@ -52,6 +56,7 @@ scale = 0.0004
 offset = 0
 fs = 400
 resample_factor = 1
+active = 1
 
 [[channel]]
 index = 5
@@ -63,6 +68,7 @@ scale = 0.0004
 offset = 0
 fs = 0
 resample_factor = 1
+active = 0
 
 [[channel]]
 index = 6
@@ -74,6 +80,7 @@ scale = 0.0004
 offset = 0
 fs = 0
 resample_factor = 1
+active = 0
 
 [[channel]]
 index = 7
@@ -85,6 +92,7 @@ scale = 0.0004
 offset = 0
 fs = 400
 resample_factor = 1
+active = 1
 
 [[channel]]
 index = 8
@@ -96,6 +104,7 @@ scale = 0.0004
 offset = 0
 fs = 400
 resample_factor = 1
+active = 0
 
 [[channel]]
 index = 9
@@ -107,6 +116,7 @@ scale = 0.0004
 offset = 0
 fs = 400
 resample_factor = 1
+active = 0
 
 [[channel]]
 index = 10
@@ -118,6 +128,7 @@ scale = 0.0004
 offset = 0
 fs = 40000
 resample_factor = 4
+active = 0
 
 [[channel]]
 index = 11
@@ -129,6 +140,7 @@ scale = 0.002
 offset = 0
 fs = 40000
 resample_factor = 4
+active = 0
 
 [[channel]]
 index = 12
@@ -140,6 +152,7 @@ scale = 0.0004
 offset = 0
 fs = 400
 resample_factor = 1
+active = 0
 
 [[channel]]
 index = 13
@@ -151,6 +164,7 @@ scale = 0.0004
 offset = 0
 fs = 0
 resample_factor = 1
+active = 0
 
 [[channel]]
 index = 14
@@ -162,6 +176,7 @@ scale = 0.0004
 offset = 0
 fs = 0
 resample_factor = 1
+active = 0
 
 [[channel]]
 index = 15
@@ -173,6 +188,7 @@ scale = 0.0004
 offset = 0
 fs = 400
 resample_factor = 1
+active = 0
 
 [[channel]]
 index = 16
@@ -184,6 +200,7 @@ scale = 5
 offset = 0
 fs = 400
 resample_factor = 1
+active = 0
 
 [[channel]]
 index = 17
@@ -195,6 +212,7 @@ scale = 5
 offset = 0
 fs = 400
 resample_factor = 1
+active = 0
 
 [[channel]]
 index = 18
@@ -206,6 +224,7 @@ scale = 5
 offset = 0
 fs = 400
 resample_factor = 1
+active = 0
 
 [[channel]]
 index = 19
@@ -217,6 +236,7 @@ scale = 5
 offset = 0
 fs = 400
 resample_factor = 1
+active = 0
 
 [[channel]]
 index = 20
@@ -228,6 +248,7 @@ scale = 5
 offset = 0
 fs = 400
 resample_factor = 1
+active = 0
 
 [[channel]]
 index = 21
@@ -239,6 +260,7 @@ scale = 5
 offset = 0
 fs = 400
 resample_factor = 1
+active = 0
 
 [[channel]]
 index = 22
@@ -250,6 +272,7 @@ scale = 0
 offset = 0
 fs = 0
 resample_factor = 1
+active = 0
 
 [[channel]]
 index = 23
@@ -261,6 +284,7 @@ scale = 0
 offset = 0
 fs = 0
 resample_factor = 1
+active = 0
 
 [[channel]]
 index = 24
@@ -272,6 +296,7 @@ scale = 0
 offset = 0
 fs = 0
 resample_factor = 1
+active = 0
 
 [[channel]]
 index = 25
@@ -283,6 +308,7 @@ scale = 0
 offset = 0
 fs = 0
 resample_factor = 1
+active = 0
 
 [[channel]]
 index = 26
@@ -294,6 +320,7 @@ scale = 0
 offset = 0
 fs = 0
 resample_factor = 1
+active = 0
 
 [[channel]]
 index = 27
@@ -305,6 +332,7 @@ scale = 0
 offset = 0
 fs = 0
 resample_factor = 1
+active = 0
 
 [[channel]]
 index = 28
@@ -316,6 +344,7 @@ scale = 0.0001
 offset = 0
 fs = 5
 resample_factor = 1
+active = 0
 
 
 

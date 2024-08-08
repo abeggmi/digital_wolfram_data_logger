@@ -82,7 +82,7 @@ class ChannelDataContainer():
     channel_num_values = []
     
     def __init__(self, nr_of_channels):
-        print("nr of channels for Channel Data Container", nr_of_channels)
+        # print("nr of channels for Channel Data Container", nr_of_channels)
         self.nr_of_channels = nr_of_channels
         for i in range(nr_of_channels):
             self.channels.append(ChannelData(i))

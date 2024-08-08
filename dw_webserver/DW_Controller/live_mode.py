@@ -46,8 +46,8 @@ class LiveThread():
         self.ch3_intercept = 0
         self.adc_scaling = 25000
         
-        for ch in loggerConfig.channels:
-            print(ch.channel_index)
+        # for ch in loggerConfig.channels:
+        #     print(ch.channel_index)
         
         # from loggerConfig define nr_of_values that need to be send to client
     
@@ -338,8 +338,8 @@ class LiveThread():
             
             if (ch.channel_index==28):
                 nr_of_values_ch = 1;
-            print(f"nr of values for ch {ch.name}: {nr_of_values_ch}")
+            # print(f"nr of values for ch {ch.name}: {nr_of_values_ch}")
             self.nr_of_values+=nr_of_values_ch
             
-        print("nr_of_values ",self.nr_of_values)
+        # print("nr_of_values ",self.nr_of_values)
     

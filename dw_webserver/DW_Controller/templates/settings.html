@@ -57,7 +57,12 @@
         </div>
 
         <div class="col py-3">
+  
           <h1>Settings</h1>
+     
+          
+          <h2>Weld Mode</h2>
+         
           <form id="sensorForm" enctype="multipart/form-data">
             <label for="sensorInput">Weld Mode:</label>
             <select id="weldMode" name="weldMode" onchange="weldModeSelect()">
@@ -66,6 +71,55 @@
 
             </select>
           </form>
+          <div class="row">
+            <div class = "col-2 organizer" >
+              <h2 style="padding: 0px;margin: 4px;">Channel Configuration</h2>
+            </div>
+            <div class = "col-9 organizer">
+              <div class ="navigation-header">
+                <div class = "button-line">
+                  <label for="configName" class="no-wrap-text">Config Name</label>
+                  <input type="text" style="padding:0px;" id="configName" name="configName">
+                  <button type ="button" class="btn btn-light no-wrap-button" id="btnSaveConfig">Save Config</button>
+                  <form id="uploadForm" enctype="multipart/form-data" >
+                    
+                    <select id="selectConfigFile" name="selectConfigFile" >
+                        
+                        <option value="">select config file from server</option>
+                    </select>
+                  </form>
+                  <button type ="button" class="btn btn-light no-wrap-button" id="btnLoadConfig">Load Config</button>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="row">
+            <div class = "col-11 organizer" >
+          <table id="channels">
+            <thead>
+                <tr>
+                    <th>Index</th>
+                    <th>Activated</th> <!-- New Column for Checkbox -->
+                    <th>Name</th>
+                    <th>Signal Type</th>
+                    <th>Range Lower</th>
+                    <th>Range Upper</th>
+                    <th>Scale</th>
+                    <th>Offset</th>
+                    <th>FS</th>
+                    <th>Resample Factor</th>
+                </tr>
+            </thead>
+            <tbody>
+                <!-- Channels will be dynamically added here -->
+            </tbody>
+        </table>
+      </div>  
+      </div>
+     
+
+     
+    
 
          
 
@@ -76,5 +130,6 @@
   <script src="{{ url_for('static', filename='popper.min.js') }}"></script>
   <script src="{{ url_for('static', filename='bootstrap.min.js') }}"></script>
   <script src="{{ url_for('static', filename='settings.js') }}"></script>
+
 </body>
 </html>

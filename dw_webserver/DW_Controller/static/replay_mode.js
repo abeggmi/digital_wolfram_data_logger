@@ -155,7 +155,7 @@ function createSwitchContainer(id, color,labelText) {
     input.type = "checkbox";
     input.id = "switch" + id; // Set unique id
     input.onclick = switchChanged; // Set onclick event
-    input.checked = false; // Checked by default
+    input.checked = true; // Checked by default
     
     // Create slider span
     var sliderSpan = document.createElement("span");
@@ -180,7 +180,7 @@ function createSwitchContainer(id, color,labelText) {
 
 // Channel Data Class
 class ChannelData{
-    constructor(index,name, fs, nr_of_values_per_interval,nr_of_points){
+    constructor(index,name, fs, nr_of_values_per_interval,nr_of_points, active){
         this.index = index
         this.name = name
         this.fs = fs;
@@ -188,6 +188,7 @@ class ChannelData{
         this.nr_of_points = nr_of_points
         this.fifoBuffer = new FifoBuffer(nr_of_points)
         this.timeVector = []
+        this.active=active
         for (let i = 0; i < nr_of_points; i++) {
             const time = i /fs; // time in seconds
             this.timeVector.push(time);
@@ -304,7 +305,7 @@ function preparePlot(){
     };
 
 
-
+    console.log("channelDataArray: ", channelDataArray)
 
     // prepare data container
     channelDataArray.forEach((channel)=> plotData.push({x:channel.timeVector,y:channel.fifoBuffer.toArray(),type:'scattergl',name:channel.name,yaxis:channel.yaxis}))
@@ -312,7 +313,8 @@ function preparePlot(){
     var counter = 0;
     for (let i = 0;i<nr_of_analog_channels;i++){
 
-        if (channelDataArray[i].fs>0){
+
+        if (channelDataArray[i].active==1){
             switchContainerArray.push(createSwitchContainer(i, colormap[i],channelDataArray[i].name));
             infoContainerArray.push(createInfoContainer(i,channelDataArray[i].name))
             counter+=1;
@@ -324,18 +326,18 @@ function preparePlot(){
     }
 
     
-    for (let i = 0;i<switchContainerArray.length;i++){
-        var name = switchContainerArray[i].name;
+    // for (let i = 0;i<switchContainerArray.length;i++){
+    //     var name = switchContainerArray[i].name;
 
-        if (name=='Voltage' || name=='Current' || name=='velocity' || name=='zAxis'){
-            switchContainerArray[i].querySelector("input[type='checkbox']").checked=true;
-        }
-        if (weld_mode==1){
-            if (name=='Motor I' || name=='Motor V' || name=='Tacho' || name=='Endswitch' || name=='Oxygen'){
-                switchContainerArray[i].querySelector("input[type='checkbox']").checked=true;
-            }
-        }
-    }
+    //     if (name=='Voltage' || name=='Current' || name=='velocity' || name=='zAxis'){
+    //         switchContainerArray[i].querySelector("input[type='checkbox']").checked=true;
+    //     }
+    //     if (weld_mode==1){
+    //         if (name=='Motor I' || name=='Motor V' || name=='Tacho' || name=='Endswitch' || name=='Oxygen'){
+    //             switchContainerArray[i].querySelector("input[type='checkbox']").checked=true;
+    //         }
+    //     }
+    // }
     
     
 
@@ -579,7 +581,7 @@ socket.on('update_data_replay', function(msg) {
 
 
     // increment time measurement index
-    index+=1;
+    // index+=1;
 });
 
 function downsample(data, resampling_factor) {
@@ -635,7 +637,7 @@ socket.on('update_channel_info', function(msg) {
     channelDataArray=[]
 
     // set channel info
-    msg.channels.forEach((channel)=> channelDataArray.push(new ChannelData(channel.channel_index,channel.name,channel.fs/channel.resample_factor,channel.fs/channel.resample_factor*0.05,channel.fs/channel.resample_factor*duration)));
+    msg.channels.forEach((channel)=> channelDataArray.push(new ChannelData(channel.channel_index,channel.name,channel.fs/channel.resample_factor,channel.fs/channel.resample_factor*0.05,channel.fs/channel.resample_factor*duration, channel.active)));
 
     // update plot Data
     plotData = []
@@ -954,7 +956,7 @@ window.onload = function() {
         weld_mode = data.weld_mode
 
 
-        data.channels.forEach((channel)=> channelDataArray.push(new ChannelData(channel.channel_index,channel.name,channel.fs/channel.resample_factor,channel.fs/channel.resample_factor*0.05,channel.fs/channel.resample_factor*duration)));
+        data.channels.forEach((channel)=> channelDataArray.push(new ChannelData(channel.channel_index,channel.name,channel.fs/channel.resample_factor,channel.fs/channel.resample_factor*0.05,channel.fs/channel.resample_factor*duration, channel.active)));
 
         // for oxygen channel CH28 set nr_of_receive values per interval to one (HARDCODED)
         

@@ -24,6 +24,7 @@ class SocketApp:
         self.app = Flask(__name__)
         self.socketio = SocketIO(self.app)
         self.upload_folder = upload_folder
+        self.config_path = "";
         
         # get configuration
         self.loggerConfig = LoggerConfig(config)
@@ -161,6 +162,70 @@ class SocketApp:
            
             return jsonify({'message': self.weld_mode})
         
+        # Load Settings Page
+        @self.app.route('/set_config', methods=['POST'])
+        def set_config():
+            
+            new_config =request.form.get('config', '')
+            configName = request.form.get('configName', '')
+            
+            print("new config", new_config)
+            print("config name", configName)   
+            
+             # generate save path according to configName and timestamp
+            save_path = os.path.join(self.upload_folder, configName + "_" + time.strftime("%Y%m%d-%H%M%S") + ".toml")
+            
+            with open(save_path, 'w') as file:
+                file.write(new_config) 
+                
+            # time.sleep(5)
+            with open(save_path, 'r') as f:
+                config = toml.load(f)
+                
+            # update logger Config
+            self.loggerConfig.reset()
+            self.loggerConfig.setConfig(config)
+            
+            # update loggerconfig in live mode
+            self.liveMode.setLoggerConfig(self.loggerConfig)
+            
+            # update model
+            self.model.setConfig(config);
+            
+            self.config_path = save_path;
+           
+            
+            # save the configuration to disk
+            # with open(save_path, 'w') as f:
+            #     toml.dump(new_config, f)
+            
+            return jsonify({'message': "config set"})
+        
+        # Load Settings Page
+        @self.app.route('/load_config', methods=['POST'])
+        def load_config():
+            
+            configFileName = request.form.get('configFileName', '')
+            print("config name", configFileName)
+            
+            self.config_path = os.path.join(self.upload_folder, configFileName)
+            
+            with open(self.config_path, 'r') as f:
+                config = toml.load(f)
+                
+            # update logger Config
+            self.loggerConfig.reset()
+            self.loggerConfig.setConfig(config)
+            
+            # update loggerconfig in live mode
+            self.liveMode.setLoggerConfig(self.loggerConfig)
+            
+            # update model
+            self.model.setConfig(config);
+            
+            
+            return jsonify({'message': "config set"})
+        
     
            # Load Settings Page
         @self.app.route('/weld_mode_select', methods=['POST'])
@@ -174,14 +239,57 @@ class SocketApp:
             elif textfield_value=="orbital":
                 self.weld_mode = 1;
                 
-            print(self.weld_mode)
+            # load default configuration for the weld mode
+            if self.weld_mode==0:
+                with open("config.toml", 'r') as f:
+                    config = toml.load(f)
+            elif self.weld_mode==1:
+                with open("config_orbital.toml", 'r') as f:
+                    config = toml.load(f)
+                print("orbital mode")
+                
+            # get configuration
+            self.loggerConfig.reset()
+            self.loggerConfig.setConfig(config)
             
+            # update loggerconfig in live mode
+            self.liveMode.setLoggerConfig(self.loggerConfig)
+            
+            # update config in model
+            self.model.setConfig(config)
             
             # update weld mode in model
             self.model.setMode(self.weld_mode)
            
             print("Weld Mode Select!")
             return jsonify({'message': 'Weld Mode Selected!'})
+        
+           
+        # Get the list of available files
+        @self.app.route('/get_toml_files', methods=['GET'])
+        def get_toml_files():
+            print("Get Files!")
+            # Provide the list of available files as a JSON response
+            return jsonify({'available_files': self.get_available_toml_files()})
+        
+         
+        
+        # Get the list of available files
+        @self.app.route('/get_channel_info_settings', methods=['GET'])
+        def get_channel_data_settings():
+
+            print("get channel info settings")
+            
+            fs = []
+            
+            
+            # for ch in self.loggerConfig.channels:
+                # fs.append(ch.fs/ch.resample_factor); 
+                # print(ch.__dict__)   
+                
+
+            
+            return jsonify({"channels":[ch.__dict__ for ch in self.loggerConfig.channels],"weld_mode":self.weld_mode})
         
     # LIVE MODE
     def register_socket_events_live_view(self):
@@ -213,20 +321,20 @@ class SocketApp:
                 self.replayMode.resetData()
                 self.data_loaded = False
             
-            if self.weld_mode==0:
-                with open("config.toml", 'r') as f:
-                    config = toml.load(f)
-            elif self.weld_mode==1:
-                with open("config_orbital.toml", 'r') as f:
-                    config = toml.load(f)
-                print("orbital mode")
+            # if self.weld_mode==0:
+            #     with open("config.toml", 'r') as f:
+            #         config = toml.load(f)
+            # elif self.weld_mode==1:
+            #     with open("config_orbital.toml", 'r') as f:
+            #         config = toml.load(f)
+            #     print("orbital mode")
                 
-            # get configuration
-            self.loggerConfig.reset()
-            self.loggerConfig.setConfig(config)
+            # # get configuration
+            # self.loggerConfig.reset()
+            # self.loggerConfig.setConfig(config)
             
-            # print(self.loggerConfig.channels)
-            self.liveMode.setLoggerConfig(self.loggerConfig)
+            # # print(self.loggerConfig.channels)
+            # self.liveMode.setLoggerConfig(self.loggerConfig)
                 
                 
             print("LIve Page Loaded!")
@@ -435,22 +543,24 @@ class SocketApp:
             
             fs = []
             
-            if self.weld_mode==0:
-                with open("config.toml", 'r') as f:
-                    config = toml.load(f)
-            elif self.weld_mode==1:
-                with open("config_orbital.toml", 'r') as f:
-                    config = toml.load(f)
-                print("orbital mode")
+            # if self.weld_mode==0:
+            #     with open("config.toml", 'r') as f:
+            #         config = toml.load(f)
+            # elif self.weld_mode==1:
+            #     with open("config_orbital.toml", 'r') as f:
+            #         config = toml.load(f)
+            #     print("orbital mode")
                 
-            # get configuration
-            self.loggerConfig.reset()
-            self.loggerConfig.setConfig(config)
+            # # get configuration
+            # self.loggerConfig.reset()
+            # self.loggerConfig.setConfig(config)
             
-            # print(self.loggerConfig.channels)
-            self.liveMode.setLoggerConfig(self.loggerConfig)
- 
+            # # print(self.loggerConfig.channels)
+            # self.liveMode.setLoggerConfig(self.loggerConfig)
             
+            for ch in self.loggerConfig.channels:
+               
+                print(ch.__dict__)
             return jsonify({"channels":[ch.__dict__ for ch in self.loggerConfig.channels], "weld_mode":self.weld_mode})
         
         @self.app.route('/get_weld_mode_replay', methods=['GET'])
@@ -560,6 +670,10 @@ class SocketApp:
     # Get the list of available files in upload folder that have file extension .bin
     def get_available_files(self):
         return sorted([f for f in os.listdir(self.upload_folder) if os.path.isfile(os.path.join(self.upload_folder, f)) and f.endswith('.bin')])
+    
+     # Get the list of available files in upload folder that have file extension .bin
+    def get_available_toml_files(self):
+        return sorted([f for f in os.listdir(self.upload_folder) if os.path.isfile(os.path.join(self.upload_folder, f)) and f.endswith('.toml')])
     
     #======================================================================
     # FILE TRANSFER
