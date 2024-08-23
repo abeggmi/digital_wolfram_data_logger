@@ -141,7 +141,7 @@ class LiveThread():
                                     # else:
                                         
                                         # print("illegal oxygen value")
-                                        
+                                # print("append for channel: ", index)
                                 send_buffer.append(data_tmp);
                                 # nr_of_values_ch = 4;
                             
@@ -158,6 +158,7 @@ class LiveThread():
                                 # append tmp data to send_buffer
                                 for i in range(len(data_tmp)):
                                     send_buffer.append(data_tmp[i])
+                                    # print("append for channel: ", index)
                                 
                             else:
                                 if (nr_of_values_ch>0):
@@ -174,8 +175,6 @@ class LiveThread():
                             send_data = np.asarray(send_buffer)
                             
                             self.socketio.emit('update_data', {'data': send_data.tolist()}, namespace='/test')
-                            # print("update_data")
-                            # print(len(send_buffer))
                             
                             
                             # get voltage data

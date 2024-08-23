@@ -6,7 +6,7 @@ range_lower = -10
 range_upper = 10
 scale = 0.0004
 offset = 0
-fs = 0
+fs = 400
 resample_factor = 1
 active = 0
 
@@ -19,7 +19,7 @@ range_lower = -10
 range_upper = 10
 scale = 0.0004
 offset = 0
-fs = 0
+fs = 400
 resample_factor = 1
 active = 0
 
@@ -55,7 +55,7 @@ range_lower = -10
 range_upper = 10
 scale = 0.0004
 offset = 0
-fs = 0
+fs = 400
 resample_factor = 1
 active = 0
 
@@ -91,7 +91,7 @@ range_lower = -10
 range_upper = 10
 scale = 0.0004
 offset = 0
-fs = 0
+fs = 400
 resample_factor = 1
 active = 0
 
@@ -103,7 +103,7 @@ range_lower = -10
 range_upper = 10
 scale = 0.0004
 offset = 0
-fs = 0
+fs = 400
 resample_factor = 1
 active = 0
 
@@ -111,8 +111,8 @@ active = 0
 index = 9
 name = "Endswitch"
 signal_type="analog"
-range_lower = 0
-range_upper = 10
+range_lower = -50
+range_upper = 50
 scale = 0.0004
 offset = 0
 fs = 400
@@ -135,8 +135,8 @@ active = 0
 index = 11
 name = "Motor V"
 signal_type="analog"
-range_lower = 0
-range_upper = 10
+range_lower = -50
+range_upper = 50
 scale = 0.002
 offset = 0
 fs = 40000
@@ -205,37 +205,37 @@ active = 0
 
 [[channel]]
 index = 17
-name = "CH17"
+name = "Dig 5"
 signal_type="digital"
 range_lower = 0
 range_upper = 5
 scale = 5
 offset = 0
-fs = 0
+fs = 400
 resample_factor = 1
 active = 0
 
 [[channel]]
 index = 18
-name = "CH18"
+name = "Dig 6"
 signal_type="digital"
 range_lower = 0
 range_upper = 5
 scale = 5
 offset = 0
-fs = 0
+fs = 400
 resample_factor = 1
 active = 0
 
 [[channel]]
 index = 19
-name = "CH19"
+name = "Dig 7"
 signal_type="digital"
 range_lower = 0
 range_upper = 5
 scale = 5
 offset = 0
-fs = 0
+fs = 400
 resample_factor = 1
 active = 0
 
@@ -253,13 +253,13 @@ active = 0
 
 [[channel]]
 index = 21
-name = "CH21"
+name = "Dig 10"
 signal_type="digital"
 range_lower = 0
 range_upper = 5
 scale = 5
 offset = 0
-fs = 0
+fs = 400
 resample_factor = 1
 active = 0
 

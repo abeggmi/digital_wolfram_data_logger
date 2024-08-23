@@ -7,7 +7,7 @@ if __name__ == '__main__':
     with open("config_orbital.toml", 'r') as f:
         config = toml.load(f)
         
-    upload_folder = r'C:\Daten\DigitalWolfram\DataStorage\Orbital_Messungen_1806'
+    upload_folder = '/home/isc/temp'
     
     # create model
     model = DWModel(config)

@@ -68,7 +68,7 @@ void writeSendBuffer(uint8_t device,uint32_t* block_index_udp,uint32_t* block_in
                 read_index_channel+=1;
                 *buffer_index+=2;
             }
-            printf("buffer index %u \n", *buffer_index);
+            // printf("buffer index %u \n", *buffer_index);
         }
 
         if (!(read_index_channel<(NR_OF_BLOCKS*VALUES_PER_BLOCK)))read_index_channel=0;

@@ -22,7 +22,7 @@ window.onload = function() {
 };
 
 function fetchAvailableFiles() {
-    fetch('/get_files')
+    fetch('/get_files_file_transfer')
     .then(function(response) {
         return response.json();
     })

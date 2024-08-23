@@ -602,6 +602,13 @@ class SocketApp:
                 
             return jsonify({'available_drives': self.list_usb_drives()})
         
+        # Get the list of available files
+        @self.app.route('/get_files_file_transfer', methods=['GET'])
+        def get_files_file_transfer():
+            print("Get Files for file transfer!")
+            # Provide the list of available files as a JSON response
+            return jsonify({'available_files': self.get_available_toml_and_bin_files()})
+        
         @self.app.route('/copy_files', methods=['POST'])
         def handle_selected_values():
             data = request.get_json()
@@ -674,6 +681,10 @@ class SocketApp:
      # Get the list of available files in upload folder that have file extension .bin
     def get_available_toml_files(self):
         return sorted([f for f in os.listdir(self.upload_folder) if os.path.isfile(os.path.join(self.upload_folder, f)) and f.endswith('.toml')])
+    
+    def get_available_toml_and_bin_files(self):
+        return sorted([f for f in os.listdir(self.upload_folder) if os.path.isfile(os.path.join(self.upload_folder, f)) and (f.endswith('.toml') or f.endswith('.bin')) ])
+    
     
     #======================================================================
     # FILE TRANSFER
