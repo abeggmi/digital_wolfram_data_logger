@@ -10,8 +10,8 @@ import numpy as np
 import time
 import sys
 
-#log_file_path = "output_log.txt"
-#sys.stdout = open(log_file_path, 'w')
+log_file_path = "output_log.txt"
+sys.stdout = open(log_file_path, 'w')
 
 # parameters
 replay_speed = 5    # 1: real time, 2: double speed, 0.5: half speed
@@ -19,6 +19,7 @@ delay = 0.025/replay_speed
 mode =1            # 0: normal, 1: orbital
 # load data
 file_path = r'C:/Daten/DigitalWolfram/TestData/Sequencing/MultipleSection/240823165720_Weirdo.bin'
+#file_path = r'C:/Daten/DigitalWolfram/TestData/Sequencing/MultipleSection/240516182619_Weld 1.bin'
 
 start = time.time()
 channelDataContainer,legal_data=load_data(file_path)
@@ -47,7 +48,7 @@ print(len(channelDataContainer.channels[2].data)//1000)
 ch = loggerConfig.channels[2]
 voltage_data= np.float32(channelDataContainer.channels[2].data)*ch.scale+ch.offset
 ch = loggerConfig.channels[3]
-current_data =-np.float32(channelDataContainer.channels[3].data)*ch.scale+ch.offset
+current_data =np.abs(np.float32(channelDataContainer.channels[3].data)*ch.scale+ch.offset)
 ch = loggerConfig.channels[15]
 tacho_data = np.float32(channelDataContainer.channels[15].data)*ch.scale+ch.offset
 ch = loggerConfig.channels[11]
@@ -70,72 +71,67 @@ if (len(tacho_data)==0):
 
 
 
-""" fig = plt.figure()
-plt.plot(voltage_data)
-plt.title("Voltage Data")
-
-
-fig = plt.figure()
-plt.plot(current_data)
-plt.title("Current Data")
-
-if (tacho_data is not None):
-    fig = plt.figure()
-    plt.plot(tacho_data)
-    plt.title("Tacho Data")
-
-plt.show() """
 
 
 nr_of_chunks = len(channelDataContainer.channels[2].data)//1000
-def run_model_analysis(iteration_num, model, voltage_data, current_data, motor_voltage, endswitch, tacho_data, nr_of_chunks):
-    print(f"=========================================")
-    print(f"Run {iteration_num + 1}:")
-    print(f"=========================================")
+def run_model_analysis(number_of_repeats, model, voltage_data, current_data, motor_voltage, endswitch, tacho_data, nr_of_chunks, reset_after_each_run=False):
+    for iteration_num in range(number_of_repeats):
+        print(f"=========================================")
+        print(f"Run {iteration_num + 1}:")
+        print(f"=========================================")
+        #stats_dict_before = model.dw_algorithm.get_stats_dict()
+        stats_dict_before = model.dw_stats.ocal_list
+        print('OCAL:', stats_dict_before)
+        # Initialize a variable to store the previous condition_dict
+        previous_condition_dict = None
 
-    # Reset model for each run
-    model.reset()
+        for i in range(nr_of_chunks):
+            # Evaluate data
+            if mode == 1:
+                condition_dict = model.evaluateData(voltage_data[i*1000:(i+1)*1000], 
+                                                    current_data[i*1000:(i+1)*1000], 
+                                                    motor_voltage[i*1000:(i+1)*1000], 
+                                                    endswitch[i*10:(i+1)*10], 
+                                                    tacho_data[i*10:(i+1)*10])
+            elif mode == 0:
+                condition_dict = model.evaluateData(voltage_data[i*1000:(i+1)*1000], 
+                                                    current_data[i*1000:(i+1)*1000])
 
-    # Initialize a variable to store the previous condition_dict
-    previous_condition_dict = None
-
-    for i in range(nr_of_chunks):
-        # Evaluate data
-        if mode == 1:
-            condition_dict = model.evaluateData(voltage_data[i*1000:(i+1)*1000], 
-                                                current_data[i*1000:(i+1)*1000], 
-                                                motor_voltage[i*1000:(i+1)*1000], 
-                                                endswitch[i*10:(i+1)*10], 
-                                                tacho_data[i*10:(i+1)*10])
-        elif mode == 0:
-            condition_dict = model.evaluateData(voltage_data[i*1000:(i+1)*1000], 
-                                                current_data[i*1000:(i+1)*1000])
-        
-        # Check for changes in the condition_dict
-        if previous_condition_dict is None:
-            previous_condition_dict = condition_dict.copy()
-            print(f"Time {i*0.025}: {condition_dict}")
-        else:
             # Check for changes in the condition_dict
-            tag_changed = False
-            for key in condition_dict:
-                # Ensure the key exists in both dictionaries before comparing
-                if key in previous_condition_dict and condition_dict[key] != previous_condition_dict[key]:
-                    tag_changed = True
-
-            # If any tag changed, print the chunk number and condition_dict
-            if tag_changed:
+            if previous_condition_dict is None:
+                previous_condition_dict = condition_dict.copy()
                 print(f"Time {i*0.025}: {condition_dict}")
+            else:
+                tag_changed = False
+                for key in condition_dict:
+                    # Ensure the key exists in both dictionaries before comparing
+                    if key in previous_condition_dict and condition_dict[key] != previous_condition_dict[key]:
+                        tag_changed = True
 
-            # Update the previous_condition_dict after the comparison
-            previous_condition_dict = condition_dict.copy()
+                # If any tag changed, print the chunk number and condition_dict
+                if tag_changed:
+                    print(f"Time {i*0.025}: {condition_dict}")
 
-# Ask the user how many times to run the analysis (or set manually)
-number_of_repeats = 3  # Or use input()
+                # Update the previous_condition_dict after the comparison
+                previous_condition_dict = condition_dict.copy()
 
-# Run the analysis the specified number of times
-for iteration_num in range(number_of_repeats):
-    run_model_analysis(iteration_num, model, voltage_data, current_data, motor_voltage, endswitch, tacho_data, nr_of_chunks)
+        # Reset model after each run if the option is selected
+        if reset_after_each_run:
+            model.reset()
+
+    # Reset model at the very end, after all iterations, if not reset after each run
+    if not reset_after_each_run:
+        model.reset()
+
+
+# Set the number of repeats and whether to reset after each run
+number_of_repeats = 5
+reset_after_each_run = True  # Set to True if you want to reset after each run
+
+# Run the analysis once for all repetitions
+run_model_analysis(number_of_repeats, model, voltage_data, current_data, motor_voltage, endswitch, tacho_data, nr_of_chunks, reset_after_each_run)
+
+
 
 
 # evaluate oxygen sensor --> channel 28
@@ -170,9 +166,29 @@ for i in range(29):
             max_timestamp = channelDataContainer.channels[i].timestamps[0];
         #print(f"timestamp 0 for ch{i}: {channelDataContainer.channels[i].timestamps[0]}")
                 
+time_data = np.arange(len(voltage_data)) * (25 / 1000000)  # Convert to seconds
 
+# Plot Voltage Data
+""" plt.figure()
+plt.plot(time_data, voltage_data)
+plt.title("Voltage Data")
+plt.xlabel("Time (s)")
+plt.ylabel("Voltage")
+plt.grid()
+plt.ion()  # Enable interactive mode
+
+# Plot Current Data
+plt.figure()
+plt.plot(time_data, current_data)
+plt.title("Current Data")
+plt.xlabel("Time (s)")
+plt.ylabel("Current")
+plt.grid()
+
+plt.show(block=True)  """
                 
+           
+
+       
             
-            
-            
-#sys.stdout.close()
+sys.stdout.close()
