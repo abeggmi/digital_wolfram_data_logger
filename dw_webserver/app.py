@@ -7,7 +7,7 @@ if __name__ == '__main__':
     with open("config_orbital.toml", 'r') as f:
         config = toml.load(f)
         
-    upload_folder = '/home/isc/temp'
+    upload_folder = 'C:\Daten\DigitalWolfram\TestData\Sequencing\MultipleSection'
     
     # create model
     model = DWModel(config)
