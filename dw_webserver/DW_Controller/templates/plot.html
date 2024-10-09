@@ -174,29 +174,9 @@
 
         <!--User Settings-->
           <div class = "col-1 organizer" style = "height:400px">
-            <p style="font-weight: bold;font-size:18px;margin:0px">Settings</p>
-            <div class = "col-12" style = "display: flex;flex-wrap:wrap; padding:0px; margin: 0px;">
-              <div class="col-12" style = "padding:0px;margin:0px;">
-                <label for="inputField">Min Voltage</label>
-                <input type="text" id="inputMinVolt" class="form-control" value="8">
-              </div>
-              <div class="col-12" style = "padding:0px;margin:0px;">
-                <label for="inputField">Max Voltage</label>
-                <input type="text" id="inputMaxVolt" class="form-control" value="15">
-              </div>
-            </div>
-            <div class="col-12" style = "padding:0px;margin:0px;">
-            <form id="uploadForm" enctype="multipart/form-data" >
-              <label for="precisionInput">Plot Precision</label>
-              <select id="precisionInput" name="precisionInput" onchange="changeResampleFactor()">
-                  
-                  <option value="1">1</option>
-                  <option value="0.5">0.5</option>
-                  <option value="0.2">0.2</option>
-              </select>
-            </form>
-          </div>
-
+            <p style="font-weight: bold;font-size:18px;margin:0px">General Info</p>
+            <div class = "col-12" style = "display: flex;flex-wrap:wrap; padding:0px; margin: 0px;" id="visInfo"></div>
+          
           </div>
 
 
