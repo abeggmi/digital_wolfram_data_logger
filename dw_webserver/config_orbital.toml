@@ -127,7 +127,7 @@ range_lower = -10
 range_upper = 10
 scale = 0.0004
 offset = 0
-fs = 0
+fs = 40000
 resample_factor = 4
 active = 0
 
