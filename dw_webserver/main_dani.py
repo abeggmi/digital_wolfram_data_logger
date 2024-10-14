@@ -10,8 +10,8 @@ import numpy as np
 import time
 import sys
 
-#log_file_path = "output_log.txt"
-#sys.stdout = open(log_file_path, 'w')
+log_file_path = "output_log.txt"
+sys.stdout = open(log_file_path, 'w')
 
 # parameters
 replay_speed = 1    # 1: real time, 2: double speed, 0.5: half speed
@@ -111,6 +111,7 @@ nr_of_chunks = len(current_data)//1000
 print(nr_of_chunks)
 
 def run_model_analysis(number_of_repeats, model, voltage_data, current_data,toothrack_data, motor_voltage, endswitch, tacho_data, nr_of_chunks, reset_after_each_run=False):
+
     for iteration_num in range(number_of_repeats):
         print(f"=========================================")
         print(f"Run {iteration_num + 1}:")
@@ -168,8 +169,16 @@ reset_after_each_run = True  # Set to True if you want to reset after each run
 # Run the analysis once for all repetitions
 run_model_analysis(number_of_repeats, model, voltage_data, current_data,toothrack_data, motor_voltage, endswitch, tacho_data, nr_of_chunks, reset_after_each_run)
 
+rolling_means = model.get_rolling_mean()
 
-
+# Assuming rolling_means is an iterable (e.g., list or numpy array)
+""" plt.figure()
+plt.plot(rolling_means)
+plt.title("Rolling Means Over Time")
+plt.xlabel("Time")
+plt.ylabel("Rolling Mean")
+plt.grid()
+plt.show() """
 
 # evaluate oxygen sensor --> channel 28
 """ nr_of_oxygen_values = len(channelDataContainer.channels[28].data)//2;
@@ -205,4 +214,4 @@ for i in range(29):
 
 
             
-#sys.stdout.close()
+sys.stdout.close()
