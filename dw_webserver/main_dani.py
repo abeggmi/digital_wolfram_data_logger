@@ -10,16 +10,16 @@ import numpy as np
 import time
 import sys
 
-log_file_path = "output_log.txt"
-sys.stdout = open(log_file_path, 'w')
+#log_file_path = "output_log.txt"
+#sys.stdout = open(log_file_path, 'w')
 
 # parameters
-replay_speed = 5    # 1: real time, 2: double speed, 0.5: half speed
+replay_speed = 1    # 1: real time, 2: double speed, 0.5: half speed
 delay = 0.025/replay_speed
-mode =1            # 0: normal, 1: orbital
+mode =0            # 0: normal, 1: orbital
 # load data
-file_path = r'C:/Daten/DigitalWolfram/TestData/Sequencing/MultipleSection/240823165720_Weirdo.bin'
-#file_path = r'C:/Daten/DigitalWolfram/TestData/Sequencing/MultipleSection/240516182619_Weld 1.bin'
+#file_path = r'C:/Daten/DigitalWolfram/TestData/Sequencing/MultipleSection/240823165720_Weirdo.bin'
+file_path = r'C:/Daten/DigitalWolfram/TestData/Sequencing/MultipleSection/240706080824_090724-2.bin'
 
 start = time.time()
 channelDataContainer,legal_data=load_data(file_path)
@@ -47,8 +47,13 @@ print(len(channelDataContainer.channels[2].data)//1000)
 # scale data according to config
 ch = loggerConfig.channels[2]
 voltage_data= np.float32(channelDataContainer.channels[2].data)*ch.scale+ch.offset
+voltage_data=voltage_data[0:3000000]
 ch = loggerConfig.channels[3]
 current_data =np.abs(np.float32(channelDataContainer.channels[3].data)*ch.scale+ch.offset)
+current_data=current_data[0:3000000]
+ch = loggerConfig.channels[4]
+toothrack_data =np.abs(np.float32(channelDataContainer.channels[4].data))
+toothrack_data=toothrack_data[0:30000]
 ch = loggerConfig.channels[15]
 tacho_data = np.float32(channelDataContainer.channels[15].data)*ch.scale+ch.offset
 ch = loggerConfig.channels[11]
@@ -68,13 +73,44 @@ if (len(motor_current)==0):
 if (len(tacho_data)==0):
     tacho_data=None
 
+                
+time_data = np.arange(len(voltage_data)) * (25 / 1000000)  # Convert to seconds                
+#time_data2 = np.arange(len(toothrack_data)) * (25 / 10000)  # Convert to seconds
+
+# Plot Voltage Data
+""" plt.figure()
+plt.plot(time_data, voltage_data)
+plt.title("Voltage Data")
+plt.xlabel("Time (s)")
+plt.ylabel("Voltage")
+plt.grid()
+plt.ion()  # Enable interactive mode
+
+# Plot Current Data
+plt.figure()
+plt.plot(time_data, current_data)
+plt.title("Current Data")
+plt.xlabel("Time (s)")
+plt.ylabel("Current")
+plt.grid()
+ """
+""" plt.figure()
+plt.plot(time_data2, toothrack_data)
+plt.title("Current Data")
+plt.xlabel("Time (s)")
+plt.ylabel("Current")
+plt.grid()
+
+plt.show(block=True)  """
 
 
 
+#nr_of_chunks2 = len(channelDataContainer.channels[2].data)//1000
+#nr_of_chunks = len(channelDataContainer.channels[4].data)//10
+nr_of_chunks = len(current_data)//1000
+print(nr_of_chunks)
 
-
-nr_of_chunks = len(channelDataContainer.channels[2].data)//1000
-def run_model_analysis(number_of_repeats, model, voltage_data, current_data, motor_voltage, endswitch, tacho_data, nr_of_chunks, reset_after_each_run=False):
+def run_model_analysis(number_of_repeats, model, voltage_data, current_data,toothrack_data, motor_voltage, endswitch, tacho_data, nr_of_chunks, reset_after_each_run=False):
     for iteration_num in range(number_of_repeats):
         print(f"=========================================")
         print(f"Run {iteration_num + 1}:")
@@ -89,13 +125,14 @@ def run_model_analysis(number_of_repeats, model, voltage_data, current_data, mot
             # Evaluate data
             if mode == 1:
                 condition_dict = model.evaluateData(voltage_data[i*1000:(i+1)*1000], 
-                                                    current_data[i*1000:(i+1)*1000], 
+                                                    current_data[i*1000:(i+1)*1000],
                                                     motor_voltage[i*1000:(i+1)*1000], 
                                                     endswitch[i*10:(i+1)*10], 
                                                     tacho_data[i*10:(i+1)*10])
             elif mode == 0:
                 condition_dict = model.evaluateData(voltage_data[i*1000:(i+1)*1000], 
-                                                    current_data[i*1000:(i+1)*1000])
+                                                    current_data[i*1000:(i+1)*1000],
+                                                    toothrack_data[i*10:(i+1)*10])
 
             # Check for changes in the condition_dict
             if previous_condition_dict is None:
@@ -125,17 +162,17 @@ def run_model_analysis(number_of_repeats, model, voltage_data, current_data, mot
 
 
 # Set the number of repeats and whether to reset after each run
-number_of_repeats = 5
+number_of_repeats = 1
 reset_after_each_run = True  # Set to True if you want to reset after each run
 
 # Run the analysis once for all repetitions
-run_model_analysis(number_of_repeats, model, voltage_data, current_data, motor_voltage, endswitch, tacho_data, nr_of_chunks, reset_after_each_run)
+run_model_analysis(number_of_repeats, model, voltage_data, current_data,toothrack_data, motor_voltage, endswitch, tacho_data, nr_of_chunks, reset_after_each_run)
 
 
 
 
 # evaluate oxygen sensor --> channel 28
-nr_of_oxygen_values = len(channelDataContainer.channels[28].data)//2;
+""" nr_of_oxygen_values = len(channelDataContainer.channels[28].data)//2;
 
 oxygen_values = np.zeros(nr_of_oxygen_values,dtype=np.uint32)
 
@@ -144,7 +181,7 @@ for i in range(nr_of_oxygen_values):
     lower = channelDataContainer.channels[28].data[2*i+1]&0xFFFF;
     
     combined_uint32 = (upper<<16)|lower;
-    oxygen_values[i]=combined_uint32;
+    oxygen_values[i]=combined_uint32; """
   
 max_timestamp = 0;   
 
@@ -165,30 +202,7 @@ for i in range(29):
         if (channelDataContainer.channels[i].timestamps[0]>max_timestamp):
             max_timestamp = channelDataContainer.channels[i].timestamps[0];
         #print(f"timestamp 0 for ch{i}: {channelDataContainer.channels[i].timestamps[0]}")
-                
-time_data = np.arange(len(voltage_data)) * (25 / 1000000)  # Convert to seconds
 
-# Plot Voltage Data
-""" plt.figure()
-plt.plot(time_data, voltage_data)
-plt.title("Voltage Data")
-plt.xlabel("Time (s)")
-plt.ylabel("Voltage")
-plt.grid()
-plt.ion()  # Enable interactive mode
 
-# Plot Current Data
-plt.figure()
-plt.plot(time_data, current_data)
-plt.title("Current Data")
-plt.xlabel("Time (s)")
-plt.ylabel("Current")
-plt.grid()
-
-plt.show(block=True)  """
-                
-           
-
-       
             
-sys.stdout.close()
+#sys.stdout.close()
