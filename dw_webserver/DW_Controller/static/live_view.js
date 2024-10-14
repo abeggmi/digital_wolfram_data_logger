@@ -10,7 +10,9 @@ var colormap = ['#5f4690', '#38a6a5', '#1d6996', '#e17c05', '#0f8554', '#73af48'
 var switchContainerArray = []
 var infoContainerArray = []
 var weld_mode = 0 // 0: normal, 1: orbital
-
+var plot_counter = 0;
+var plot_limit = 1;
+var fpsContainer;
 // Define the circle
 let circleX = [];
 let circleY = [];
@@ -87,10 +89,10 @@ let layout_orbital = {
 };
 
 
-function createInfoContainer(id, labelText) {
+function createInfoContainer(id, idElement,labelText, nrOfCols) {
     // Create container div
     var containerDiv = document.createElement("div");
-    containerDiv.classList.add("col-3", "info-container"); // Add Bootstrap col-3 and info-container classes
+    containerDiv.classList.add(nrOfCols, "info-container"); // Add Bootstrap col-3 and info-container classes
     containerDiv.index = id;
     // Create center element
     var centerElement = document.createElement("center");
@@ -104,7 +106,7 @@ function createInfoContainer(id, labelText) {
   
     // Create output element
     var outputElement = document.createElement("output");
-    outputElement.id = "textCH" + id;
+    outputElement.id = idElement;
     outputElement.setAttribute("type", "text");
     outputElement.style.color = "grey";
     outputElement.style.fontWeight = "bold";
@@ -119,6 +121,8 @@ function createInfoContainer(id, labelText) {
     // Return the container div
     return containerDiv;
   }
+
+
 
 function createSwitchContainer(id, color,labelText) {
     // Create container div
@@ -272,7 +276,7 @@ var nr_of_points2 = 1600;
 var lastUpdateTimestamp = performance.now();   
 var index = 0;  
 var dashboardOut = document.getElementById('dashboardOut');
-var elapsed_times = new Array(100);
+var elapsed_times = new Array(10);
 var k = 0;
 
 var socket = io.connect('http://' + document.domain + ':' + location.port + '/test');
@@ -324,7 +328,8 @@ function preparePlot(){
 
         if (channelDataArray[i].active==1){
             switchContainerArray.push(createSwitchContainer(i, colormap[i],channelDataArray[i].name));
-            infoContainerArray.push(createInfoContainer(i,channelDataArray[i].name))
+            var idElement = "textCH"+i;
+            infoContainerArray.push(createInfoContainer(i,idElement,channelDataArray[i].name, "col-3"))
             counter+=1;
             // Append the switch container  and infocontainer to corresponding to a parent element
             document.getElementById("plotSettings").appendChild(switchContainerArray[switchContainerArray.length-1]);
@@ -505,6 +510,15 @@ window.onload = function() {
         console.error('Error fetching data:', error);
     });
 
+    // prepare visualization Info
+    const visInfoContainer = document.getElementById("visInfo");
+    fpsContainer = createInfoContainer(100,"fpsOutput","fps","col-12");
+    visInfoContainer.appendChild(fpsContainer);
+
+   
+    var avgTimePlotting =  createInfoContainer(101,"avgTimePlotting","Time Elapsed","col-12");
+    visInfoContainer.appendChild(avgTimePlotting);
+
     
     
 };
@@ -545,6 +559,7 @@ socket.on('update_localisation_live',function(msg){
 });
 
 socket.on('update_data', function(msg) {
+
     
     if (running == 0){
         console.log("not running");
@@ -583,13 +598,17 @@ socket.on('update_data', function(msg) {
     const currentTime = performance.now();
     const timeElapsed = currentTime - lastUpdateTimestamp;
 
-    elapsed_times[k]=timeElapsed
-    k+=1;
-    if (k>=100){
+
+    if (k>=10){
         k=0;
         var average_time_elapsed = calculateAverage(elapsed_times);
-        console.log("averate time elapsed: ", average_time_elapsed)
-
+        
+       
+        const avgTimePlotting = document.getElementById("avgTimePlotting");
+        avgTimePlotting.value = average_time_elapsed.toFixed(2);
+        console.log("elapsed times: ", elapsed_times)
+        console.log("averate time elapsed: ", average_time_elapsed, " fps: ", 20/plot_limit, "plot limnit: ", plot_limit)
+        
     }
 
     lastUpdateTimestamp = currentTime;
@@ -650,11 +669,60 @@ socket.on('update_data', function(msg) {
            
     });
 
-  
-    Plotly.react(plot,plotData,layout, {staticPlot:true});
+    const timeCheckingBefore = performance.now();
+    // Check if the plot container is in the viewport
+    const rect = plot.getBoundingClientRect();
+    const isInViewport = (
+        rect.top >= 0 &&
+        rect.left >= 0 &&
+        rect.bottom <= (window.innerHeight || document.documentElement.clientHeight) &&
+        rect.right <= (window.innerWidth || document.documentElement.clientWidth)
+    );
+
+    // Check if the browser tab is currently active
+    const isTabActive = document.visibilityState === 'visible';
+
+    // Check if the browser window is not minimized
+    const isWindowNotMinimized = (window.outerWidth > 0 && window.outerHeight > 0);
+
+    const timeCheckingAfter = performance.now();
+    // console.log("time to check: ", timeCheckingAfter-timeCheckingBefore);
+    
+
+    if (plot_counter<plot_limit){
+        plot_counter +=1;
+    }else if (isTabActive && isWindowNotMinimized){
+        plot_counter = 0;
+        const timeCheckingBefore = performance.now();
+        Plotly.react(plot,plotData,layout, {staticPlot:true});
+        const timeCheckingAfter = performance.now();
+        console.log("plotly react took: ", timeCheckingAfter-timeCheckingBefore);
+        elapsed_times[k]=timeCheckingAfter-timeCheckingBefore;
+        k+=1;
+
+        plot_limit = Math.ceil((timeCheckingAfter-timeCheckingBefore)/50); // 50ms is the original intervall
+        
+        if (plot_limit ==0){
+            plot_limit = 1;
+        }else if (plot_limit>10){
+            console.error("warning system overload");
+            plot_limit = 10;
+        }
+        // plot_limit = 1;
+        const fps = 20/plot_limit;
+        const outputFps = document.getElementById("fpsOutput");
+        outputFps.value = fps.toFixed(2);
+
+        // console.log('update plot, plot_limit', plot_limit);
+    }else{
+        plot_counter = 0;
+    }
+   
 
     // increment time measurement index
     index+=1;
+
+
 
 
 });
@@ -800,6 +868,7 @@ $(document).ready(function () {
 
         running = 1;
         
+        console.log("start measurement");
         var textfieldValue = $('#measurementName').val();
         $.ajax({
             type: 'POST',
