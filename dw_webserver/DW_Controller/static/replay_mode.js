@@ -11,7 +11,9 @@ var colormap = ['#5f4690', '#38a6a5', '#1d6996', '#e17c05', '#0f8554', '#73af48'
 var switchContainerArray = []
 var infoContainerArray = []
 var weld_mode = 0                   // 0: normal, 1: orbital
-
+var plot_counter = 0;                                  
+var plot_limit = 1;                 // with plot limit = 1, each update_data will also lead to a update of the plot, with plot limit =2 it will only be every second
+var replay_speed = 0.25;
 
 
 // Define the circle
@@ -92,10 +94,10 @@ let layout_orbital = {
 
 
 
-function createInfoContainer(id, labelText) {
+function createInfoContainer(id, idElement,labelText, nrOfCols) {
     // Create container div
     var containerDiv = document.createElement("div");
-    containerDiv.classList.add("col-3", "info-container"); // Add Bootstrap col-3 and info-container classes
+    containerDiv.classList.add(nrOfCols, "info-container"); // Add Bootstrap col-3 and info-container classes
     containerDiv.index = id;
     // Create center element
     var centerElement = document.createElement("center");
@@ -109,7 +111,7 @@ function createInfoContainer(id, labelText) {
   
     // Create output element
     var outputElement = document.createElement("output");
-    outputElement.id = "textCH" + id;
+    outputElement.id = idElement;
     outputElement.setAttribute("type", "text");
     outputElement.style.color = "grey";
     outputElement.style.fontWeight = "bold";
@@ -123,7 +125,7 @@ function createInfoContainer(id, labelText) {
   
     // Return the container div
     return containerDiv;
-}
+  }
 
 function createSwitchContainer(id, color,labelText) {
     // Create container div
@@ -274,7 +276,7 @@ var lastUpdateTimestamp = performance.now();            // to calculate the time
 var index = 0;                                          // index for time calculation
 var dashboardOut = document.getElementById('dashboardOut');
 var data_loaded = false;
-var elapsed_times = new Array(100);
+var elapsed_times = new Array(10);
 var k = 0;
 
 // Definition of Websocket
@@ -316,7 +318,8 @@ function preparePlot(){
 
         if (channelDataArray[i].active==1){
             switchContainerArray.push(createSwitchContainer(i, colormap[i],channelDataArray[i].name));
-            infoContainerArray.push(createInfoContainer(i,channelDataArray[i].name))
+            var idText = "textCH"+i;
+            infoContainerArray.push(createInfoContainer(i,idText,channelDataArray[i].name, "col-3"))
             counter+=1;
 
             // Append the switch container  and infocontainer to corresponding to a parent element
@@ -472,14 +475,17 @@ socket.on('update_data_replay', function(msg) {
     // console.log("timeElapsed: ", timeElapsed);
     lastUpdateTimestamp = currentTime;
 
-    elapsed_times[k]=timeElapsed
-    k+=1;
-    if (k>=100){
+    
+    if (k>=10){
         k=0;
         var average_time_elapsed = calculateAverage(elapsed_times);
-        console.log("Time Elapsed per Update", average_time_elapsed);
-   
-
+        
+       
+        const avgTimePlotting = document.getElementById("avgTimePlotting");
+        avgTimePlotting.value = average_time_elapsed.toFixed(2);
+        console.log("elapsed times: ", elapsed_times)
+        console.log("averate time elapsed: ", average_time_elapsed, " fps: ", (20*replay_speed)/plot_limit, "plot limnit: ", plot_limit)
+        
     }
     
     
@@ -574,8 +580,54 @@ socket.on('update_data_replay', function(msg) {
             
      });
 
+     const timeCheckingBefore = performance.now();
+     // Check if the plot container is in the viewport
+     const rect = plot.getBoundingClientRect();
+     const isInViewport = (
+         rect.top >= 0 &&
+         rect.left >= 0 &&
+         rect.bottom <= (window.innerHeight || document.documentElement.clientHeight) &&
+         rect.right <= (window.innerWidth || document.documentElement.clientWidth)
+     );
  
-     Plotly.react(plot,plotData,layout, {staticPlot:true});
+     // Check if the browser tab is currently active
+     const isTabActive = document.visibilityState === 'visible';
+ 
+     // Check if the browser window is not minimized
+     const isWindowNotMinimized = (window.outerWidth > 0 && window.outerHeight > 0);
+ 
+     const timeCheckingAfter = performance.now();
+     // console.log("time to check: ", timeCheckingAfter-timeCheckingBefore);
+     
+ 
+     if (plot_counter<plot_limit){
+         plot_counter +=1;
+     }else if (isTabActive && isWindowNotMinimized){
+         plot_counter = 0;
+         const timeCheckingBefore = performance.now();
+         Plotly.react(plot,plotData,layout, {staticPlot:true});
+         const timeCheckingAfter = performance.now();
+         console.log("plotly react took: ", timeCheckingAfter-timeCheckingBefore);
+         elapsed_times[k]=timeCheckingAfter-timeCheckingBefore;
+         k+=1;
+ 
+         plot_limit = Math.ceil((timeCheckingAfter-timeCheckingBefore)/(50/replay_speed)); // 50ms is the original intervall
+         
+         if (plot_limit ==0){
+             plot_limit = 1;
+         }else if (plot_limit>10){
+             console.error("warning system overload");
+             plot_limit = 10;
+         }
+         // plot_limit = 1;
+         const fps = (20*replay_speed)/plot_limit;
+         const outputFps = document.getElementById("fpsOutput");
+         outputFps.value = fps.toFixed(2);
+ 
+         // console.log('update plot, plot_limit', plot_limit);
+     }else{
+         plot_counter = 0;
+     }
 
      return;
 
@@ -667,7 +719,15 @@ socket.on('update_channel_info', function(msg) {
 socket.on('update_status', function(msg) {
 
     var lamp = document.getElementById("statusLamp");
-    updateLampColor(lamp, msg.data);
+    if (msg.data==1){
+        updateLampColor(lamp,1);
+    }else if (msg.data ==0){
+        updateLampColor(lamp,2);
+    }
+    console.log("status", msg.data);
+    // Hide spinner
+    document.getElementById("spinner-container").style.display = "none";
+
 
 
 });
@@ -985,7 +1045,14 @@ window.onload = function() {
     fetchAvailableFiles();
     // preparePlot();
     
-
+     // prepare visualization Info
+     const visInfoContainer = document.getElementById("visInfo");
+     var fpsContainer = createInfoContainer(100,"fpsOutput","fps","col-12");
+     visInfoContainer.appendChild(fpsContainer);
+ 
+    
+     var avgTimePlotting =  createInfoContainer(101,"avgTimePlotting","Time Elapsed","col-12");
+     visInfoContainer.appendChild(avgTimePlotting);
 
 
 };
@@ -1027,15 +1094,18 @@ function loadFile() {
     // reset status lamp
     var lamp = document.getElementById("statusLamp");
     updateLampColor(lamp,0);
+
+    document.getElementById("spinner-container").style.display = "flex";
 }
 
 function speedSelect() {
-    var selectedFile = document.getElementById('speedInput').value;
-
+    var selectedSpeed = document.getElementById('speedInput').value;
+    replay_speed = selectedSpeed;
+    console.log("replay speed: ", replay_speed);
     $.ajax({
     type: 'POST',
     url: '/speed_select',
-    data: { textfield: selectedFile },
+    data: { textfield: selectedSpeed },
     success: function(response) {
     },
     error: function(error) {
