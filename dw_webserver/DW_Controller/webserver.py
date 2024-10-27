@@ -33,7 +33,7 @@ class SocketApp:
         self.sensor = "Roman"
         self.data_loaded = False
         self.usb_drive = ""
-        self.weld_mode = 1 # 0: normal #1: orbital 
+        self.weld_mode = 0 # 0: normal #1: orbital 
         
         # status
         self.live_measurement_running = False 

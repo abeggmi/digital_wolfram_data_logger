@@ -102,8 +102,8 @@ class ChannelDataContainer():
         for ch in self.channels:
 
             if ch.index==28:
-                lower_bound = 1950
-                upper_bound = 2050
+                lower_bound = 1900
+                upper_bound = 2100
             else:
                 lower_bound = 150
                 upper_bound = 350

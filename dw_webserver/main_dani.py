@@ -19,7 +19,7 @@ delay = 0.025/replay_speed
 mode =0            # 0: normal, 1: orbital
 # load data
 #file_path = r'C:/Daten/DigitalWolfram/TestData/Sequencing/MultipleSection/240823165720_Weirdo.bin'
-file_path = r'C:/Daten/DigitalWolfram/TestData/Sequencing/MultipleSection/240706080824_090724-2.bin'
+file_path = r'C:\Users\Mirjam\temp\example_data\240706084505_090724-3.bin'
 
 start = time.time()
 channelDataContainer,legal_data=load_data(file_path)

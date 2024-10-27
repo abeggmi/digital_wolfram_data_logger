@@ -35,6 +35,8 @@ class ReplayThread():
         self.motor_current = None
         self.endswitch = None
         self.tacho_data = None
+        self.toothrack_data = None
+        self.z_axis_data = None
         
         
         # parameters
@@ -138,7 +140,7 @@ class ReplayThread():
                             loc = self.model.dw_algorithm.getLoc()
                             
                         else:
-                            condition = self.model.evaluateData(self.voltage_data[offset:offset+1000],self.current_data[offset:offset+1000])                
+                            condition = self.model.evaluateData(self.voltage_data[offset:offset+1000],self.current_data[offset:offset+1000], self.toothrack_data[offset_400hz:offset_400hz+10],self.z_axis_data[offset_400hz:offset_400hz+10])                
                         
                         
                         self.conditionTracker.add_condition(condition)
@@ -150,11 +152,21 @@ class ReplayThread():
                         print("Error in condition tracker: ", error)
                         
                 # send localisation to frontend
-                if (self.model.mode==1):
+                if (self.model.mode==1): # orbital mode
                     if (loc!=loc_prev):
                         loc_prev = loc
                         # print("send loc: ", loc)
                         self.socketio.emit('update_localisation', {'data': loc}, namespace='/test')
+
+                # send position, velocity and movement status
+                # if (len(self.model.dw_algorithm.movement_status)>0):
+                #     print("update moveent status send")
+                #     self.socketio.emit('update_movement',{'movement_status': self.model.dw_algorithm.movement_status[-1],'position':self.model.dw_algorithm.Loc[-1],'speed':self.model.dw_algorithm.velocity_list[-1]}, namespace='/test')
+                if (self.model.mode==0):
+                    if (len(self.model.dw_algorithm.movement_status)>0):
+                        if (self.index%10==0):
+                            print("update movement")
+                            # self.socketio.emit('update_movement',{'movement_status': self.model.dw_algorithm.movement_status[-1],'position':self.model.dw_algorithm.Loc[-1],'speed':self.model.dw_algorithm.velocity_list[-1]},namespace='/test')
                 
                 # increment index
                 self.index+=1
@@ -191,6 +203,7 @@ class ReplayThread():
             
           
             self.nr_of_pakets = np.min(nr_of_pakets)
+            self.socketio.emit('update_movement',{'movement_status':0,'position':0,'speed':0}, namespace='/test')
             print(self.nr_of_pakets)
             self._replay_running.set()
         
@@ -241,6 +254,12 @@ class ReplayThread():
             self.motor_current = np.float32(self.channelDataContainer.channels[12].data)*ch.scale+ch.offset
             ch = self.loggerConfig.channels[9]
             self.endswitch = np.float32(self.channelDataContainer.channels[9].data)*ch.scale+ch.offset
+        else:
+            # load toothrack and z-axis data
+            ch = self.loggerConfig.channels[4]
+            self.toothrack_data =np.abs(np.float32(self.channelDataContainer.channels[4].data))
+            ch = self.loggerConfig.channels[7]
+            self.z_axis_data =np.abs(np.float32(self.channelDataContainer.channels[7].data)*ch.scale+ch.offset)
                 
         legal_data = self.channelDataContainer.checkLegality()
         channel_fs = self.channelDataContainer.getChannelFs();

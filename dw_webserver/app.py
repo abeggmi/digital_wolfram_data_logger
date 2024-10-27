@@ -4,10 +4,10 @@ import toml
 
 if __name__ == '__main__':
     # load configuration
-    with open("config_orbital.toml", 'r') as f:
+    with open("config.toml", 'r') as f:
         config = toml.load(f)
         
-    upload_folder = 'C:\Daten\DigitalWolfram\TestData\Sequencing\MultipleSection'
+    upload_folder = r'C:\Users\Mirjam\temp\example_data'
     
     # create model
     model = DWModel(config)

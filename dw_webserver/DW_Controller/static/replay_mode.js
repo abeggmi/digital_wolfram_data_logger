@@ -91,6 +91,56 @@ let layout_orbital = {
     staticPlot: true // Disable interactivity
 };
 
+// Function to dynamically create and populate the container
+function createPositionConainer() {
+    const container = document.getElementById('positionContainer');
+    
+    // Left column with two sections
+    const leftColumn = document.createElement('div');
+    leftColumn.classList.add('left-column');
+
+    const leftSection1 = createSection('Position','[mm]' ,'idPos', 10,'left-section');
+    const leftSection2 = createSection('Speed', '[mm/s]','idVel', 20,'left-section');
+
+    leftColumn.appendChild(leftSection1);
+    leftColumn.appendChild(leftSection2);
+
+    // Right column with one section
+    const rightColumn = document.createElement('div');
+    rightColumn.classList.add('right-column');
+    rightColumn.appendChild(createSection('Movement','', 'idMov', 30, 'right-section'));
+
+    // Append columns to container
+    container.appendChild(leftColumn);
+    container.appendChild(rightColumn);
+  }
+
+  // Helper function to create a section with label and value
+  function createSection(labelText, unitText, valueId, value,section_type) {
+    const section = document.createElement('div');
+    section.classList.add(section_type);
+
+    const label = document.createElement('span');
+    label.classList.add('label');
+    label.textContent = labelText;
+
+    const unit = document.createElement('span');
+    unit.classList.add('unit');
+    unit.textContent = unitText;
+
+    label.appendChild(unit);
+
+
+    const valueSpan = document.createElement('span');
+    valueSpan.classList.add('value');
+    valueSpan.id = valueId;
+    valueSpan.textContent = value;
+
+    section.appendChild(label);
+    section.appendChild(valueSpan);
+
+    return section;
+  }
 
 
 
@@ -341,6 +391,9 @@ function preparePlot(){
     //         }
     //     }
     // }
+
+    // Call the function to create container content
+    createPositionConainer();
     
     
 
@@ -351,6 +404,14 @@ function preparePlot(){
     // Render the plot
     if (weld_mode==1){
         Plotly.newPlot('orbitalChart', data_orbital, layout_orbital, {staticPlot:true});
+    }
+
+    // If weld mode ==0 show Position Container
+    if (weld_mode==0){
+        const container = document.getElementById('positionContainer');
+        container.style.visibility = 'visible';
+        console.log("make visible")
+
     }
    
 }
@@ -465,10 +526,32 @@ socket.on('update_localisation',function(msg){
     Plotly.react('orbitalChart', data_orbital, layout_orbital, {staticPlot:true});
 });
 
+socket.on('update_movement', function(msg){
+    console.log('update movmenet', msg)
+    // console.log('movmenet msg: ', msg)
+    // console.log(msg.movement_status)
+    // console.log(msg.position)
+    // console.log(msg.speed)
+
+    document.getElementById('idPos').textContent = msg.position.toFixed(1);
+    document.getElementById('idVel').textContent = msg.speed.toFixed(2);
+    if (msg.movement_status==1){
+        document.getElementById('idMov').textContent="yes";
+    }else{
+        document.getElementById('idMov').textContent="no";
+    }
+   
+
+
+
+});
+
+
 
 socket.on('update_data_replay', function(msg) {
+    console.log('update data replay')
 
-    // Calculate the time elapsed since the last update
+    // Calculate the time elapsed since the last updatef
     const currentTime = performance.now();
     const timeElapsed = currentTime - lastUpdateTimestamp;
 
@@ -902,6 +985,10 @@ function resetAll(){
         ch_index = infoContainerArray[i].index;
         document.getElementById(id+ch_index).textContent = "";
     }
+
+    document.getElementById('idPos').textContent = 0;
+    document.getElementById('idVel').textContent = 0;
+    document.getElementById('idMov').textContent="no";
 
      // clear status Lamps
      // var lamp = document.getElementById("statusLamp");
