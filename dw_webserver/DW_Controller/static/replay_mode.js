@@ -537,6 +537,7 @@ socket.on('update_data_replay', function(msg) {
     const timeElapsed = currentTime - lastUpdateTimestamp;
 
     if (weld_mode==0){
+        document.getElementById("textArcLength").textContent = msg.data[nr_of_receive_values-4].toFixed(2);
         document.getElementById('idPos').textContent = msg.data[nr_of_receive_values-2].toFixed(1);
         document.getElementById('idVel').textContent = msg.data[nr_of_receive_values-1].toFixed(2);
         if (msg.data[nr_of_receive_values-3]==1){
@@ -545,6 +546,8 @@ socket.on('update_data_replay', function(msg) {
             document.getElementById('idMov').textContent="no";
         }
     }
+
+    
     // console.log("movement status", msg.data[nr_of_receive_values-3], " position: ", msg.data[nr_of_receive_values-2], " speed: ", msg.data[nr_of_receive_values-1])
     // console.log("timeElapsed: ", timeElapsed);
     lastUpdateTimestamp = currentTime;
@@ -783,7 +786,7 @@ socket.on('update_channel_info', function(msg) {
     channelDataArray.forEach((channel)=> nr_of_receive_values+=channel.nr_of_values_per_interval);
 
     if (weld_mode==0){
-        nr_of_receive_values+=3; // 3 values for movement data
+        nr_of_receive_values+=4; // 3 values for movement data and 1 value for arc length
     }
 
     console.log("nr_of_reeive_values: ", nr_of_receive_values)
