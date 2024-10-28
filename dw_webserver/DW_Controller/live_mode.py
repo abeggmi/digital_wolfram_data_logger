@@ -1,3 +1,6 @@
+import eventlet
+eventlet.monkey_patch()
+
 from threading import Thread
 from threading import Event
 import time 
@@ -106,6 +109,8 @@ class LiveThread():
                 tacho_data = []
                 endswitch = []
                 oxygen_values = []
+                toothrack_data = []
+                z_axis_data = []
                 
                 error_flag = 0;
                 
@@ -172,9 +177,8 @@ class LiveThread():
                                     
                         if error_flag==0:
                             # send data to client
-                            send_data = np.asarray(send_buffer)
-                            
-                            self.socketio.emit('update_data', {'data': send_data.tolist()}, namespace='/test')
+                            # send_data = np.asarray(send_buffer)
+                            # self.socketio.emit('update_data', {'data': send_data.tolist()}, namespace='/test')
                             
                             
                             # get voltage data
@@ -206,6 +210,17 @@ class LiveThread():
                             ch = self.loggerConfig.channels[9]
                             nr_of_values = np.int32(0.025*ch.fs);
                             endswitch = np.float32(self.channelDataContainer.channels[9].data[nr_of_values:nr_of_values*2])*ch.scale+ch.offset
+                            
+                            # get toothrack data
+                            ch = self.loggerConfig.channels[4]
+                            nr_of_values = np.int32(0.025*ch.fs);
+                            toothrack_data = np.float32(self.channelDataContainer.channels[4].data[nr_of_values:nr_of_values*2]);
+                            
+                            # get z_axis data
+                            ch = self.loggerConfig.channels[7]
+                            nr_of_values = np.int32(0.025*ch.fs);
+                            z_axis_data = np.float32(self.channelDataContainer.channels[7].data[nr_of_values:nr_of_values*2])*ch.scale+ch.offset
+                            
                             
                             # reset channelDataContainer
                             self.channelDataContainer.resetBuffers()
@@ -245,6 +260,16 @@ class LiveThread():
                         nr_of_values = np.int32(0.025*ch.fs);
                         endswitch = np.float32(self.channelDataContainer.channels[9].data[0:nr_of_values])*ch.scale+ch.offset
                         
+                         # get toothrack data
+                        ch = self.loggerConfig.channels[4]
+                        nr_of_values = np.int32(0.025*ch.fs);
+                        toothrack_data = np.float32(self.channelDataContainer.channels[4].data[0:nr_of_values]);
+                        
+                        # get z_axis data
+                        ch = self.loggerConfig.channels[7]
+                        nr_of_values = np.int32(0.025*ch.fs);
+                        z_axis_data = np.float32(self.channelDataContainer.channels[7].data[0:nr_of_values])*ch.scale+ch.offset
+                        
                         
                         self.k+=1;  
                 except Exception as error:
@@ -258,7 +283,7 @@ class LiveThread():
                 # condition finding
                 try:
                     if (self.model.mode == 0):
-                        condition = self.model.evaluateData(voltage_data, current_data)
+                        condition = self.model.evaluateData(voltage_data, current_data, toothrack_data,z_axis_data)
                     elif (self.model.mode == 1):
                         condition = self.model.evaluateData(voltage_data, current_data, motor_voltage, endswitch, tacho_data)
                         # get localisaion
@@ -275,6 +300,34 @@ class LiveThread():
                         print("=====================================")
                 except Exception as error:
                     print("Error in condition tracker", error)
+                    
+                # append other information and send to client
+                if (self.k==1):
+                    # add zAxis and movement information
+                    # append movement and arce length data to send buffer
+                    if self.model.mode == 0:
+                        # add zaxis and movmenet information
+                        if (len(self.model.dw_algorithm.Z_axis_calib)>0):
+                            send_buffer.append(self.model.dw_algorithm.Z_axis_calib[-1])
+                        else: 
+                            send_buffer.append(0)
+                        if (len(self.model.dw_algorithm.movement_status)>0):
+                            send_buffer.append(self.model.dw_algorithm.movement_status[-1])
+                        else:
+                            send_buffer.append(0)
+                        if (len(self.model.dw_algorithm.Loc)>0):
+                            send_buffer.append(self.model.dw_algorithm.Loc[-1])
+                        else:
+                            send_buffer.append(0)
+                        if (len(self.model.dw_algorithm.velocity_list)>0):
+                            send_buffer.append(self.model.dw_algorithm.velocity_list[-1]*60)
+                        else:
+                            send_buffer.append(0)
+
+                    
+                    # send data to client
+                    send_data = np.asarray(send_buffer)
+                    self.socketio.emit('update_data', {'data': send_data.tolist()}, namespace='/test')
                     
 
                 # send data to client

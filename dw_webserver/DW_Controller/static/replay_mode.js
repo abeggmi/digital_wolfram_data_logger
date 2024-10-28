@@ -99,8 +99,8 @@ function createPositionConainer() {
     const leftColumn = document.createElement('div');
     leftColumn.classList.add('left-column');
 
-    const leftSection1 = createSection('Position','[mm]' ,'idPos', 10,'left-section');
-    const leftSection2 = createSection('Speed', '[mm/min]','idVel', 20,'left-section');
+    const leftSection1 = createSection('Position','[mm]' ,'idPos', 0,'left-section');
+    const leftSection2 = createSection('Speed', '[mm/min]','idVel', 0,'left-section');
 
     leftColumn.appendChild(leftSection1);
     leftColumn.appendChild(leftSection2);
@@ -108,7 +108,7 @@ function createPositionConainer() {
     // Right column with one section
     const rightColumn = document.createElement('div');
     rightColumn.classList.add('right-column');
-    rightColumn.appendChild(createSection('Movement','', 'idMov', 30, 'right-section'));
+    rightColumn.appendChild(createSection('Movement','', 'idMov', 'no', 'right-section'));
 
     // Append columns to container
     container.appendChild(leftColumn);
@@ -531,6 +531,20 @@ socket.on('update_localisation',function(msg){
 
 socket.on('update_data_replay', function(msg) {
 
+    if (measurement_running == 0){
+        console.log("meaurement not running")
+        return;
+    }
+
+    var plot = document.getElementById('replay-chart');
+
+    if (msg == null || msg.data.length != nr_of_receive_values) {
+        // If the length is not as expected, do not update the chart
+        console.warn('no valid message');
+        console.warn("message length: ", msg.data.length)
+        return;
+    }
+
 
     // Calculate the time elapsed since the last updatef
     const currentTime = performance.now();
@@ -568,20 +582,7 @@ socket.on('update_data_replay', function(msg) {
     }
     
     
-    if (measurement_running == 0){
-        console.log("meaurement not running")
-        return;
-    }
-
-    var plot = document.getElementById('replay-chart');
-
-    if (msg == null || msg.data.length != nr_of_receive_values) {
-        // If the length is not as expected, do not update the chart
-        console.warn('no valid message');
-        console.warn("message length: ", msg.data.length)
-        return;
-    }
-
+  
     // Update shaded Region
     for (var i = 0; i < shadedRegions.length; i++){
 
@@ -1112,7 +1113,9 @@ window.onload = function() {
         preparePlot();
         nr_of_receive_values = 0;
         channelDataArray.forEach((channel)=> nr_of_receive_values+=channel.nr_of_values_per_interval);
-
+        if (weld_mode==0){
+            nr_of_receive_values+=4; // 3 values for movement data and 1 value for arc length
+        }
         // console.log("nr_of_receive_values: ", nr_of_receive_values)
 
         // set switch names
