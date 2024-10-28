@@ -7,7 +7,7 @@ if __name__ == '__main__':
     with open("config.toml", 'r') as f:
         config = toml.load(f)
         
-    upload_folder = r'E:\temp\example_data'
+    upload_folder = r'E:\DW Data 090724'
     
     # create model
     model = DWModel(config)

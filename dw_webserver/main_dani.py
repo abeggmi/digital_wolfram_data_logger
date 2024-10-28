@@ -19,7 +19,8 @@ delay = 0.025/replay_speed
 mode =0            # 0: normal, 1: orbital
 # load data
 #file_path = r'C:/Daten/DigitalWolfram/TestData/Sequencing/MultipleSection/240823165720_Weirdo.bin'
-file_path = r'C:\Users\Mirjam\temp\example_data\240706084505_090724-3.bin'
+file_path = r'E:\DW Data 090724\240706084505_090724-3.bin'
+
 
 start = time.time()
 channelDataContainer,legal_data=load_data(file_path)
@@ -29,7 +30,7 @@ print("legality: ", channelDataContainer.checkLegality())
 
 
 # laod configuration
-with open("config_orbital.toml", 'r') as f:
+with open("config.toml", 'r') as f:
     config = toml.load(f)
      
 # create logger config
@@ -47,13 +48,16 @@ print(len(channelDataContainer.channels[2].data)//1000)
 # scale data according to config
 ch = loggerConfig.channels[2]
 voltage_data= np.float32(channelDataContainer.channels[2].data)*ch.scale+ch.offset
-voltage_data=voltage_data[0:3000000]
+voltage_data=voltage_data[0:12000000]
 ch = loggerConfig.channels[3]
 current_data =np.abs(np.float32(channelDataContainer.channels[3].data)*ch.scale+ch.offset)
-current_data=current_data[0:3000000]
+current_data=current_data[0:12000000]
 ch = loggerConfig.channels[4]
 toothrack_data =np.abs(np.float32(channelDataContainer.channels[4].data))
-toothrack_data=toothrack_data[0:30000]
+toothrack_data=toothrack_data[0:120000]
+ch = loggerConfig.channels[7]
+z_axis_data =np.abs(np.abs(np.float32(channelDataContainer.channels[7].data)*ch.scale)-ch.offset)
+z_axis_data=z_axis_data[0:120000]
 ch = loggerConfig.channels[15]
 tacho_data = np.float32(channelDataContainer.channels[15].data)*ch.scale+ch.offset
 ch = loggerConfig.channels[11]
@@ -75,16 +79,17 @@ if (len(tacho_data)==0):
 
                 
 time_data = np.arange(len(voltage_data)) * (25 / 1000000)  # Convert to seconds                
-#time_data2 = np.arange(len(toothrack_data)) * (25 / 10000)  # Convert to seconds
+time_data2 = np.arange(len(z_axis_data)) * (25 / 10000)  # Convert to seconds
 
 # Plot Voltage Data
-""" plt.figure()
+"""plt.figure()
 plt.plot(time_data, voltage_data)
 plt.title("Voltage Data")
 plt.xlabel("Time (s)")
 plt.ylabel("Voltage")
 plt.grid()
 plt.ion()  # Enable interactive mode
+
 
 # Plot Current Data
 plt.figure()
@@ -93,25 +98,24 @@ plt.title("Current Data")
 plt.xlabel("Time (s)")
 plt.ylabel("Current")
 plt.grid()
- """
-""" plt.figure()
-plt.plot(time_data2, toothrack_data)
+
+plt.figure()
+plt.plot(time_data2, z_axis_data)
 plt.title("Current Data")
 plt.xlabel("Time (s)")
 plt.ylabel("Current")
+plt.ylim(4,30)
 plt.grid()
 
-plt.show(block=True)  """
 
-
-
+plt.show(block=True)
+ """
 #nr_of_chunks2 = len(channelDataContainer.channels[2].data)//1000
 #nr_of_chunks = len(channelDataContainer.channels[4].data)//10
 nr_of_chunks = len(current_data)//1000
 print(nr_of_chunks)
 
-def run_model_analysis(number_of_repeats, model, voltage_data, current_data,toothrack_data, motor_voltage, endswitch, tacho_data, nr_of_chunks, reset_after_each_run=False):
-
+def run_model_analysis(number_of_repeats, model, voltage_data, current_data,toothrack_data, z_axis_data, motor_voltage, endswitch, tacho_data, nr_of_chunks, reset_after_each_run=False):
     for iteration_num in range(number_of_repeats):
         print(f"=========================================")
         print(f"Run {iteration_num + 1}:")
@@ -131,10 +135,11 @@ def run_model_analysis(number_of_repeats, model, voltage_data, current_data,toot
                                                     endswitch[i*10:(i+1)*10], 
                                                     tacho_data[i*10:(i+1)*10])
             elif mode == 0:
-                condition_dict = model.evaluateData(voltage_data[i*1000:(i+1)*1000], 
+                condition_dict = model.evaluateData(voltage_data[i*1000:(i+1)*1000],
                                                     current_data[i*1000:(i+1)*1000],
-                                                    toothrack_data[i*10:(i+1)*10])
-
+                                                    toothrack_data[i*10:(i+1)*10],
+                                                    z_axis_data[i*10:(i+1)*10])
+                                                                   
             # Check for changes in the condition_dict
             if previous_condition_dict is None:
                 previous_condition_dict = condition_dict.copy()
@@ -163,11 +168,11 @@ def run_model_analysis(number_of_repeats, model, voltage_data, current_data,toot
 
 
 # Set the number of repeats and whether to reset after each run
-number_of_repeats = 1
+number_of_repeats = 3
 reset_after_each_run = True  # Set to True if you want to reset after each run
 
 # Run the analysis once for all repetitions
-run_model_analysis(number_of_repeats, model, voltage_data, current_data,toothrack_data, motor_voltage, endswitch, tacho_data, nr_of_chunks, reset_after_each_run)
+run_model_analysis(number_of_repeats, model, voltage_data, current_data,toothrack_data, z_axis_data, motor_voltage, endswitch, tacho_data, nr_of_chunks, reset_after_each_run)
 
 rolling_means = model.get_rolling_mean()
 
