@@ -88,6 +88,57 @@ let layout_orbital = {
     staticPlot: true // Disable interactivity
 };
 
+// Function to dynamically create and populate the container
+function createPositionConainer() {
+    const container = document.getElementById('positionContainer');
+
+    // Left column with two sections
+    const leftColumn = document.createElement('div');
+    leftColumn.classList.add('left-column');
+
+    const leftSection1 = createSection('Position','[mm]' ,'idPos', 0,'left-section');
+    const leftSection2 = createSection('Speed', '[mm/s]','idVel', 0,'left-section');
+
+    leftColumn.appendChild(leftSection1);
+    leftColumn.appendChild(leftSection2);
+
+    // Right column with one section
+    const rightColumn = document.createElement('div');
+    rightColumn.classList.add('right-column');
+    rightColumn.appendChild(createSection('Movement','', 'idMov', 'no', 'right-section'));
+
+    // Append columns to container
+    container.appendChild(leftColumn);
+    container.appendChild(rightColumn);
+  }
+
+  // Helper function to create a section with label and value
+  function createSection(labelText, unitText, valueId, value,section_type) {
+    const section = document.createElement('div');
+    section.classList.add(section_type);
+
+    const label = document.createElement('span');
+    label.classList.add('label');
+    label.textContent = labelText;
+
+    const unit = document.createElement('span');
+    unit.classList.add('unit');
+    unit.textContent = unitText;
+
+    label.appendChild(unit);
+
+
+    const valueSpan = document.createElement('span');
+    valueSpan.classList.add('value');
+    valueSpan.id = valueId;
+    valueSpan.textContent = value;
+
+    section.appendChild(label);
+    section.appendChild(valueSpan);
+
+    return section;
+  }
+
 
 function createInfoContainer(id, idElement,labelText, nrOfCols) {
     // Create container div
@@ -359,6 +410,17 @@ function preparePlot(){
         Plotly.newPlot('orbitalChart', data_orbital, layout_orbital, {staticPlot:true});
     }
 
+     // Call the function to create container content
+     createPositionConainer();
+
+     // If weld mode ==0 show Position Container
+    if (weld_mode==0){
+        const container = document.getElementById('positionContainer');
+        container.style.visibility = 'visible';
+        console.log("make visible")
+
+    }
+
 }
 
 
@@ -496,6 +558,10 @@ window.onload = function() {
         preparePlot();
         nr_of_receive_values = 0;
         channelDataArray.forEach((channel)=> nr_of_receive_values+=channel.nr_of_values_per_interval);
+        if (weld_mode==0){
+            nr_of_receive_values+=4; // 3 values for movement data and 1 value for arc length
+        }
+        
         console.log("nr_of_receive_values: ", nr_of_receive_values)
 
         console.log(channelDataArray)
@@ -572,6 +638,17 @@ socket.on('update_data', function(msg) {
         // If the length is not as expected, do not update the chart
         console.warn('no valid message');
         return;
+    }
+
+    if (weld_mode==0){
+        document.getElementById("textArcLength").textContent = msg.data[nr_of_receive_values-4].toFixed(2);
+        document.getElementById('idPos').textContent = msg.data[nr_of_receive_values-2].toFixed(1);
+        document.getElementById('idVel').textContent = msg.data[nr_of_receive_values-1].toFixed(2);
+        if (msg.data[nr_of_receive_values-3]==1){
+            document.getElementById('idMov').textContent="yes";
+        }else{
+            document.getElementById('idMov').textContent="no";
+        }
     }
     
     // Update shaded Region
