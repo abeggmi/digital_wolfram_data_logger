@@ -58,13 +58,47 @@ class ReplayThread():
             loc = 0
             loc_prev = 0
             while self._replay_running.is_set():
-                
-                # print("start replay")
-                
-                # extract data from channelDataContainer
+                                
+                # reset buffers
                 send_buffer=[]
                 timestamp_of_channels= [];
                 timestamp_current = 0;
+                
+                # Apply Algorithm to Data Chunks
+                for i in range(2):
+                    offset = self.index*2000+i*1000; # HARDCODED!!
+                    offset_400hz = self.index*20+i*10; # HARDCODED!!
+                    
+                    # offset = self.index*self.channelDataContainer.channel_num_values[2]/2*self.resample_factor+i*self.channelDataContainer.channel_num_values[2]
+                    try:
+                       
+                        if (self.model.mode==1):
+                            # run algo
+                            condition = self.model.evaluateData(self.voltage_data[offset:offset+1000],self.current_data[offset:offset+1000],self.motor_voltage[offset:offset+1000],self.endswitch[offset_400hz:offset_400hz+10],self.tacho_data[offset_400hz:offset_400hz+10])
+                        
+                            # get localisation
+                            loc = self.model.dw_algorithm.getLoc()
+                            
+                        else:
+                            condition = self.model.evaluateData(self.voltage_data[offset:offset+1000],self.current_data[offset:offset+1000], self.toothrack_data[offset_400hz:offset_400hz+10],self.z_axis_data[offset_400hz:offset_400hz+10])                
+                        
+                        
+                        self.conditionTracker.add_condition(condition)
+                        flag =self. conditionTracker.check_condition_changed()
+                        if (flag):
+                            print("condition for time: ", self.index*0.05, " : ", condition)
+                            print("=====================================")
+                    except Exception as error:
+                        print("Error in replay algorithm: ", error)
+                        
+                # send localisation to frontend
+                if (self.model.mode==1): # orbital mode
+                    if (loc!=loc_prev):
+                        loc_prev = loc
+                        # print("send loc: ", loc)
+                        self.socketio.emit('update_localisation', {'data': loc}, namespace='/test')
+
+                # Write Data To Send Buffer
                 try:
                     # transform each channel with scale and offset and assign it directly to the send_buffer
                     for ch in self.loggerConfig.channels:
@@ -114,60 +148,28 @@ class ReplayThread():
                             for i in range(len(data_tmp)):
                                 send_buffer.append(data_tmp[i])
                         # print(f"channel {ch_index}, len send data {len(send_buffer)}")
+                        
+                     # append movement data to send buffer
+                    if self.model.mode == 0:
+                        if (len(self.model.dw_algorithm.movement_status)>0):
+                            send_buffer.append(self.model.dw_algorithm.movement_status[-1])
+                            send_buffer.append(self.model.dw_algorithm.Loc[-1])
+                            send_buffer.append(self.model.dw_algorithm.velocity_list[-1]*60)
+                        else:
+                            send_buffer.append(0)
+                            send_buffer.append(0)
+                            send_buffer.append(0)
+                            
+                    # send data to client
                     send_data = np.asarray(send_buffer)
-                    # print("socketio emit ", len(send_data))
-                    # print("index: ", self.index )
                     stop = time.time()
                     elapsed_time = stop-start;
-                    # print("Elapsed time: ", elapsed_time)
                     self.socketio.emit('update_data_replay', {'data': send_data.tolist()}, namespace='/test')
                     start = time.time()
+                      
                 except Exception as error:
                     print("Error in replay mode", error)
-
-                for i in range(2):
-                    offset = self.index*2000+i*1000; # HARDCODED!!
-                    offset_400hz = self.index*20+i*10; # HARDCODED!!
-                    
-                    # offset = self.index*self.channelDataContainer.channel_num_values[2]/2*self.resample_factor+i*self.channelDataContainer.channel_num_values[2]
-                    try:
-                       
-                        if (self.model.mode==1):
-                            # run algo
-                            condition = self.model.evaluateData(self.voltage_data[offset:offset+1000],self.current_data[offset:offset+1000],self.motor_voltage[offset:offset+1000],self.endswitch[offset_400hz:offset_400hz+10],self.tacho_data[offset_400hz:offset_400hz+10])
-                        
-                            # get localisation
-                            loc = self.model.dw_algorithm.getLoc()
-                            
-                        else:
-                            condition = self.model.evaluateData(self.voltage_data[offset:offset+1000],self.current_data[offset:offset+1000], self.toothrack_data[offset_400hz:offset_400hz+10],self.z_axis_data[offset_400hz:offset_400hz+10])                
-                        
-                        
-                        self.conditionTracker.add_condition(condition)
-                        flag =self. conditionTracker.check_condition_changed()
-                        if (flag):
-                            print("condition for time: ", self.index*0.05, " : ", condition)
-                            print("=====================================")
-                    except Exception as error:
-                        print("Error in condition tracker: ", error)
-                        
-                # send localisation to frontend
-                if (self.model.mode==1): # orbital mode
-                    if (loc!=loc_prev):
-                        loc_prev = loc
-                        # print("send loc: ", loc)
-                        self.socketio.emit('update_localisation', {'data': loc}, namespace='/test')
-
-                # send position, velocity and movement status
-                # if (len(self.model.dw_algorithm.movement_status)>0):
-                #     print("update moveent status send")
-                #     self.socketio.emit('update_movement',{'movement_status': self.model.dw_algorithm.movement_status[-1],'position':self.model.dw_algorithm.Loc[-1],'speed':self.model.dw_algorithm.velocity_list[-1]}, namespace='/test')
-                if (self.model.mode==0):
-                    if (len(self.model.dw_algorithm.movement_status)>0):
-                        if (self.index%10==0):
-                            print("update movement")
-                            # self.socketio.emit('update_movement',{'movement_status': self.model.dw_algorithm.movement_status[-1],'position':self.model.dw_algorithm.Loc[-1],'speed':self.model.dw_algorithm.velocity_list[-1]},namespace='/test')
-                
+               
                 # increment index
                 self.index+=1
                 
@@ -185,6 +187,7 @@ class ReplayThread():
                 
                 # sleep for defined time that decides the replay speed
                 eventlet.sleep(0.04*1/self.replay_speed)
+ 
                 
             eventlet.sleep(0.1) # to ensure yielding of the thread
                 
@@ -203,7 +206,7 @@ class ReplayThread():
             
           
             self.nr_of_pakets = np.min(nr_of_pakets)
-            self.socketio.emit('update_movement',{'movement_status':0,'position':0,'speed':0}, namespace='/test')
+            
             print(self.nr_of_pakets)
             self._replay_running.set()
         

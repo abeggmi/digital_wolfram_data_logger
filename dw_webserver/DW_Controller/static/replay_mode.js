@@ -100,7 +100,7 @@ function createPositionConainer() {
     leftColumn.classList.add('left-column');
 
     const leftSection1 = createSection('Position','[mm]' ,'idPos', 10,'left-section');
-    const leftSection2 = createSection('Speed', '[mm/s]','idVel', 20,'left-section');
+    const leftSection2 = createSection('Speed', '[mm/min]','idVel', 20,'left-section');
 
     leftColumn.appendChild(leftSection1);
     leftColumn.appendChild(leftSection2);
@@ -526,37 +526,30 @@ socket.on('update_localisation',function(msg){
     Plotly.react('orbitalChart', data_orbital, layout_orbital, {staticPlot:true});
 });
 
-socket.on('update_movement', function(msg){
-    console.log('update movmenet', msg)
-    // console.log('movmenet msg: ', msg)
-    // console.log(msg.movement_status)
-    // console.log(msg.position)
-    // console.log(msg.speed)
-
-    document.getElementById('idPos').textContent = msg.position.toFixed(1);
-    document.getElementById('idVel').textContent = msg.speed.toFixed(2);
-    if (msg.movement_status==1){
-        document.getElementById('idMov').textContent="yes";
-    }else{
-        document.getElementById('idMov').textContent="no";
-    }
-   
-
-
-
-});
 
 
 
 socket.on('update_data_replay', function(msg) {
-    console.log('update data replay')
+
 
     // Calculate the time elapsed since the last updatef
     const currentTime = performance.now();
     const timeElapsed = currentTime - lastUpdateTimestamp;
 
+    if (weld_mode==0){
+        document.getElementById('idPos').textContent = msg.data[nr_of_receive_values-2].toFixed(1);
+        document.getElementById('idVel').textContent = msg.data[nr_of_receive_values-1].toFixed(2);
+        if (msg.data[nr_of_receive_values-3]==1){
+            document.getElementById('idMov').textContent="yes";
+        }else{
+            document.getElementById('idMov').textContent="no";
+        }
+    }
+    // console.log("movement status", msg.data[nr_of_receive_values-3], " position: ", msg.data[nr_of_receive_values-2], " speed: ", msg.data[nr_of_receive_values-1])
     // console.log("timeElapsed: ", timeElapsed);
     lastUpdateTimestamp = currentTime;
+
+    // console.log("update data replay")
 
     
     if (k>=10){
@@ -788,6 +781,10 @@ socket.on('update_channel_info', function(msg) {
     // obtain nr of values that are reception for each interval
     nr_of_receive_values = 0;
     channelDataArray.forEach((channel)=> nr_of_receive_values+=channel.nr_of_values_per_interval);
+
+    if (weld_mode==0){
+        nr_of_receive_values+=3; // 3 values for movement data
+    }
 
     console.log("nr_of_reeive_values: ", nr_of_receive_values)
     // console.log(channelDataArray)
