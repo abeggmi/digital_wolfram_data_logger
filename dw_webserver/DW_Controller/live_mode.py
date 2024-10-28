@@ -1,3 +1,6 @@
+import eventlet
+eventlet.monkey_patch()
+
 from threading import Thread
 from threading import Event
 import time 
@@ -280,7 +283,7 @@ class LiveThread():
                 # condition finding
                 try:
                     if (self.model.mode == 0):
-                        condition = self.model.evaluateData(voltage_data, current_data)
+                        condition = self.model.evaluateData(voltage_data, current_data, toothrack_data,z_axis_data)
                     elif (self.model.mode == 1):
                         condition = self.model.evaluateData(voltage_data, current_data, motor_voltage, endswitch, tacho_data)
                         # get localisaion
@@ -310,12 +313,17 @@ class LiveThread():
                             send_buffer.append(0)
                         if (len(self.model.dw_algorithm.movement_status)>0):
                             send_buffer.append(self.model.dw_algorithm.movement_status[-1])
+                        else:
+                            send_buffer.append(0)
+                        if (len(self.model.dw_algorithm.Loc)>0):
                             send_buffer.append(self.model.dw_algorithm.Loc[-1])
+                        else:
+                            send_buffer.append(0)
+                        if (len(self.model.dw_algorithm.velocity_list)>0):
                             send_buffer.append(self.model.dw_algorithm.velocity_list[-1]*60)
                         else:
                             send_buffer.append(0)
-                            send_buffer.append(0)
-                            send_buffer.append(0)
+
                     
                     # send data to client
                     send_data = np.asarray(send_buffer)
