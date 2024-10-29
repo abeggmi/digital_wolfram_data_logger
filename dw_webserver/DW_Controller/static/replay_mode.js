@@ -2,7 +2,6 @@
 // global variables
 var channelDataArray=[]
 var shadedRegions;
-var layout;
 var plotData=[];
 var nr_of_receive_values;
 var nr_of_analog_channels = 29;
@@ -14,7 +13,6 @@ var weld_mode = 0                   // 0: normal, 1: orbital
 var plot_counter = 0;                                  
 var plot_limit = 1;                 // with plot limit = 1, each update_data will also lead to a update of the plot, with plot limit =2 it will only be every second
 var replay_speed = 0.25;
-
 
 // Define the circle
 let circleX = [];
@@ -91,200 +89,24 @@ let layout_orbital = {
     staticPlot: true // Disable interactivity
 };
 
-// Function to dynamically create and populate the container
-function createPositionConainer() {
-    const container = document.getElementById('positionContainer');
-    
-    // Left column with two sections
-    const leftColumn = document.createElement('div');
-    leftColumn.classList.add('left-column');
-
-    const leftSection1 = createSection('Position','[mm]' ,'idPos', 0,'left-section');
-    const leftSection2 = createSection('Speed', '[mm/min]','idVel', 0,'left-section');
-
-    leftColumn.appendChild(leftSection1);
-    leftColumn.appendChild(leftSection2);
-
-    // Right column with one section
-    const rightColumn = document.createElement('div');
-    rightColumn.classList.add('right-column');
-    rightColumn.appendChild(createSection('Movement','', 'idMov', 'no', 'right-section'));
-
-    // Append columns to container
-    container.appendChild(leftColumn);
-    container.appendChild(rightColumn);
-  }
-
-  // Helper function to create a section with label and value
-  function createSection(labelText, unitText, valueId, value,section_type) {
-    const section = document.createElement('div');
-    section.classList.add(section_type);
-
-    const label = document.createElement('span');
-    label.classList.add('label');
-    label.textContent = labelText;
-
-    const unit = document.createElement('span');
-    unit.classList.add('unit');
-    unit.textContent = unitText;
-
-    label.appendChild(unit);
-
-
-    const valueSpan = document.createElement('span');
-    valueSpan.classList.add('value');
-    valueSpan.id = valueId;
-    valueSpan.textContent = value;
-
-    section.appendChild(label);
-    section.appendChild(valueSpan);
-
-    return section;
-  }
-
-
-
-function createInfoContainer(id, idElement,labelText, nrOfCols) {
-    // Create container div
-    var containerDiv = document.createElement("div");
-    containerDiv.classList.add(nrOfCols, "info-container"); // Add Bootstrap col-3 and info-container classes
-    containerDiv.index = id;
-    // Create center element
-    var centerElement = document.createElement("center");
-  
-    // Create paragraph for label
-    var labelParagraph = document.createElement("p");
-    labelParagraph.textContent = labelText;
-    labelParagraph.style.color = "#474747";
-    labelParagraph.style.fontWeight = "bold";
-    labelParagraph.style.marginBottom = "1px";
-  
-    // Create output element
-    var outputElement = document.createElement("output");
-    outputElement.id = idElement;
-    outputElement.setAttribute("type", "text");
-    outputElement.style.color = "grey";
-    outputElement.style.fontWeight = "bold";
-  
-    // Append label and output to center element
-    centerElement.appendChild(labelParagraph);
-    centerElement.appendChild(outputElement);
-  
-    // Append center element to container div
-    containerDiv.appendChild(centerElement);
-  
-    // Return the container div
-    return containerDiv;
-  }
-
-function createSwitchContainer(id, color,labelText) {
-    // Create container div
-    var containerDiv = document.createElement("div");
-    containerDiv.classList.add("col-6"); // Add Bootstrap col-5 class
-    containerDiv.style.margin = "0px"; // Set margin to 0px
-    containerDiv.style.padding = "0px"; // Set padding to 0px
-    containerDiv.index = id;
-    containerDiv.name = labelText;
-  
-    // Create switch container div
-    var switchContainerDiv = document.createElement("div");
-    switchContainerDiv.classList.add("switch-container");
-    switchContainerDiv.id = "switchContainer" + id; // Set unique id
-    
-    // Create switch label paragraph
-    var switchLabel = document.createElement("p");
-    switchLabel.textContent = labelText;
-    switchLabel.classList.add("switch-label");
-    switchLabel.id = "switchLabel" + id; // Set unique id
-    switchLabel.style.color = color; // Set label color
-    
-    // Create label for switch
-    var label = document.createElement("label");
-    label.classList.add("switch");
-    
-    // Create switch input
-    var input = document.createElement("input");
-    input.type = "checkbox";
-    input.id = "switch" + id; // Set unique id
-    input.onclick = switchChanged; // Set onclick event
-    input.checked = true; // Checked by default
-    
-    // Create slider span
-    var sliderSpan = document.createElement("span");
-    sliderSpan.classList.add("slider", "round");
-    sliderSpan.style.width = "30px"; // Set width of the slider
-    sliderSpan.style.height = "17px"; // Set height of the slider
-    
-    // Append input and slider to label
-    label.appendChild(input);
-    label.appendChild(sliderSpan);
-    
-    // Append switch label and label to switch container
-    switchContainerDiv.appendChild(switchLabel);
-    switchContainerDiv.appendChild(label);
-    
-    // Append switch container to container div
-    containerDiv.appendChild(switchContainerDiv);
-  
-    // Return the container div
-    return containerDiv;
-  }
-
-// Channel Data Class
-class ChannelData{
-    constructor(index,name, fs, nr_of_values_per_interval,nr_of_points, active){
-        this.index = index
-        this.name = name
-        this.fs = fs;
-        this.nr_of_values_per_interval = 0.05*fs;
-        this.nr_of_points = nr_of_points
-        this.fifoBuffer = new FifoBuffer(nr_of_points)
-        this.timeVector = []
-        this.active=active
-        for (let i = 0; i < nr_of_points; i++) {
-            const time = i /fs; // time in seconds
-            this.timeVector.push(time);
-        }
-        if (this.fs<10){
-            this.yaxis='y3'; //hardcoded --> oxygen sensor on third axis
-        }else if (this.fs > 400){
-            this.yaxis = 'y1'; // hard coded --> need to be adjusted
-        }else{
-            this.yaxis = 'y2';
-        }
-
-    }
- }
-
-
-// class definition for FifoBuffer
-// Definition of FIFO Buffer for Data Storage
-class FifoBuffer {
-    constructor(size) {
-        this.size = size;
-        this.buffer = Array(size).fill(null);
-    }
-
-    push(data) {
-        if (Array.isArray(data)) {
-            for (const dataPoint of data) {
-                this.buffer.shift();
-                this.buffer.push(dataPoint);
-            }
-        } else {
-            this.buffer.shift()
-            this.buffer.push(data);
-        }
-    }
-
-    reset () {
-        this.buffer = Array(this.size).fill(null);
-    }
-
-    toArray() {
-        return Array.from(this.buffer);
-    }
-}
+let  layout = {
+    showlegend: false,
+    shapes: shadedRegions,
+    title:false,
+    margin: {
+        l: 40,
+        r: 40,
+        b: 40,
+        t: 10,
+        pad: 4
+    },
+    xaxis: { title: 'time [s]', range: [0, 4] ,domain: [0, 0.94]},
+    yaxis1: { title: 'V / A', range: [-100, 100] },
+    yaxis2: { title: 'Analog', range: [-10, 10] ,overlaying:'y1',side:'right'},
+    yaxis3: {title: 'Oxygen',range:[0,10000],overlaying:'y1',side:'right',position:0.99},
+    height: 420,
+    colorway: colormap,
+};
 
 // Define Time Vectors for 10 kHz Signal
 var resample_factor = 1;
@@ -336,26 +158,6 @@ var socket = io.connect('http://' + document.domain + ':' + location.port + '/te
 function preparePlot(){
     // Prepare Plot
     shadedRegions = []; // shaded regions for turbulence
-    layout = {
-        showlegend: false,
-        shapes: shadedRegions,
-        title:false,
-        margin: {
-            l: 40,
-            r: 40,
-            b: 40,
-            t: 10,
-            pad: 4
-        },
-       
-        xaxis: { title: 'time [s]', range: [0, 4] ,domain: [0, 0.94]},
-        yaxis1: { title: 'V / A', range: [-100, 100] },
-        yaxis2: { title: 'Analog', range: [-10, 10] ,overlaying:'y1',side:'right'},
-        yaxis3: {title: 'Oxygen',range:[0,10000],overlaying:'y1',side:'right',position:0.99},
-        height: 420,
-        colorway : colormap,
-    };
-
 
     console.log("channelDataArray: ", channelDataArray)
 
@@ -379,24 +181,9 @@ function preparePlot(){
     }
 
     
-    // for (let i = 0;i<switchContainerArray.length;i++){
-    //     var name = switchContainerArray[i].name;
-
-    //     if (name=='Voltage' || name=='Current' || name=='velocity' || name=='zAxis'){
-    //         switchContainerArray[i].querySelector("input[type='checkbox']").checked=true;
-    //     }
-    //     if (weld_mode==1){
-    //         if (name=='Motor I' || name=='Motor V' || name=='Tacho' || name=='Endswitch' || name=='Oxygen'){
-    //             switchContainerArray[i].querySelector("input[type='checkbox']").checked=true;
-    //         }
-    //     }
-    // }
-
     // Call the function to create container content
-    createPositionConainer();
+    createPositionContainer();
     
-    
-
     // generate Plot
     Plotly.newPlot("replay-chart", plotData, layout, {staticPlot:true});
 
@@ -416,62 +203,11 @@ function preparePlot(){
    
 }
 
+function switchChanged() {
 
-// general functions
-function updateLampColor(lamp, color){
-
-    if (color==1){
-      if (!lamp.classList.contains('lamp-green')){
-        lamp.classList.add('lamp-green');
-        
-      } 
-    }else if (color==2){
-        if (!lamp.classList.contains('lamp-red')){
-            lamp.classList.add('lamp-red');
-        }
-    } 
-    else {
-      if (lamp.classList.contains('lamp-green')){
-        lamp.classList.remove('lamp-green');
-      }
-      if (lamp.classList.contains('lamp-red')){
-        lamp.classList.remove('lamp-red');
-      }
-    }
+    checkSwitches(switchStates);
   }
 
-  function checkSwitches(){
-    var switchId ="switch";
-    var idText = "textCH";
-    var i = 0;
-
-    for (let i = 0;i<switchContainerArray.length;i++){
-
-        var ch_index = switchContainerArray[i].index
-        var inputElement = switchContainerArray[i].querySelector("input[type='checkbox']");
-
-        if (inputElement.checked){
-            switchStates[ch_index]=1;
-        }else{
-            switchStates[ch_index]=0;
-            plotData[ch_index].y = Array(channelDataArray[ch_index].nr_of_points).fill(null);
-            textField = document.getElementById(idText+ch_index);
-            textField.textContent="";
-        }
-
-    }
-  
-
-
-
-}
-
-
-function switchChanged() {
-   
-
-    checkSwitches();
-}
 
 socket.on('connect', function() {
     
@@ -716,32 +452,7 @@ socket.on('update_data_replay', function(msg) {
     // index+=1;
 });
 
-function downsample(data, resampling_factor) {
-    // Assuming data is an array of numbers
-    const downsampledData = [];
-    for (let i = 0; i < data.length; i += resampling_factor) {
-        let sum = 0;
-        for (let j = 0; j < resampling_factor; j++) {
-            if (i + j < data.length) {
-                sum += data[i + j];
-            }
-        }
-        downsampledData.push(sum / resampling_factor); // Taking average
-    }
-    return downsampledData;
-}
 
-function calculateAverage(array){
-    var total = 0;
-    var count = 0;
-
-    array.forEach(function(item,index){
-        total+=item;
-        count++;
-    });
-
-    return total/count;
-}
 
 
 function resetPlot(){
@@ -793,7 +504,7 @@ socket.on('update_channel_info', function(msg) {
     console.log("nr_of_reeive_values: ", nr_of_receive_values)
     // console.log(channelDataArray)
     // check switches
-    checkSwitches();
+    checkSwitches(switchStates);
 
 
 
@@ -1095,12 +806,14 @@ window.onload = function() {
         }
     });
 
+    console.log("onload")
+    
 
     fetch('/get_channel_info_replay')
     .then(response => response.json())
     .then(data => {
 
-
+        console.log("get channel info")
         weld_mode = data.weld_mode
 
 
@@ -1122,7 +835,7 @@ window.onload = function() {
         // setSwitchNames();
 
         // check switches
-        checkSwitches();
+        checkSwitches(switchStates);
 
 
 

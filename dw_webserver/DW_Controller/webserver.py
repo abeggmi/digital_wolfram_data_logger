@@ -97,6 +97,10 @@ class SocketApp:
         def plot():
             return render_template('plot.html')
 
+        @self.app.route('/overview')
+        def overview():
+            return render_template('overview.html')
+
         @self.app.route('/settings')
         def settings():
             return render_template('settings.html')

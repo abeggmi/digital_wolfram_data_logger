@@ -1,0 +1,64 @@
+/**
+ * File: class_definitions.js
+ * Description: contains all classed, mostly datastructures to be used by several pages
+ * Author: Mirjam Abegglen abem@zhaw.ch
+ * Created: 2024-10-29
+ * Last Updated: 2024-11-01
+ * Classes: 
+
+ */
+
+class ChannelData{
+    constructor(index,name, fs, nr_of_values_per_interval,nr_of_points, active){
+        this.index = index
+        this.name = name
+        this.fs = fs;
+        this.nr_of_values_per_interval = 0.05*fs;
+
+        this.nr_of_points = nr_of_points
+        this.fifoBuffer = new FifoBuffer(nr_of_points)
+        this.timeVector = []
+        this.active = active
+        for (let i = 0; i < nr_of_points; i++) {
+            const time = i /fs; // time in seconds
+            this.timeVector.push(time);
+        }
+        if (this.fs<10){
+            this.yaxis='y3'
+        }else if (this.fs > 400){
+            this.yaxis = 'y1'; // hard coded --> need to be adjusted
+        }else{
+            this.yaxis = 'y2';
+        }
+
+    }
+ }
+
+ // Definition of FIFO Buffer for Data Storage
+class FifoBuffer {
+    constructor(size) {
+        this.size = size;
+        this.buffer = Array(size).fill(null);
+    }
+
+    push(data) {
+        if (Array.isArray(data)) {
+            for (const dataPoint of data) {
+                this.buffer.shift();
+                this.buffer.push(dataPoint);
+            }
+        } else {
+            this.buffer.shift()
+            this.buffer.push(data);
+        }
+    }
+
+    reset () {
+        this.buffer = Array(this.size).fill(null);
+    }
+
+    toArray() {
+        return Array.from(this.buffer);
+    }
+}
+

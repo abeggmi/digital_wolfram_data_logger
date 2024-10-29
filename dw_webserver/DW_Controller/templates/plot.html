@@ -53,6 +53,11 @@
                 </a>
               </li>
               <li class="nav-item">
+                <a class="nav-link align-middle px-0" href="{{ url_for('overview') }}">
+                  <i class="fas fa-cogs"></i> <span class="ms-1 d-none d-lg-inline">Overview</span>
+                </a>
+              </li>
+              <li class="nav-item">
                 <a class="nav-link align-middle px-0" href="{{ url_for('settings') }}">
                   <i class="fas fa-cogs icon-color"></i> <span class="ms-1 d-none d-lg-inline text-white">Settings</span>
                 </a>
@@ -207,6 +212,9 @@
 
 
   <script src="{{ url_for('static', filename='jquery-3.6.4.min.js') }}"></script>
+  <script src="{{ url_for('static', filename='shared_functions.js') }}"></script>
+  <script src="{{ url_for('static', filename='class_definitions.js') }}"></script>
+  <script src="{{ url_for('static', filename='create_page_functions.js') }}"></script>
   <script src="{{ url_for('static', filename='live_view.js') }}"></script>
   <script src="{{ url_for('static', filename='popper.min.js') }}"></script>
   <script src="{{ url_for('static', filename='bootstrap.min.js') }}"></script>

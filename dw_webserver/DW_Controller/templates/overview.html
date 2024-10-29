@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  
+  <link rel="stylesheet" href="{{ url_for('static', filename='bootstrap.min.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='all.min.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='spinner.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='position_container.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='switches.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='fontawesome/css/fontawesome.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='fontawesome/css/brands.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='fontawesome/css/solid.css') }}">
+  
+
+  <script src="{{ url_for('static', filename='chart.min.js') }}"></script>
+  <script src="{{ url_for('static', filename='plotly-latest.min.js') }}"></script>
+  <script src="{{ url_for('static', filename='socket.io.js') }}"></script>
+  
+</head>
+<body>
+
+  <div id="spinner-container">
+    <div class="spinner"></div>
+  </div>
+
+  <nav class="navbar navbar-expand-lg navbar-dark custom-navbar fixed-top" style="padding: 0px;">
+    <!-- <a class="navbar-brand" href="#">Digital Wolfram</a>-->
+    <div class="col-auto col-sm-1 col-md-1 col-lg-1 col-xl-1 px-sm-0 px-0 text-white custom-background; text-center">
+    <img src="static/img/logo.png" class="img-fluid" alt="Responsive image" style="max-height: 65px; text-align: center">
+    </div>
+    
+    <a class="navbar-brand" href="#" style="color: #000; font-weight: bold;margin:4px">DIGITAL WOLFRAM </a>
+ 
+  </nav>
+
+  <div class="container-fluid">
+
+    
+    <div class="row">
+
+      
+     
+      <div class="col-auto col-sm-1 col-md-1 col-lg-1 col-xl-1 px-sm-2 px-0 text-white custom-background">
+        <div class="d-flex flex-column align-items-center align-items-sm-start px-3 pt-2 text-white min-vh-100">
+            <ul class="nav nav-pills flex-column mb-sm-auto mb-0 align-items-center align-items-sm-start" id="menu">
+              <li class="nav-item">
+                <a class="nav-link align-middle px-0" href="{{ url_for('index') }}">
+                  <i class="fas fa-home"></i>  <span class="ms-1 d-none d-lg-inline">Home</span>
+                </a>
+              </li>
+              <li class="nav-item">
+                <a class="nav-link align-middle px-0" href="{{ url_for('plot') }}">
+                  <i class="fas fa-chart-bar"></i> <span class="ms-1 d-none d-lg-inline">Live View</span>
+                </a>
+              </li>
+              <li class="nav-item">
+                <a class="nav-link align-middle px-0" href="{{ url_for('replay') }}">
+                  <i class="fas fa-chart-bar"></i> <span class="ms-1 d-none d-lg-inline">Replay</span>
+                </a>
+              </li>
+              <li class="nav-item">
+                <a class="nav-link align-middle px-0" href="{{ url_for('overview') }}">
+                  <i class="fas fa-cogs"></i> <span class="ms-1 d-none d-lg-inline">Overview</span>
+                </a>
+              </li>
+              <li class="nav-item">
+                <a class="nav-link align-middle px-0" href="{{ url_for('settings') }}">
+                  <i class="fas fa-cogs"></i> <span class="ms-1 d-none d-lg-inline">Settings</span>
+                </a>
+              </li>
+              <li class="nav-item">
+                <a class="nav-link align-middle px-0" href="{{ url_for('file_transfer') }}">
+                  <i class="fa-regular fa-file"></i> <span class="ms-1 d-none d-lg-inline">File Transfer</span>
+                </a>
+              </li>
+            </ul>
+        </div>
+      </div>
+
+      <div class="col py-0">
+
+      
+
+
+      <!-- <div class="col py-3"></div>"col-auto col-md-10 col-xl-11 px-sm-2 px-0"> -->
+        <!-- Your main content goes here -->
+        <div class="row">
+          <div class = "col-2 organizer" >
+            <h1 style="padding: 0px;margin: 4px;">Overview</h1>
+          </div>
+          <div class = "col-9 organizer" >
+            <div class ="navigation-header "  >
+              <div class = "button-line">
+                <button type ="button" class="btn btn-light" id="btnClear" >Clear</button>
+                <button type="button" class="btn btn-light" id="btnBack">
+                  <i class="fa fa-angle-double-left"></i>
+                </button>
+                <button type="button" class="btn btn-light" id="btnForward">
+                  <i class="fa fa-angle-double-right"></i>
+                </button>
+              </div>
+    
+            <!-- File Select Form -->
+              <form id="uploadForm" enctype="multipart/form-data" >
+                <label for="fileInput">Select a file:</label>
+                <select id="fileInput" name="fileInput" onchange="loadFile()">
+                    
+                    <option value="">Select a file from the server</option>
+                </select>
+              </form>
+    
+              <div class="status-label" style = "margin:0px 5px 0px 5px" >
+                <label for="status">Status:</label>
+                <div class="lamp" id="statusLamp"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+        
+      
+
+
+        <div class="row">
+          
+          <div class="col-9 organizer" >
+            <div id="replay-chart" ></div> 
+            
+           
+          </div>
+          <div class="col-2 organizer">
+            <p style="margin: 0px;font-weight: bold">Plot Settings</p>
+            <div class= "col-12" style = "display: flex;flex-wrap:wrap; padding:0px; margin: 0px;" id="plotSettings"></div>
+        </div>
+  
+        </div>
+        <!-- Info LIne-->
+      <div class="row" style = "display: flex;justify-content: flex-start;align-items: center;">
+        <div class = "col-4 organizer" style="height:400px" >
+          <p style="font-weight: bold;font-size:18px;margin:0px">Dashboard</p>
+          <div class="output-text"  id="dashboardOut" style = "height:180px"></div>
+        </div>
+       
+
+          </div>
+          </div>
+
+
+      </div> <!--End Row-->
+
+
+    </div>
+  </div>
+
+
+
+
+  <script src="{{ url_for('static', filename='jquery-3.6.4.min.js') }}"></script>
+  <script src="{{ url_for('static', filename='shared_functions.js') }}"></script>
+  <script src="{{ url_for('static', filename='class_definitions.js') }}"></script>
+  <script src="{{ url_for('static', filename='create_page_functions.js') }}"></script>
+  <script src="{{ url_for('static', filename='overview.js') }}"></script>
+  <script src="{{ url_for('static', filename='popper.min.js') }}"></script>
+  <script src="{{ url_for('static', filename='bootstrap.min.js') }}"></script>
+</body>
+</html>
