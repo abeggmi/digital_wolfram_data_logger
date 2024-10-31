@@ -8,6 +8,7 @@ import sys
 import socket
 from DW_Controller.live_mode import LiveThread
 from DW_Controller.replay_mode import ReplayThread
+from DW_Controller.overview_mode import OverviewMode
 import os
 import time
 from DW_Controller.load_data import file_created_before
@@ -59,6 +60,9 @@ class SocketApp:
         # register socket events - home
         self.register_socket_events_home()
         
+        # register socket events - overview
+        self.register_socket_events_overview()
+        
         # create object live Thread
         # self.liveThread = LiveThread(self.socketio)
         self.replayMode = ReplayThread(self.model,self.socketio, self.loggerConfig)
@@ -68,12 +72,17 @@ class SocketApp:
         self.liveMode = LiveThread(self.model,self.socketio,self.loggerConfig)
         self.liveThread = None
         
+        self.overviewMode = OverviewMode(self.model,self.socketio,self.loggerConfig)
+        
+
+        
         
        
 
     def run(self):
         self.replayThread = self.socketio.start_background_task(self.replayMode.run)
         self.liveThread = self.socketio.start_background_task(self.liveMode.run)
+
         self.socketio.run(self.app, host='0.0.0.0', port=5000)
 
         
@@ -82,6 +91,9 @@ class SocketApp:
         # if self.replayThread.isAlive():
         self.replayMode.stopThread()
         self.replayThread.join()
+        
+
+        
         # if self.liveThread.is_alive():
         #     self.liveMode.stopThread()
         #     self.liveThread.join()
@@ -190,8 +202,14 @@ class SocketApp:
             self.loggerConfig.reset()
             self.loggerConfig.setConfig(config)
             
-            # update loggerconfig in live mode
-            self.liveMode.setLoggerConfig(self.loggerConfig)
+            # # update loggerconfig in live mode
+            # self.liveMode.setLoggerConfig(self.loggerConfig)
+          
+            # # update logger config in replay mode
+            # self.replayMode.setLoggerConfig(self.loggerConfig)
+            
+            # # update logger config in overview mode
+            # self.overviewMode.setLoggerConfig(self.loggerConfig)
             
             # update model
             self.model.setConfig(config);
@@ -221,8 +239,14 @@ class SocketApp:
             self.loggerConfig.reset()
             self.loggerConfig.setConfig(config)
             
-            # update loggerconfig in live mode
-            self.liveMode.setLoggerConfig(self.loggerConfig)
+            # # update loggerconfig in live mode
+            # self.liveMode.setLoggerConfig(self.loggerConfig)
+            
+            # # update loggerconfig in replay mode
+            # self.replayMode.setLoggerConfig(self.loggerConfig)
+            
+            # # update loggerconfig in overview mode
+            # self.overviewMode.setLoggerConfig(self.loggerConfig)
             
             # update model
             self.model.setConfig(config);
@@ -256,8 +280,8 @@ class SocketApp:
             self.loggerConfig.reset()
             self.loggerConfig.setConfig(config)
             
-            # update loggerconfig in live mode
-            self.liveMode.setLoggerConfig(self.loggerConfig)
+            # # update loggerconfig in live mode
+            # self.liveMode.setLoggerConfig(self.loggerConfig)
             
             # update config in model
             self.model.setConfig(config)
@@ -492,7 +516,10 @@ class SocketApp:
                 self.data_loaded = False
               
             # get the file name
-            textfield_value = request.form.get('textfield', '')
+            textfield_value = request.form.get('textfield')
+            
+            page_name_value = request.form.get('origin')
+            print("page name", page_name_value)
             
             # get file path
             file_path = os.path.join(self.upload_folder, textfield_value);
@@ -507,7 +534,15 @@ class SocketApp:
                 self.sensor='HKS'
             else:
                 print("File created after ", target_date)
-                legal_data, self.loggerConfig = self.replayMode.load_data(file_path)
+                if (page_name_value == 'replay'):
+                    legal_data, self.loggerConfig = self.replayMode.load_data(file_path)
+                else:
+                    
+                    # 
+                    legal_data, self.loggerConfig = self.overviewMode.load_data(file_path)
+                    
+                    # # send data to client
+                    self.overviewMode.sendData()
                 
             # notify legality of data
             if legal_data:
@@ -676,8 +711,18 @@ class SocketApp:
                 print("USB Drive is not valid")
             
             return jsonify({'message': usb_files})  
+        
+           # Overview Page
+    def register_socket_events_overview(self):
+        
+         # Load Home Page
+        @self.app.route('/load_overview_page', methods=['POST'])
+        def button_start_overview_page_click():
+            
+            print("Overview Page Loaded!")
 
-                
+            return jsonify({'message': 'Overview Page Loaded!'})  
+                      
     # Get the list of available files in upload folder that have file extension .bin
     def get_available_files(self):
         return sorted([f for f in os.listdir(self.upload_folder) if os.path.isfile(os.path.join(self.upload_folder, f)) and f.endswith('.bin')])

@@ -37,12 +37,7 @@
   </nav>
 
   <div class="container-fluid">
-
-    
     <div class="row">
-
-      
-     
       <div class="col-auto col-sm-1 col-md-1 col-lg-1 col-xl-1 px-sm-2 px-0 text-white custom-background">
         <div class="d-flex flex-column align-items-center align-items-sm-start px-3 pt-2 text-white min-vh-100">
             <ul class="nav nav-pills flex-column mb-sm-auto mb-0 align-items-center align-items-sm-start" id="menu">
@@ -63,7 +58,7 @@
               </li>
               <li class="nav-item">
                 <a class="nav-link align-middle px-0" href="{{ url_for('overview') }}">
-                  <i class="fas fa-cogs"></i> <span class="ms-1 d-none d-lg-inline">Overview</span>
+                  <i class="fas fa-chart-bar"></i> <span class="ms-1 d-none d-lg-inline">Overview</span>
                 </a>
               </li>
               <li class="nav-item">
@@ -106,7 +101,7 @@
             <!-- File Select Form -->
               <form id="uploadForm" enctype="multipart/form-data" >
                 <label for="fileInput">Select a file:</label>
-                <select id="fileInput" name="fileInput" onchange="loadFile()">
+                <select id="fileInput" name="fileInput" onchange="loadFile(page_name)">
                     
                     <option value="">Select a file from the server</option>
                 </select>
@@ -122,37 +117,34 @@
         
       
 
-
+        <!-- Plot LIne-->
         <div class="row">
-          
-          <div class="col-9 organizer" >
-            <div id="replay-chart" ></div> 
-            
-           
+          <div class="col-11 organizer" >
+            <div id="overview-chart" ></div> 
           </div>
-          <div class="col-2 organizer">
-            <p style="margin: 0px;font-weight: bold">Plot Settings</p>
-            <div class= "col-12" style = "display: flex;flex-wrap:wrap; padding:0px; margin: 0px;" id="plotSettings"></div>
         </div>
-  
-        </div>
-        <!-- Info LIne-->
-      <div class="row" style = "display: flex;justify-content: flex-start;align-items: center;">
+      <!-- Info LIne-->
+      <div class="row" style = "display: flex;justify-content: flex-start;">
         <div class = "col-4 organizer" style="height:400px" >
           <p style="font-weight: bold;font-size:18px;margin:0px">Dashboard</p>
           <div class="output-text"  id="dashboardOut" style = "height:180px"></div>
         </div>
+
+        <div class="col-2 organizer">
+            <p style="margin: 0px;font-weight: bold">Plot Settings</p>
+            <div class= "col-12" style = "display: flex;flex-wrap:wrap; padding:0px; margin: 0px;" id="plotSettings"></div>
+        </div>
        
 
-          </div>
-          </div>
+        </div>
+        </div>
 
 
-      </div> <!--End Row-->
+      </div> <!--col py0-->
 
 
-    </div>
-  </div>
+    </div><!-- row-->
+  </div> <!-- container fluid-->
 
 
 

@@ -14,7 +14,13 @@ class ChannelData{
         this.name = name
         this.fs = fs;
         this.nr_of_values_per_interval = 0.05*fs;
-
+        if (active==false){
+            nr_of_points = 0;
+        }
+        if (nr_of_points>0){
+            console.log("nr of points: " , nr_of_points, "name: ", name)
+        }
+        
         this.nr_of_points = nr_of_points
         this.fifoBuffer = new FifoBuffer(nr_of_points)
         this.timeVector = []

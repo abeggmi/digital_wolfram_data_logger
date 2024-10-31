@@ -46,6 +46,10 @@ class ChannelData():
     def appendTimestamp (self,timestamp):
         self.timestamps.append(timestamp)
         
+    def scaleChannel(self,scale,offset):
+        
+        self.data = np.float32(self.data)*scale+offset
+        
     def checkLegality(self,lower_bound=245,upper_bound=255):
         
         if (len(self.timestamps)>0):
@@ -67,6 +71,9 @@ class ChannelData():
         # print(f"legality for channel {self.index} is {self.legal_data}")
 
         return self.legal_data
+    
+    def getElapsedTime(self):
+        return np.float32(self.timestamps[-1]-self.timestamps[0])/10000
     
     def transformData(self,scale, offset): # transform data from adc value to voltage value (float) with scale and offset
         
@@ -126,6 +133,14 @@ class ChannelDataContainer():
             self.channel_fs.append(0.0);
             self.channel_num_values.append(0);
             self.timestamps.append([])
+            
+    def resetChannel(self, index):
+        self.channels[index].resetBuffer()
+        
+    
+        
+
+        
         
 
     def runParsing(self, data, num_bytes):

@@ -1,6 +1,6 @@
 // global variables
 var channelDataArray=[]
-var shadedRegions;
+var shadedRegions = []; // shaded regions for turbulence
 var plotData=[];
 var nr_of_receive_values;
 var nr_of_analog_channels = 29;
@@ -155,7 +155,7 @@ var socket = io.connect('http://' + document.domain + ':' + location.port + '/te
 function preparePlot(){
 
     // Prepare Plot Layout
-    shadedRegions = []; // shaded regions for turbulence
+    
     
 
     // prepare data container
@@ -175,7 +175,7 @@ function preparePlot(){
         }
     }
 
-
+    layout.shapes = shadedRegions;
     // generate Plot
     Plotly.newPlot("live-chart", plotData, layout, {staticPlot:true});
 

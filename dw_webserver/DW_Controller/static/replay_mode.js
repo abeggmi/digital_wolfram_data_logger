@@ -1,7 +1,7 @@
 
 // global variables
 var channelDataArray=[]
-var shadedRegions;
+var shadedRegions=[];
 var plotData=[];
 var nr_of_receive_values;
 var nr_of_analog_channels = 29;
@@ -13,6 +13,7 @@ var weld_mode = 0                   // 0: normal, 1: orbital
 var plot_counter = 0;                                  
 var plot_limit = 1;                 // with plot limit = 1, each update_data will also lead to a update of the plot, with plot limit =2 it will only be every second
 var replay_speed = 0.25;
+var page_name = "replay";
 
 // Define the circle
 let circleX = [];
@@ -183,6 +184,8 @@ function preparePlot(){
     
     // Call the function to create container content
     createPositionContainer();
+
+    layout.shapes = shadedRegions;
     
     // generate Plot
     Plotly.newPlot("replay-chart", plotData, layout, {staticPlot:true});
@@ -287,6 +290,7 @@ socket.on('update_data_replay', function(msg) {
     const timeElapsed = currentTime - lastUpdateTimestamp;
 
     if (weld_mode==0){
+        document.getElementById("textHeatInput").textContent = msg.data[nr_of_receive_values-5].toFixed(2);
         document.getElementById("textArcLength").textContent = msg.data[nr_of_receive_values-4].toFixed(2);
         document.getElementById('idPos').textContent = msg.data[nr_of_receive_values-2].toFixed(1);
         document.getElementById('idVel').textContent = msg.data[nr_of_receive_values-1].toFixed(2);
@@ -337,6 +341,8 @@ socket.on('update_data_replay', function(msg) {
             shadedRegions[i].x1 = shadedRegions[i].x1 - 500/resample_factor/samplingRate1;
         }
     }
+
+
    
     
 
@@ -498,7 +504,7 @@ socket.on('update_channel_info', function(msg) {
     channelDataArray.forEach((channel)=> nr_of_receive_values+=channel.nr_of_values_per_interval);
 
     if (weld_mode==0){
-        nr_of_receive_values+=4; // 3 values for movement data and 1 value for arc length
+        nr_of_receive_values+=5; // 3 values for movement data and 1 value for arc length
     }
 
     console.log("nr_of_reeive_values: ", nr_of_receive_values)
@@ -773,26 +779,7 @@ $(document).ready(function () {
 });
 
 
-function fetchAvailableFiles() {
-    fetch('/get_files')
-    .then(function(response) {
-        return response.json();
-    })
-    .then(function(data) {
-        // Update the options in the file input dropdown
-        var fileInput = document.getElementById('fileInput');
-        fileInput.innerHTML = '<option value="">Select a file from the server</option>';
-        data.available_files.forEach(function(file) {
-            var option = document.createElement('option');
-            option.value = file;
-            option.text = file;
-            fileInput.add(option);
-        });
-    })
-    .catch(function(error) {
-        console.error('Error fetching available files:', error);
-    });
-}
+
 
 // Function to be called when the page loads
 window.onload = function() {
@@ -874,32 +861,6 @@ window.onunload=function(){
 }
 
 
-function loadFile() {
-  var selectedFile = document.getElementById('fileInput').value;
-
-
-  $.ajax({
-    type: 'POST',
-    url: '/load_file',
-    data: { textfield: selectedFile },
-    success: function(response) {
-   
-        data_loaded = true;
-    },
-    error: function(error) {
-        console.error('Error:', error);
-        data_loaded = false;
-    }
-});
-
-    resetAll();
-    resetPlot();
-    // reset status lamp
-    var lamp = document.getElementById("statusLamp");
-    updateLampColor(lamp,0);
-
-    document.getElementById("spinner-container").style.display = "flex";
-}
 
 function speedSelect() {
     var selectedSpeed = document.getElementById('speedInput').value;
@@ -917,3 +878,15 @@ function speedSelect() {
     });
 }
 
+function selectFile(page_name){
+    console.log("hello from select file");
+    
+    // reset all containers
+    resetAll();
+
+    // reset Plot
+    resetPlot();
+
+    // load File
+    loadFile(page_name);
+}

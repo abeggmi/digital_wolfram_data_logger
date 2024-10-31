@@ -88,3 +88,51 @@ function calculateAverage(array){
 
   return total/count;
 }
+
+function fetchAvailableFiles() {
+  fetch('/get_files')
+  .then(function(response) {
+      return response.json();
+  })
+  .then(function(data) {
+      // Update the options in the file input dropdown
+      var fileInput = document.getElementById('fileInput');
+      fileInput.innerHTML = '<option value="">Select a file from the server</option>';
+      data.available_files.forEach(function(file) {
+          var option = document.createElement('option');
+          option.value = file;
+          option.text = file;
+          fileInput.add(option);
+      });
+  })
+  .catch(function(error) {
+      console.error('Error fetching available files:', error);
+  });
+}
+
+function loadFile(page_name) {
+  var selectedFile = document.getElementById('fileInput').value;
+
+  console.log("page name: ", page_name)
+  $.ajax({
+    type: 'POST',
+    url: '/load_file',
+    data: { textfield: selectedFile, origin: page_name },
+    success: function(response) {
+   
+        data_loaded = true;
+    },
+    error: function(error) {
+        console.error('Error:', error);
+        data_loaded = false;
+        }
+    });
+
+  //   resetAll();
+  //   resetPlot();
+    // reset status lamp
+    var lamp = document.getElementById("statusLamp");
+    updateLampColor(lamp,0);
+
+    document.getElementById("spinner-container").style.display = "flex";
+}

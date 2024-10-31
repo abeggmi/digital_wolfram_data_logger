@@ -63,7 +63,7 @@
               </li>
               <li class="nav-item">
                 <a class="nav-link align-middle px-0" href="{{ url_for('overview') }}">
-                  <i class="fas fa-cogs"></i> <span class="ms-1 d-none d-lg-inline">Overview</span>
+                  <i class="fas fa-chart-bar"></i> <span class="ms-1 d-none d-lg-inline">Overview</span>
                 </a>
               </li>
               <li class="nav-item">
@@ -107,7 +107,7 @@
             <!-- File Select Form -->
               <form id="uploadForm" enctype="multipart/form-data" >
                 <label for="fileInput">Select a file:</label>
-                <select id="fileInput" name="fileInput" onchange="loadFile()">
+                <select id="fileInput" name="fileInput" onchange="selectFile(page_name)">
                     
                     <option value="">Select a file from the server</option>
                 </select>
@@ -210,6 +210,15 @@
               <center>
                 <p style="color: #474747;font-weight:bold;margin-bottom: 1px;">Arc Length [mm]</p>
                 <output type="text" id="textArcLength">    </output>
+              </center>
+              
+            </div>
+
+             <!--Heat Input-->
+             <div class="col-12 info-container">
+              <center>
+                <p style="color: #474747;font-weight:bold;margin-bottom: 1px;">Heat Input [J/mm] </p>
+                <output type="text" id="textHeatInput">    </output>
               </center>
               
             </div>
