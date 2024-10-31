@@ -29,7 +29,7 @@ class LiveThread():
         
         # data container used for condition finding
         # self.conditionFinder = DataHandler()
-        self.conditionTracker = ConditionTracker(self.socketio)
+        self.conditionTracker = ConditionTracker( model,self.socketio)
         self.channelDataContainer = ChannelDataContainer(self.loggerConfig.nr_of_channels)
         
         # start UDP socket

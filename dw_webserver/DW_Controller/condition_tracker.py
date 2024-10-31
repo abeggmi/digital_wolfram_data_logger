@@ -6,7 +6,8 @@ from datetime import datetime
 
 class ConditionTracker():
     
-    def __init__(self, socketio=None):
+    def __init__(self,model, socketio=None):
+        self.model = model
         self.conditions = [] # list of conditions
         self.conditions.append({'ASA': 0, 'AON': 0, 'ASL': 0, 'ASM': 0, 'AST': 0, 'ASF': 0, 'IMO': 0, 'POL': 0, 'AUA':0, 'TUR':0, 'GCI':0, 'GFR':0, 'ASQ':0})
         self.socketio = socketio
@@ -185,7 +186,10 @@ class ConditionTracker():
                 self.socketio.emit('update_status_TUR', {'data': self.conditions[-1]['TUR']}, namespace='/test')
                 
                 if (self.conditions[-1]['TUR'] == 1):
-                    send_string = formatted_time + " " + "Turbulence"+ " " + str(self.index*self.delta_t)
+                    if (len(self.model.dw_algorithm.Loc)>0):
+                        send_string = formatted_time + " " + "Turbulence"+ " " + str(np.round(self.index*self.delta_t,1)) + " at " + str(np.round(self.model.dw_algorithm.Loc[-1],0)) +" mm";
+                    else:
+                        send_string = formatted_time + " " + "Turbulence"+ " " + str(np.round(self.index*self.delta_t,1))
                     self.socketio.emit('update_dashboard', {'data': send_string,'color':'#f1807e'}, namespace='/test')
 
                     

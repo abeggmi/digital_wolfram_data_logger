@@ -28,7 +28,7 @@ class ReplayThread():
         self.loggerConfig = loggerConfig
         
         # condition tracker --> used to update client when conditions changeds
-        self.conditionTracker = ConditionTracker(self.socketio)
+        self.conditionTracker = ConditionTracker(model,self.socketio)
         
         # channel data container
         self.channelDataContainer = ChannelDataContainer(self.loggerConfig.nr_of_channels)
@@ -155,6 +155,10 @@ class ReplayThread():
                      # append movement and arce length data to send buffer
                     if self.model.mode == 0:
                         # add zaxis and movmenet information
+                        if (len(self.model.dw_algorithm.heat_input_list)>0):
+                            send_buffer.append(self.model.dw_algorithm.heat_input_list[-1])
+                        else:
+                            send_buffer.append(0)
                         if (len(self.model.dw_algorithm.Z_axis_calib)>0):
                             send_buffer.append(self.model.dw_algorithm.Z_axis_calib[-1])
                         else: 
@@ -316,5 +320,8 @@ class ReplayThread():
         self._stop_thread.set()
         # reset everything
         self.reset()
+        
+    def setLoggerConfig(self, loggerConfig):
+        self.loggerConfig = loggerConfig
         
     
