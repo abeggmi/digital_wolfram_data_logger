@@ -293,7 +293,11 @@ socket.on('update_data_replay', function(msg) {
         document.getElementById("textHeatInput").textContent = msg.data[nr_of_receive_values-5].toFixed(2);
         document.getElementById("textArcLength").textContent = msg.data[nr_of_receive_values-4].toFixed(2);
         document.getElementById('idPos').textContent = msg.data[nr_of_receive_values-2].toFixed(1);
-        document.getElementById('idVel').textContent = msg.data[nr_of_receive_values-1].toFixed(2);
+        if (msg.data[nr_of_receive_values-1]==0){
+            document.getElementById('idVel').textContent = "aquire";
+        }else{
+            document.getElementById('idVel').textContent = msg.data[nr_of_receive_values-1].toFixed(2);
+        }
         if (msg.data[nr_of_receive_values-3]==1){
             document.getElementById('idMov').textContent="yes";
         }else{

@@ -176,6 +176,7 @@ class ReplayThread():
                     send_data = np.asarray(send_buffer)
                     stop = time.time()
                     elapsed_time = stop-start;
+                    send_data=np.nan_to_num(send_data)
                     self.socketio.emit('update_data_replay', {'data': send_data.tolist()}, namespace='/test')
                     start = time.time()
                       

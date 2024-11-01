@@ -99,7 +99,7 @@ let  layout = {
         pad: 4
     },
     xaxis: { title: 'time [s]', range: [0, 4] ,domain: [0, 0.94]},
-    yaxis1: { title: 'V / A', range: [-100, 100] },
+    yaxis1: { title: 'V / A', range: [-10, 300] },
     yaxis2: { title: 'Analog', range: [-10, 10] ,overlaying:'y1',side:'right'},
     yaxis3: {title: 'Oxygen',range:[0,10000],overlaying:'y1',side:'right',position:0.99},
     height: 420,

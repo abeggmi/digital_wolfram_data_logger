@@ -29,8 +29,8 @@ function createPositionContainer() {
     const leftColumn = document.createElement('div');
     leftColumn.classList.add('left-column');
 
-    const leftSection1 = createSection('Position','[mm]' ,'idPos', 0,'left-section');
-    const leftSection2 = createSection('Speed', '[mm/min]','idVel', 0,'left-section');
+    const leftSection1 = createSection('Position','[mm]' ,'idPos', "",'left-section');
+    const leftSection2 = createSection('Speed', '[mm/min]','idVel', "",'left-section');
 
     leftColumn.appendChild(leftSection1);
     leftColumn.appendChild(leftSection2);

@@ -307,6 +307,10 @@ class LiveThread():
                     # append movement and arce length data to send buffer
                     if self.model.mode == 0:
                         # add zaxis and movmenet information
+                        # if (len(self.model.dw_algorithm.heat_input_list)>0):
+                        #     send_buffer.append(self.model.dw_algorithm.heat_input_list[-1])
+                        # else:
+                        #     send_buffer.append(0)
                         if (len(self.model.dw_algorithm.Z_axis_calib)>0):
                             send_buffer.append(self.model.dw_algorithm.Z_axis_calib[-1])
                         else: 

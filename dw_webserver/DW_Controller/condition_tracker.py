@@ -187,7 +187,7 @@ class ConditionTracker():
                 
                 if (self.conditions[-1]['TUR'] == 1):
                     if (len(self.model.dw_algorithm.Loc)>0):
-                        send_string = formatted_time + " " + "Turbulence"+ " " + str(np.round(self.index*self.delta_t,1)) + " at " + str(np.round(self.model.dw_algorithm.Loc[-1],0)) +" mm";
+                        send_string = formatted_time + " " + "Turbulence"+ " " + str(np.round(self.index*self.delta_t,1)) + "s/" + str(np.round(self.model.dw_algorithm.Loc[-1],0)) +"mm";
                     else:
                         send_string = formatted_time + " " + "Turbulence"+ " " + str(np.round(self.index*self.delta_t,1))
                     self.socketio.emit('update_dashboard', {'data': send_string,'color':'#f1807e'}, namespace='/test')
