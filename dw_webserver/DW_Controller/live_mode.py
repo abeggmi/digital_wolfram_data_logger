@@ -79,6 +79,7 @@ class LiveThread():
         index_e = 0;
         send_buffer = []
         send_data = np.zeros(np.int32(self.nr_of_values))
+        condition = None
         
         
         while not self._stop_thread.is_set():
@@ -306,11 +307,41 @@ class LiveThread():
                     # add zAxis and movement information
                     # append movement and arce length data to send buffer
                     if self.model.mode == 0:
+                        # add pulsed info to send buffer
+                        if (condition['PV1']!=np.nan):
+                            send_buffer.append(condition['PV1'])
+                        else:
+                            send_buffer.append(0)
+                        if (condition['PV2']!=np.nan):
+                            send_buffer.append(condition['PV2'])
+                        else:
+                            send_buffer.append(0)
+                        if (condition['PI1']!=np.nan):
+                            send_buffer.append(condition['PI1'])
+                        else:
+                            send_buffer.append(0)
+                        if (condition['PI2']!=np.nan):
+                            send_buffer.append(condition['PI2'])
+                        else:
+                            send_buffer.append(0)
+                        if (condition['PT1']!=np.nan):
+                            send_buffer.append(condition['PT1'])
+                        else:
+                            send_buffer.append(0)
+                        if (condition['PT2']!=np.nan):
+                            send_buffer.append(condition['PT2'])
+                        else:
+                            send_buffer.append(0)
+            
                         # add zaxis and movmenet information
-                        # if (len(self.model.dw_algorithm.heat_input_list)>0):
-                        #     send_buffer.append(self.model.dw_algorithm.heat_input_list[-1])
-                        # else:
-                        #     send_buffer.append(0)
+                        if (self.model.dw_algorithm.AVC_Touch!=np.nan):
+                            send_buffer.append(self.model.dw_algorithm.AVC_Touch)
+                        else:
+                            send_buffer.append(0)
+                        if (len(self.model.dw_algorithm.heat_input_list)>0):
+                            send_buffer.append(self.model.dw_algorithm.heat_input_list[-1])
+                        else:
+                            send_buffer.append(0)
                         if (len(self.model.dw_algorithm.Z_axis_calib)>0):
                             send_buffer.append(self.model.dw_algorithm.Z_axis_calib[-1])
                         else: 

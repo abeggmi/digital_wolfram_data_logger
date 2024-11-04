@@ -297,6 +297,13 @@ socket.on('update_data_replay', function(msg) {
     const timeElapsed = currentTime - lastUpdateTimestamp;
 
     if (weld_mode==0){
+        document.getElementById("textLowPulseVoltage").textContent = msg.data[nr_of_receive_values-11].toFixed(2);
+        document.getElementById("textHighPulseVoltage").textContent = msg.data[nr_of_receive_values-12].toFixed(2);
+        document.getElementById("textLowPulseCurrent").textContent = msg.data[nr_of_receive_values-9].toFixed(2);
+        document.getElementById("textHighPulseCurrent").textContent = msg.data[nr_of_receive_values-10].toFixed(2);
+        document.getElementById("textLowPulseTime").textContent = msg.data[nr_of_receive_values-7].toFixed(2);
+        document.getElementById("textHighPulseTime").textContent = msg.data[nr_of_receive_values-8].toFixed(2);
+        document.getElementById("textAVCTouch").textContent = msg.data[nr_of_receive_values-6].toFixed(2);
         document.getElementById("textHeatInput").textContent = msg.data[nr_of_receive_values-5].toFixed(2);
         document.getElementById("textArcLength").textContent = msg.data[nr_of_receive_values-4].toFixed(2);
         document.getElementById('idPos').textContent = msg.data[nr_of_receive_values-2].toFixed(1);
@@ -515,7 +522,7 @@ socket.on('update_channel_info', function(msg) {
     channelDataArray.forEach((channel)=> nr_of_receive_values+=channel.nr_of_values_per_interval);
 
     if (weld_mode==0){
-        nr_of_receive_values+=5; // 3 values for movement data and 1 value for arc length
+        nr_of_receive_values+=12; // 3 values for movement data and 1 value for arc length, 1 value for heat input, 1 value for avc touch and 6 vbalues for pulsed
     }
 
     console.log("nr_of_reeive_values: ", nr_of_receive_values)
@@ -700,6 +707,21 @@ function resetAll(){
         // console.log(data_orbital[1].x,data_orbital[1].y)
         Plotly.react('orbitalChart', data_orbital, layout_orbital, {staticPlot:true});
     }
+    if (weld_mode==0){
+        document.getElementById("textLowPulseVoltage").textContent = "";
+        document.getElementById("textHighPulseVoltage").textContent = "";
+        document.getElementById("textLowPulseCurrent").textContent = "";
+        document.getElementById("textHighPulseCurrent").textContent = "";
+        document.getElementById("textLowPulseTime").textContent = "";
+        document.getElementById("textHighPulseTime").textContent = "";
+        document.getElementById("textAVCTouch").textContent = "";
+        document.getElementById("textHeatInput").textContent = "";
+        document.getElementById("textArcLength").textContent = "";
+        document.getElementById('idPos').textContent = 0;
+        document.getElementById('idVel').textContent = 0;
+        document.getElementById('idMov').textContent="no";
+
+    }
      // set button label to "Start"
      var button = document.getElementById("btnStartPause");
      button.textContent = "Start";
@@ -715,9 +737,7 @@ function resetAll(){
         document.getElementById(id+ch_index).textContent = "";
     }
 
-    document.getElementById('idPos').textContent = 0;
-    document.getElementById('idVel').textContent = 0;
-    document.getElementById('idMov').textContent="no";
+
 
      // clear status Lamps
      // var lamp = document.getElementById("statusLamp");
