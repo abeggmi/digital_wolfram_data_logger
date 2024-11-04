@@ -1,5 +1,6 @@
 // global variables
 var channelDataArray=[]
+var axisDataArray = [];
 var plotData=[];
 var nr_of_analog_channels = 29;
 var switchStates = Array.from({length:nr_of_analog_channels}).fill(0);
@@ -10,25 +11,7 @@ var shadedRegions;
 var nr_of_receive_values;
 var page_name = "overview";
 var x_axis_range = 4;
-
-let  layout = {
-    showlegend: false,
-    shapes: shadedRegions,
-    title:false,
-    margin: {
-        l: 40,
-        r: 40,
-        b: 40,
-        t: 10,
-        pad: 4
-    },
-    xaxis: { title: 'time [s]', range: [0, x_axis_range] ,domain: [0, 0.94]},
-    yaxis1: { title: 'V / A', range: [-100, 100] },
-    yaxis2: { title: 'Analog', range: [-10, 10] ,overlaying:'y1',side:'right'},
-    yaxis3: {title: 'Oxygen',range:[0,10000],overlaying:'y1',side:'right',position:0.99},
-    height: 420,
-    colorway: colormap,
-};
+var layout;
 
 // Define Time Vectors for 10 kHz Signal
 var resample_factor = 1;
@@ -75,6 +58,9 @@ window.onload = function() {
         }
     });
 
+    get_plot_settings(axisDataArray);
+    console.log("axis Data array: ",axisDataArray)
+
     fetch('/get_channel_info')
     .then(response => response.json())
     .then(data => {
@@ -91,7 +77,8 @@ window.onload = function() {
                         resampledFs,
                         resampledFs * 0.05,
                         0,
-                        channel.active
+                        channel.active,
+                        channel.axis
                     )
                 );
            
@@ -138,6 +125,26 @@ function preparePlot(){
             
         }
     }
+     // create layout for plot
+     layout = {
+        shapes: shadedRegions,
+        title:false,
+        margin: {
+            l: 40,
+            r: 40,
+            b: 40,
+            t: 10,
+            pad: 4
+        },
+        xaxis: { title: 'time [s]', range: [0, 4] ,domain: [0.05, 0.95]},
+        yaxis: createYAxisConfig(axisDataArray[0]),
+        yaxis2: createYAxisConfig(axisDataArray[1]),
+        yaxis3: createYAxisConfig(axisDataArray[2]),
+        yaxis4: createYAxisConfig(axisDataArray[3]),
+        height: 420,
+        colorway: colormap,
+    };
+
     // generate Plot
     Plotly.newPlot("overview-chart", plotData, layout, {staticPlot:false});
 }

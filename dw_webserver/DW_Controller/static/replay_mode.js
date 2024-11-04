@@ -1,6 +1,7 @@
 
 // global variables
 var channelDataArray=[]
+var axisDataArray = []   // contains plot axis settings
 var shadedRegions=[];
 var plotData=[];
 var nr_of_receive_values;
@@ -14,6 +15,7 @@ var plot_counter = 0;
 var plot_limit = 1;                 // with plot limit = 1, each update_data will also lead to a update of the plot, with plot limit =2 it will only be every second
 var replay_speed = 0.25;
 var page_name = "replay";
+let layout; // layout for the plot
 
 // Define the circle
 let circleX = [];
@@ -90,24 +92,6 @@ let layout_orbital = {
     staticPlot: true // Disable interactivity
 };
 
-let  layout = {
-    showlegend: false,
-    shapes: shadedRegions,
-    title:false,
-    margin: {
-        l: 40,
-        r: 40,
-        b: 40,
-        t: 10,
-        pad: 4
-    },
-    xaxis: { title: 'time [s]', range: [0, 4] ,domain: [0, 0.94]},
-    yaxis1: { title: 'V / A', range: [-100, 100] },
-    yaxis2: { title: 'Analog', range: [-10, 10] ,overlaying:'y1',side:'right'},
-    yaxis3: {title: 'Oxygen',range:[0,10000],overlaying:'y1',side:'right',position:0.99},
-    height: 420,
-    colorway: colormap,
-};
 
 // Define Time Vectors for 10 kHz Signal
 var resample_factor = 1;
@@ -185,8 +169,31 @@ function preparePlot(){
     // Call the function to create container content
     createPositionContainer();
 
-    layout.shapes = shadedRegions;
-    
+    // create layout for plot
+    layout = {
+        shapes: shadedRegions,
+        title:false,
+        margin: {
+            l: 40,
+            r: 40,
+            b: 40,
+            t: 10,
+            pad: 4
+        },
+        xaxis: { title: 'time [s]', range: [0, 4] ,domain: [0.05, 0.95]},
+        yaxis: createYAxisConfig(axisDataArray[0]),
+        yaxis2: createYAxisConfig(axisDataArray[1]),
+        yaxis3: createYAxisConfig(axisDataArray[2]),
+        yaxis4: createYAxisConfig(axisDataArray[3]),
+        height: 420,
+        colorway: colormap,
+    };
+
+
+    console.log("layout: ", layout)
+
+    console.log("plotData: ", plotData)
+
     // generate Plot
     Plotly.newPlot("replay-chart", plotData, layout, {staticPlot:true});
 
@@ -490,7 +497,7 @@ socket.on('update_channel_info', function(msg) {
     channelDataArray=[]
 
     // set channel info
-    msg.channels.forEach((channel)=> channelDataArray.push(new ChannelData(channel.channel_index,channel.name,channel.fs/channel.resample_factor,channel.fs/channel.resample_factor*0.05,channel.fs/channel.resample_factor*duration, channel.active)));
+    msg.channels.forEach((channel)=> channelDataArray.push(new ChannelData(channel.channel_index,channel.name,channel.fs/channel.resample_factor,channel.fs/channel.resample_factor*0.05,channel.fs/channel.resample_factor*duration, channel.active, channel.axis)));
 
     // update plot Data
     plotData = []
@@ -798,7 +805,10 @@ window.onload = function() {
     });
 
     console.log("onload")
-    
+
+    get_plot_settings(axisDataArray);
+    console.log("axis Data array: ",axisDataArray)
+
 
     fetch('/get_channel_info_replay')
     .then(response => response.json())
@@ -808,7 +818,7 @@ window.onload = function() {
         weld_mode = data.weld_mode
 
 
-        data.channels.forEach((channel)=> channelDataArray.push(new ChannelData(channel.channel_index,channel.name,channel.fs/channel.resample_factor,channel.fs/channel.resample_factor*0.05,channel.fs/channel.resample_factor*duration, channel.active)));
+        data.channels.forEach((channel)=> channelDataArray.push(new ChannelData(channel.channel_index,channel.name,channel.fs/channel.resample_factor,channel.fs/channel.resample_factor*0.05,channel.fs/channel.resample_factor*duration, channel.active, channel.axis)));
 
         // for oxygen channel CH28 set nr_of_receive values per interval to one (HARDCODED)
         

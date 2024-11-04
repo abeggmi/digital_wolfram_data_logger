@@ -136,3 +136,72 @@ function loadFile(page_name) {
 
     document.getElementById("spinner-container").style.display = "flex";
 }
+
+class AxisData{
+  constructor(index, name,  range_lower, range_upper, active){
+      this.index = index
+      this.name = name
+      this.range_lower = range_lower
+      this.range_upper = range_upper
+      this.activated = active
+  }
+}
+
+function createYAxisConfig(axisData) {
+  console.log("Axis Data",axisData.index);
+  // const isLeftSide = axisData.index <= 3;
+  // const position = !isLeftSide ? (axisData.index === 2 ? 0.94 : 0.99) : (axisData.index === 1 ? 0.04 : 0.0);
+ // Set position and overlaying properties uniquely for each axis
+  let position;
+  let overlaying;
+  let anchor;
+  let side;
+
+
+  if (axisData.index === 0) {
+    overlaying = undefined;         // Primary y-axis
+    position = 0.0;                 // Position on the left by default
+  } else if (axisData.index === 1) {
+    overlaying = 'y';              // Overlay on the primary y-axis
+    side = 'left';
+    position = 0.04;           // Left side default positioning
+    anchor='free'
+  } else if (axisData.index === 2) {
+    overlaying = 'y';              // Right side, overlay on primary
+    side = 'right';
+    position = 0.95;                // Position slightly off right edge
+    anchor = 'x'
+  } else if (axisData.index === 3) {
+    // overlaying = 'y1';              // Overlay on primary y-axis
+    position = 0.99;                // Further right
+    anchor='free';
+    overlaying = 'y';
+    side='right';
+  }
+
+  
+  return {
+    title: axisData.name,
+    range: [axisData.range_lower, axisData.range_upper],
+    anchor: anchor,
+    overlaying: overlaying,
+    // overlaying: axisData.index === 0 ? undefined : 'y1',  // Only overlay if index > 1
+    side: side,                  // Primary axis on the left
+    position: position,     // Custom position for the third axis
+    visible: axisData.activated                            // Control visibility based on `activated`
+  };
+}
+
+function get_plot_settings(axisDataArray){
+  fetch('/get_plot_settings')
+  .then(response => response.json())
+  .then(data => {
+      console.log("Plot Settings",data);
+      data.message.axis.forEach((axis)=> axisDataArray.push(new AxisData(axis.index,axis.name,axis.range_lower,axis.range_upper,axis.active)));
+      console.log("Axis Data Array",axisDataArray);
+
+  })
+  .catch(error => {
+      console.error('Error fetching data:', error);
+  });
+}

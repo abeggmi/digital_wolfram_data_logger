@@ -40,6 +40,8 @@ window.onload = function() {
     get_channel_info();         // get channel information from server
     fetchAvailableTomlFiles(); // fetch available toml files from server
     get_plot_settings();        // get plot settings from server
+ 
+
     
 };
 
@@ -51,6 +53,7 @@ function get_plot_settings(){
         data.message.axis.forEach((axis)=> axisDataArray.push(new AxisData(axis.index,axis.name,axis.range_lower,axis.range_upper,axis.active)));
         console.log("Axis Data Array",axisDataArray);
         createAxesTable();
+        
     })
     .catch(error => {
         console.error('Error fetching data:', error);
@@ -115,6 +118,7 @@ function clearTable() {
 }
 
 function createAxesTable(){
+    console.log("Creating Axes Table")
     const channelsTbody = document.querySelector('#axes tbody');
 
     axisDataArray.forEach((axis,index) => {

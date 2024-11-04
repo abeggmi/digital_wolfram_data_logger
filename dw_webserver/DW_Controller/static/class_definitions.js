@@ -9,7 +9,7 @@
  */
 
 class ChannelData{
-    constructor(index,name, fs, nr_of_values_per_interval,nr_of_points, active){
+    constructor(index,name, fs, nr_of_values_per_interval,nr_of_points, active,axis){
         this.index = index
         this.name = name
         this.fs = fs;
@@ -29,12 +29,15 @@ class ChannelData{
             const time = i /fs; // time in seconds
             this.timeVector.push(time);
         }
-        if (this.fs<10){
-            this.yaxis='y3'
-        }else if (this.fs > 400){
-            this.yaxis = 'y1'; // hard coded --> need to be adjusted
-        }else{
-            this.yaxis = 'y2';
+        
+        if (axis ==0){
+            this.yaxis ='y1';
+        }else if (axis ==1){
+            this.yaxis ='y2';
+        }else if (axis ==2){
+            this.yaxis ='y3';
+        }else if (axis==3){
+            this.yaxis ='y4';
         }
 
     }

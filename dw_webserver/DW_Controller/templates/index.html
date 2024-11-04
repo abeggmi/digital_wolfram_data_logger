@@ -114,23 +114,6 @@
     </div>
   </div>
 
-  <div class="container">
-    <!-- Left column, split horizontally -->
-    <div class="left-column">
-      <div class="left-section">
-        <span class="value">Value 1</span>
-      </div>
-      <div class="left-section">
-        <span class="value">Value 2</span>
-      </div>
-    </div>
-  
-    <!-- Right column -->
-    <div class="right-column">
-      <span class="value">Value 3</span>
-    </div>
-  </div>
-
   <!-- <div class="container-fluid">
     <div class="row">
       <nav class="col-auto col-md-2 col-xl-1 px-sm-2 px-0 sidebar">
@@ -168,6 +151,8 @@
       </main>
     </div>
   </div>-->
+  <script src="{{ url_for('static', filename='socket.io.js') }}"></script>
+  <script src="{{ url_for('static', filename='plotly-latest.min.js') }}"></script>
   <script src="{{ url_for('static', filename='home.js') }}"></script>
   <script src="{{ url_for('static', filename='jquery-3.6.4.min.js') }}"></script>
   <script src="{{ url_for('static', filename='popper.min.js') }}"></script>
