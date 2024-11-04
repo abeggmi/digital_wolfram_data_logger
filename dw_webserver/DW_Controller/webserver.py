@@ -571,6 +571,10 @@ class SocketApp:
                     
                     # # send data to client
                     self.overviewMode.sendData()
+                    
+                    # run algo
+                    self.overviewMode.runAlgo()
+                    
                 
             # notify legality of data
             if legal_data:

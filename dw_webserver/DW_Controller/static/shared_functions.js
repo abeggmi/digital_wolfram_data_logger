@@ -30,7 +30,11 @@ function checkSwitches(switchStates) {
           
           // Clear the text content in the associated text field
           var textField = document.getElementById(idText + ch_index);
-          textField.textContent = "";
+          if (textField) {
+            textField.textContent = "";
+          }else{
+            console.log("Textfield does not exist.");
+          }
       }
   }
 }

@@ -151,8 +151,35 @@ function preparePlot(){
 
 function switchChanged() {
 
-    checkSwitches(switchStates);
-  }
+    // Loop through each element in the switchContainerArray
+    for (let i = 0; i < switchContainerArray.length; i++) {
+
+        // Retrieve the index and input element of the current switch
+        var ch_index = switchContainerArray[i].index;
+        var inputElement = switchContainerArray[i].querySelector("input[type='checkbox']");
+
+        // Check if the switch is on (checked) or off (unchecked)
+        if (inputElement.checked) {
+            switchStates[ch_index] = 1; // Mark the switch as on in the passed switchStates array
+            Plotly.update('overview-chart', {
+                line: [{color: 'green', width: 5}], // Change line color and width
+                marker: [null] // No markers
+            }, {}, [0]); // Update first trace
+            console.log("switch off")
+
+        } else {
+            switchStates[ch_index] = 0; // Mark the switch as off
+            Plotly.update('overview-chart', {
+                line: [{color: 'blue', width: 2}], // Reset line color and width
+                marker: [null] // No markers
+            }, {}, [0]); // Update first trace
+            console.log("switch on")
+        
+        }
+    }
+
+   
+}
 
 socket.on('update_status', function(msg) {
 
@@ -168,6 +195,21 @@ socket.on('update_status', function(msg) {
 
 
 
+});
+
+socket.on('update_dashboard',function(msg){
+
+    // Dashboard string
+
+    const newLine = document.createElement('div');
+    newLine.textContent = msg.data;
+    newLine.style.backgroundColor = msg.color;
+    newLine.style.fontSize = "16px";
+
+
+    dashboardOut.appendChild(newLine);
+    dashboardOut.scrollTop = dashboardOut.scrollHeight;
+   
 });
 
 socket.on('send_ch_overview', function(msg) {

@@ -74,15 +74,18 @@ class ReplayThread():
                     
                     # offset = self.index*self.channelDataContainer.channel_num_values[2]/2*self.resample_factor+i*self.channelDataContainer.channel_num_values[2]
                     try:
-                       
+                        
                         if (self.model.mode==1):
+                        
+                            
                             # run algo
-                            condition = self.model.evaluateData(self.voltage_data[offset:offset+1000],self.current_data[offset:offset+1000],self.motor_voltage[offset:offset+1000],self.endswitch[offset_400hz:offset_400hz+10],self.tacho_data[offset_400hz:offset_400hz+10])
+                            condition = self.model.evaluateData(self.voltage_data[offset:offset+1000],self.current_data[offset:offset+1000],toothrack_data=None,z_axis_data=None,motor_voltage=self.motor_voltage[offset:offset+1000],endswitch=self.endswitch[offset_400hz:offset_400hz+10],tacho_data=self.tacho_data[offset_400hz:offset_400hz+10])
                         
                             # get localisation
                             loc = self.model.dw_algorithm.getLoc()
                             
                         else:
+                            
                             condition = self.model.evaluateData(self.voltage_data[offset:offset+1000],self.current_data[offset:offset+1000], self.toothrack_data[offset_400hz:offset_400hz+10],self.z_axis_data[offset_400hz:offset_400hz+10])                
                         
                         
@@ -300,6 +303,7 @@ class ReplayThread():
             self.motor_current = np.float32(self.channelDataContainer.channels[12].data)*ch.scale+ch.offset
             ch = self.loggerConfig.channels[9]
             self.endswitch = np.float32(self.channelDataContainer.channels[9].data)*ch.scale+ch.offset
+
         else:
             # load toothrack and z-axis data
             ch = self.loggerConfig.channels[4]
@@ -345,6 +349,7 @@ class ReplayThread():
         self.motor_current = None
         self.endswitch = None
         self.tacho_data = None
+        print("reset data")
           
     def stopThread(self):
         print("Bye from Replay Thread")

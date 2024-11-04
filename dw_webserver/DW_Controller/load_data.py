@@ -73,7 +73,10 @@ class ChannelData():
         return self.legal_data
     
     def getElapsedTime(self):
-        return np.float32(self.timestamps[-1]-self.timestamps[0])/10000
+        if (len(self.timestamps)==0):
+            return 0;
+        else:
+            return np.float32(self.timestamps[-1]-self.timestamps[0])/10000
     
     def transformData(self,scale, offset): # transform data from adc value to voltage value (float) with scale and offset
         
@@ -231,7 +234,7 @@ class ChannelDataContainer():
         # sync data : remove all data that occur more than 12ms before the max timesamp
         for i in range(self.nr_of_channels):
             if (len(self.channels[i].timestamps)>0):
-                while (self.channels[i].timestamps[0]<(max_timestamp-50)):
+                while (self.channels[i].timestamps[0]<(max_timestamp-125)):
                     
                     # pop first timestamp elemnts
                     self.channels[i].timestamps.pop(0);

@@ -5,6 +5,7 @@ eventlet.monkey_patch()
 # from threading import Event
 
 from DW_Controller.load_data import ChannelDataContainer
+from DW_Controller.condition_tracker import ConditionTracker
 import time
 import numpy as np
 from scipy import signal
@@ -21,7 +22,8 @@ class OverviewMode():
         # self._stop_thread.clear()
         # self._run_measurement.clear()
         
-        
+        # condition tracker --> used to update client when conditions changeds
+        self.conditionTracker = ConditionTracker(model,self.socketio)
         
         # channel data container
         self.channelDataContainer = ChannelDataContainer(self.loggerConfig.nr_of_channels)
@@ -97,14 +99,34 @@ class OverviewMode():
                 self.socketio.emit('send_ch_overview', {'data': send_buf.tolist(), 'channel': ch.channel_index}, namespace=self.namespace)
                 
             
-                time.sleep(1)
+                time.sleep(0.1)
                 
     def runAlgo(self):
+        self.model.reset()
+        self.conditionTracker.reset_conditions()
         
-       nr_of_chunks = len(self.channelDataContainer.channels[2].data)//1000;
-       
-       dashboard_string = "";
-       for i in range(1000):
-            if (self.model.mode):
-                self.model.evaluateData(self.voltage_data[self.index:self.index+1000],self.current_data[self.index:self.index+1000],self.toothrack_data[self.index:self.index+1000],self.z_axis_data[self.index:self.index+1000])
+        nr_of_chunks = len(self.channelDataContainer.channels[2].data)//1000;
+        start = time.time()
+        dashboard_string = "";
+        for i in range(nr_of_chunks):
+            try:
+                
+                if (self.model.mode==0):
+                    condition = self.model.evaluateData(self.channelDataContainer.channels[2].data[i*1000:i*1000+1000],self.channelDataContainer.channels[3].data[i*1000:i*1000+1000],self.channelDataContainer.channels[4].data[i*10:i*10+10],self.channelDataContainer.channels[7].data[i*10:i*10+10])
+                else:
+                    condition = self.model.evaluateData(self.channelDataContainer.channels[2].data[i*1000:i*1000+1000],self.channelDataContainer.channels[3].data[i*1000:i*1000+1000],toothrack_data=None, z_axis_data=None, motor_voltage=self.channelDataContainer.channels[11].data[i*1000:i*1000+1000],endswitch=self.channelDataContainer.channels[9].data[i*10:i*10+1000],tacho_data=self.channelDataContainer.channels[15].data[i*10:i*10+1000])
+
+                self.conditionTracker.add_condition(condition)
+                flag =self. conditionTracker.check_condition_changed()
+                if (flag):
+                    print("condition for time: ", i*0.05, " : ", condition)
+                    print("=====================================")
+            except:
+                print("error in algo")
+                break;
+            
+        stop = time.time()
+        print("algo took: ", stop-start)
         
+        self.model.reset()
+        self.conditionTracker.reset_conditions()
