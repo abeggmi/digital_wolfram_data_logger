@@ -171,12 +171,25 @@ class SocketApp:
             print("Settings Page Loaded!")
             return jsonify({'message': self.weld_mode})
         
-        # Load Settings Page
+        # Get Weld Mode
         @self.app.route('/get_weld_mode', methods=['POST'])
         def get_weld_mode():
             print("get weld mode")
            
             return jsonify({'message': self.weld_mode})
+        
+        # Get Plot Settings
+        @self.app.route('/get_plot_settings', methods=['GET'])
+        def get_plot_settings():
+            print("get plot settings")
+            
+            # read plot settings toml file
+            with open("plot_config.toml", 'r') as f:
+                plot_settings = toml.load(f)
+                
+            return jsonify({'message': plot_settings})
+        
+        
         
         # Load Settings Page
         @self.app.route('/set_config', methods=['POST'])
@@ -222,6 +235,21 @@ class SocketApp:
             #     toml.dump(new_config, f)
             
             return jsonify({'message': "config set"})
+        
+         # Load Settings Page
+        @self.app.route('/set_config_axes', methods=['POST'])
+        def set_config_axes():
+            print("set config axes")
+            new_config =request.form.get('config', '')
+            
+             # generate save path according to configName and timestamp
+            save_path = os.path.join("plot_config.toml")
+            
+            with open(save_path, 'w') as file:
+                file.write(new_config) 
+                
+            
+            return jsonify({'message': "config axes set"})
         
         # Load Settings Page
         @self.app.route('/load_config', methods=['POST'])

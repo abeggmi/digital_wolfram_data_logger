@@ -9,6 +9,7 @@ offset = 0
 fs = 400
 resample_factor = 1
 active = 0
+axis = 2
 
 
 [[channel]]
@@ -22,6 +23,7 @@ offset = 0
 fs = 400
 resample_factor = 1
 active = 0
+axis = 2
 
 [[channel]]
 index = 2
@@ -34,6 +36,7 @@ offset = -170.76124567474048442906574394464
 fs = 40000
 resample_factor = 4
 active = 1
+axis = 0
 
 [[channel]]
 index = 3
@@ -46,6 +49,8 @@ offset = 0
 fs = 40000
 resample_factor = 4
 active = 1
+axis = 1
+
 
 [[channel]]
 index = 4
@@ -58,6 +63,7 @@ offset = 0
 fs = 400
 resample_factor = 1
 active = 0
+axis = 2
 
 [[channel]]
 index = 5
@@ -70,6 +76,7 @@ offset = 0
 fs = 0
 resample_factor = 1
 active = 0
+axis = 2
 
 [[channel]]
 index = 6
@@ -82,6 +89,7 @@ offset = 0
 fs = 0
 resample_factor = 1
 active = 0
+axis = 2
 
 [[channel]]
 index = 7
@@ -94,6 +102,7 @@ offset = 0
 fs = 400
 resample_factor = 1
 active = 0
+axis = 2
 
 [[channel]]
 index = 8
@@ -106,6 +115,7 @@ offset = 0
 fs = 400
 resample_factor = 1
 active = 0
+axis = 2
 
 [[channel]]
 index = 9
@@ -118,6 +128,7 @@ offset = 0
 fs = 400
 resample_factor = 1
 active = 1
+axis = 2
 
 [[channel]]
 index = 10
@@ -130,6 +141,7 @@ offset = 0
 fs = 40000
 resample_factor = 4
 active = 0
+axis = 2
 
 [[channel]]
 index = 11
@@ -142,6 +154,7 @@ offset = 0
 fs = 40000
 resample_factor = 4
 active = 1
+axis = 0
 
 [[channel]]
 index = 12
@@ -154,6 +167,7 @@ offset = 0
 fs = 400
 resample_factor = 1
 active = 1
+axis = 2
 
 [[channel]]
 index = 13
@@ -166,6 +180,7 @@ offset = 0
 fs = 0
 resample_factor = 1
 active = 0
+axis = 2
 
 [[channel]]
 index = 14
@@ -178,6 +193,7 @@ offset = 0
 fs = 0
 resample_factor = 1
 active = 0
+axis = 2
 
 [[channel]]
 index = 15
@@ -190,6 +206,7 @@ offset = 0
 fs = 400
 resample_factor = 1
 active = 1
+axis = 0
 
 [[channel]]
 index = 16
@@ -202,6 +219,7 @@ offset = 0
 fs = 0
 resample_factor = 1
 active = 0
+axis = 2
 
 [[channel]]
 index = 17
@@ -214,6 +232,7 @@ offset = 0
 fs = 400
 resample_factor = 1
 active = 0
+axis = 2
 
 [[channel]]
 index = 18
@@ -226,6 +245,7 @@ offset = 0
 fs = 400
 resample_factor = 1
 active = 0
+axis = 2
 
 [[channel]]
 index = 19
@@ -238,6 +258,7 @@ offset = 0
 fs = 400
 resample_factor = 1
 active = 0
+axis = 2
 
 [[channel]]
 index = 20
@@ -250,6 +271,7 @@ offset = 0
 fs = 0
 resample_factor = 1
 active = 0
+axis = 2
 
 [[channel]]
 index = 21
@@ -262,6 +284,7 @@ offset = 0
 fs = 400
 resample_factor = 1
 active = 0
+axis = 2
 
 [[channel]]
 index = 22
@@ -274,6 +297,7 @@ offset = 0
 fs = 0
 resample_factor = 1
 active = 0
+axis = 2
 
 [[channel]]
 index = 23
@@ -286,6 +310,7 @@ offset = 0
 fs = 0
 resample_factor = 1
 active = 0
+axis = 2
 
 [[channel]]
 index = 24
@@ -298,6 +323,7 @@ offset = 0
 fs = 0
 resample_factor = 1
 active = 0
+axis = 2
 
 [[channel]]
 index = 25
@@ -310,6 +336,7 @@ offset = 0
 fs = 0
 resample_factor = 1
 active = 0
+axis = 2
 
 [[channel]]
 index = 26
@@ -322,6 +349,7 @@ offset = 0
 fs = 0
 resample_factor = 1
 active = 0
+axis = 2
 
 [[channel]]
 index = 27
@@ -334,6 +362,7 @@ offset = 0
 fs = 0
 resample_factor = 1
 active = 0
+axis = 2
 
 [[channel]]
 index = 28
@@ -346,6 +375,7 @@ offset = 0
 fs = 5
 resample_factor = 1
 active = 1
+axis = 3
 
 
 

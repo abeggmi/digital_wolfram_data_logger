@@ -97,30 +97,63 @@
                 </div>
               </div>
             </div>
-          </div>
+          </div> <!--row-->
           <div class="row">
             <div class = "col-11 organizer" >
-          <table id="channels">
-            <thead>
-                <tr>
-                    <th>Index</th>
-                    <th>Activated</th> <!-- New Column for Checkbox -->
-                    <th>Name</th>
-                    <th>Signal Type</th>
-                    <th>Range Lower</th>
-                    <th>Range Upper</th>
-                    <th>Scale</th>
-                    <th>Offset</th>
-                    <th>FS</th>
-                    <th>Resample Factor</th>
-                </tr>
-            </thead>
-            <tbody>
-                <!-- Channels will be dynamically added here -->
-            </tbody>
-        </table>
-      </div>  
-      </div>
+              <table id="channels">
+                <thead>
+                    <tr>
+                        <th>Index</th>
+                        <th>Activated</th> <!-- New Column for Checkbox -->
+                        <th>Name</th>
+                        <th>Signal Type</th>
+                        <th>Range Lower</th>
+                        <th>Range Upper</th>
+                        <th>Scale</th>
+                        <th>Offset</th>
+                        <th>FS</th>
+                        <th>Resample Factor</th>
+                        <th>Axis</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <!-- Channels will be dynamically added here -->
+                </tbody>
+              </table>
+            </div>  
+          </div><!--row -->
+          <div class="row"><!--axis configuration -->
+            <div class = "col-2 organizer" >
+              <h2 style="padding: 0px;margin: 4px;">Axis Configuration</h2>
+            </div>
+            <div class = "col-9 organizer">
+              <div class ="navigation-header">
+                <div class = "button-line">
+                 
+                  <button type ="button" class="btn btn-light no-wrap-button" id="btnSaveConfigAxis">Save Config</button>
+              
+                </div>
+              </div>
+            </div>
+          </div> <!--row-->
+          <div class="row"><!--row axis table -->
+            <div class = "col-11 organizer" >
+              <table id="axes">
+                <thead>
+                    <tr>
+                        <th>Index</th>
+                        <th>Activated</th> <!-- New Column for Checkbox -->
+                        <th>Name</th>
+                        <th>Range Lower</th>
+                        <th>Range Upper</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <!-- Channels will be dynamically added here -->
+                </tbody>
+              </table>
+            </div>  
+          </div><!--row -->
      
 
      
