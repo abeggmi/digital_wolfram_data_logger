@@ -1,3 +1,7 @@
+
+import eventlet
+eventlet.monkey_patch()
+
 from DW_Model.dw_model import DWModel
 from DW_Controller.controller import DWController
 import toml

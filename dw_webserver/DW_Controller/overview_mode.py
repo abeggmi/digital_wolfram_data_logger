@@ -1,5 +1,3 @@
-import eventlet
-eventlet.monkey_patch()
 
 # from threading import Thread
 # from threading import Event
