@@ -1,6 +1,3 @@
-import eventlet
-eventlet.monkey_patch()
-
 from threading import Thread
 from threading import Event
 import time 
@@ -307,6 +304,9 @@ class LiveThread():
                     # add zAxis and movement information
                     # append movement and arce length data to send buffer
                     if self.model.mode == 0:
+                        # add position status
+                        send_buffer.append(self.model.dw_algorithm.position_status)
+                        send_buffer.append(self.model.dw_algorithm.velocity_status)
                         # add pulsed info to send buffer
                         if (condition['PV1']!=np.nan):
                             send_buffer.append(condition['PV1'])

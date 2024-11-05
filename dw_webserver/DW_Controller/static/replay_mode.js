@@ -17,6 +17,7 @@ var replay_speed = 0.25;
 var page_name = "replay";
 let layout; // layout for the plot
 
+
 // Define the circle
 let circleX = [];
 let circleY = [];
@@ -297,6 +298,9 @@ socket.on('update_data_replay', function(msg) {
     const timeElapsed = currentTime - lastUpdateTimestamp;
 
     if (weld_mode==0){
+        var position_status =  msg.data[nr_of_receive_values-14]
+        var velocity_status = msg.data[nr_of_receive_values-13]
+        
         document.getElementById("textLowPulseVoltage").textContent = msg.data[nr_of_receive_values-11].toFixed(2);
         document.getElementById("textHighPulseVoltage").textContent = msg.data[nr_of_receive_values-12].toFixed(2);
         document.getElementById("textLowPulseCurrent").textContent = msg.data[nr_of_receive_values-9].toFixed(2);
@@ -306,9 +310,14 @@ socket.on('update_data_replay', function(msg) {
         document.getElementById("textAVCTouch").textContent = msg.data[nr_of_receive_values-6].toFixed(2);
         document.getElementById("textHeatInput").textContent = msg.data[nr_of_receive_values-5].toFixed(2);
         document.getElementById("textArcLength").textContent = msg.data[nr_of_receive_values-4].toFixed(2);
-        document.getElementById('idPos').textContent = msg.data[nr_of_receive_values-2].toFixed(1);
-        if (msg.data[nr_of_receive_values-1]==0){
-            document.getElementById('idVel').textContent = "aquire";
+        if (position_status==1){
+            document.getElementById('idPos').textContent = "acquiring"
+        }else{
+            document.getElementById('idPos').textContent = msg.data[nr_of_receive_values-2].toFixed(1);
+        }
+        
+        if (velocity_status==1){
+            document.getElementById('idVel').textContent = "acquiring";
         }else{
             document.getElementById('idVel').textContent = msg.data[nr_of_receive_values-1].toFixed(2);
         }
@@ -522,7 +531,7 @@ socket.on('update_channel_info', function(msg) {
     channelDataArray.forEach((channel)=> nr_of_receive_values+=channel.nr_of_values_per_interval);
 
     if (weld_mode==0){
-        nr_of_receive_values+=12; // 3 values for movement data and 1 value for arc length, 1 value for heat input, 1 value for avc touch and 6 vbalues for pulsed
+        nr_of_receive_values+=14; // 3 values for movement data and 1 value for arc length, 1 value for heat input, 1 value for avc touch and 6 vbalues for pulsed, position_status and velocity status
     }
 
     console.log("nr_of_reeive_values: ", nr_of_receive_values)
