@@ -90,9 +90,11 @@ class ChannelDataContainer():
     channel_fs = []
     channel_num_values = []
     
+    
     def __init__(self, nr_of_channels):
         # print("nr of channels for Channel Data Container", nr_of_channels)
         self.nr_of_channels = nr_of_channels
+        self.parsing_error = 0;
         for i in range(nr_of_channels):
             self.channels.append(ChannelData(i))
             
@@ -138,6 +140,7 @@ class ChannelDataContainer():
             
     def resetChannel(self, index):
         self.channels[index].resetBuffer()
+        self.parsing_error = 0;
         
     
         
@@ -167,10 +170,14 @@ class ChannelDataContainer():
             # get number of values
             nr_of_values = bytes_to_int(data,index)
             # print("nr of values :", nr_of_values)
-
-
-            if (self.channel_num_values[channel]>0 and self.channel_num_values[channel]!=nr_of_values):
-                print("inconsistent data")
+            
+            if (channel>=0 and channel<=28):
+                if (self.channel_num_values[channel]>0 and self.channel_num_values[channel]!=nr_of_values):
+                    print("inconsistent data")
+            else:
+                print("Error: illegal channel number")
+                self.parsing_error = 1;
+                break;
             
             index+=2;
             
