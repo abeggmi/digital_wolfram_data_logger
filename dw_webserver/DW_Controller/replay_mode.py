@@ -51,6 +51,8 @@ class ReplayThread():
         print("Hello from Replay Thread")
         start = 0
         stop = 0
+        start_total=0
+        stop_total=0
         condition = None
         # initialize location for orbital mode  
         loc = 0
@@ -208,11 +210,9 @@ class ReplayThread():
                             
                     # send data to client
                     send_data = np.asarray(send_buffer)
-                    stop = time.time()
-                    elapsed_time = stop-start;
                     send_data=np.nan_to_num(send_data)
                     self.socketio.emit('update_data_replay', {'data': send_data.tolist()}, namespace='/test')
-                    start = time.time()
+                    
                       
                 except Exception as error:
                     print("Error in replay mode", error)
@@ -233,7 +233,17 @@ class ReplayThread():
                     self.socketio.emit('replay_finished', {'data': 'success'}, namespace='/test')
                 
                 # sleep for defined time that decides the replay speed
-                eventlet.sleep(0.04*1/self.replay_speed)
+
+                stop = time.time()
+                elapsed_time_algo = stop-start;
+                
+                eventlet.sleep(0.04/self.replay_speed-elapsed_time_algo)
+                stop_total = time.time()
+                elapsed_time = stop_total-start_total;
+                print("elapsed time algo: ", elapsed_time_algo, " eventlet sleep: ", 0.05/self.replay_speed-elapsed_time_algo, " elapsed time: ", elapsed_time)
+                # print("elapsed time: ", elapsed_time)
+                start_total = time.time()
+                start = time.time()
  
                 
             eventlet.sleep(0.1) # to ensure yielding of the thread
@@ -285,7 +295,7 @@ class ReplayThread():
         
         start = time.time()
         self.channelDataContainer.runParsing(data,num_bytes)
-        # self.channelDataContainer.syncChannels()
+        self.channelDataContainer.syncChannels()
         stop = time.time()
         print("parse data took: ", stop-start)
         

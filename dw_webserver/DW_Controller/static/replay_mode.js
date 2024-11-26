@@ -460,7 +460,7 @@ socket.on('update_data_replay', function(msg) {
          elapsed_times[k]=timeCheckingAfter-timeCheckingBefore;
          k+=1;
  
-         plot_limit = Math.ceil((timeCheckingAfter-timeCheckingBefore)/(50/replay_speed)); // 50ms is the original intervall
+         //plot_limit = Math.ceil((timeCheckingAfter-timeCheckingBefore)/(50/replay_speed)); // 50ms is the original intervall
          
          if (plot_limit ==0){
              plot_limit = 1;
@@ -932,4 +932,19 @@ function selectFile(page_name){
 
     // load File
     loadFile(page_name);
+}
+
+
+ // JavaScript function to handle input value
+ function handleInput() {
+    // Get the value from the input field
+    const inputValue = document.getElementById('inputFieldFps').value;
+
+    plot_limit = 20/inputValue;
+
+
+    
+    // Use the value (in this example, log it to the console)
+    console.log('Input value:', inputValue);
+
 }
