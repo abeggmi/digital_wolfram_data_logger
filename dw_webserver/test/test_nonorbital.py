@@ -107,7 +107,7 @@ class TestNonOrbitalMode(unittest.TestCase):
         diff = DeepDiff(
             generated_output, 
             reference_output, 
-            significant_digits=2,  # Compare floats up to 2 significant digits
+            significant_digits=3,  # Compare floats up to 3 significant digits
         )
 
         # If differences exist, fail the test and print details
