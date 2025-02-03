@@ -9,6 +9,11 @@ import toml
 import numpy as np
 import time
 import sys
+import cProfile
+import pstats
+from io import StringIO
+import json
+import line_profiler
 
 log_file_path = "output_log.txt"
 sys.stdout = open(log_file_path, 'w')
@@ -20,7 +25,9 @@ mode =0            # 0: normal, 1: orbital
 # load data
 #file_path = r'C:/Daten/DigitalWolfram/TestData/Sequencing/MultipleSection/240823165720_Weirdo.bin'
 #file_path = r'C:/Daten/DigitalWolfram/TestData/Sequencing/MultipleSection/Measurements/241128105508_30sec_0.5Hz 1.bin'   #HF
-file_path = r'C:/Daten/DigitalWolfram/TestData/Sequencing/MultipleSection/Measurements/241011134854_111024_01_01.bin'   #HF
+#file_path = r'C:/Daten/DigitalWolfram/TestData/Sequencing/MultipleSection/Measurements/241011134854_111024_01_01.bin'   #HF
+file_path = r'C:/Daten/DigitalWolfram/TestData/Messungen_11.10/Messungen_11.10/250131142947_Non_Puls_Test_1.bin' 
+#file_path = r'C:/Daten/DigitalWolfram/TestData/Messungen_11.10/Messungen_11.10/241011142925_111024_03_03.bin' 
 #file_path = r'C:/Daten/DigitalWolfram/TestData/Sequencing/MultipleSection/Measurements/241011150048_111024_03_04.bin'   #TS
 
 
@@ -50,16 +57,16 @@ print(len(channelDataContainer.channels[2].data)//1000)
 # scale data according to config
 ch = loggerConfig.channels[2]
 voltage_data= np.float32(channelDataContainer.channels[2].data)*ch.scale+ch.offset
-#voltage_data=voltage_data[0:12000000]
+voltage_data=voltage_data[0:2000000]
 ch = loggerConfig.channels[3]
 current_data =np.abs(np.float32(channelDataContainer.channels[3].data)*ch.scale+ch.offset)
-#current_data=current_data[0:12000000]
+current_data=current_data[0:2000000]
 ch = loggerConfig.channels[4]
 toothrack_data =np.abs(np.float32(channelDataContainer.channels[4].data))
-#toothrack_data=toothrack_data[0:120000]
+toothrack_data=toothrack_data[0:20000]
 ch = loggerConfig.channels[7]
 z_axis_data =np.abs(np.abs(np.float32(channelDataContainer.channels[7].data)*ch.scale)-ch.offset)
-#z_axis_data=z_axis_data[0:120000]
+z_axis_data=z_axis_data[0:20000]
 ch = loggerConfig.channels[15]
 tacho_data = np.float32(channelDataContainer.channels[15].data)*ch.scale+ch.offset
 ch = loggerConfig.channels[11]
@@ -97,9 +104,10 @@ plt.ion()  # Enable interactive mode
 # Plot Current Data
 plt.figure()
 plt.plot(time_data, current_data)
+plt.plot(time_data, voltage_data)
 plt.title("Current Data")
 plt.xlabel("Time (s)")
-plt.xlim(20.375,20.75)
+#plt.xlim(15,)
 plt.ylabel("Current")
 plt.grid()
 
@@ -110,6 +118,13 @@ plt.show(block=True)
 #nr_of_chunks = len(channelDataContainer.channels[4].data)//10
 nr_of_chunks = len(current_data)//1000
 print(nr_of_chunks)
+
+
+
+
+
+
+
 
 def run_model_analysis(number_of_repeats, model, voltage_data, current_data,toothrack_data, z_axis_data, motor_voltage, endswitch, tacho_data, nr_of_chunks, reset_after_each_run=False):
     for iteration_num in range(number_of_repeats):
@@ -174,7 +189,58 @@ reset_after_each_run = True  # Set to True if you want to reset after each run
 # Run the analysis once for all repetitions
 run_model_analysis(number_of_repeats, model, voltage_data, current_data,toothrack_data, z_axis_data, motor_voltage, endswitch, tacho_data, nr_of_chunks, reset_after_each_run)
 
+
+def profile_run_model_analysis():
+    """Profile the execution of run_model_analysis() and analyze its performance."""
+    
+    profiler = cProfile.Profile()
+    profiler.enable()  # Start profiling
+
+    # --- Run the function you want to profile ---
+    run_model_analysis(
+        number_of_repeats, 
+        model, 
+        voltage_data, 
+        current_data, 
+        toothrack_data, 
+        z_axis_data, 
+        motor_voltage, 
+        endswitch, 
+        tacho_data, 
+        nr_of_chunks, 
+        reset_after_each_run
+    )
+    # --- End of function call ---
+
+    profiler.disable()  # Stop profiling
+
+    # Create a stats object
+    s = StringIO()
+    ps = pstats.Stats(profiler, stream=s)
+
+    # Analyze the performance using different metrics
+    ps.strip_dirs().sort_stats('cumulative').print_stats(20)  # Top 20 cumulative time functions
+    print("\n--- Top 20 Most Expensive Function Calls (Cumulative) ---")
+    print(s.getvalue())
+
+    ps.strip_dirs().sort_stats('time').print_stats(20)  # Top 20 by execution time
+    print("\n--- Top 20 Most Time-Consuming Functions ---")
+    print(s.getvalue())
+
+    # Save profiling results for visualization
+    profiler.dump_stats("output.prof")
+    print("\nSaved profiling results to 'output.prof'. You can visualize them using:")
+    print("  snakeviz output.prof  (for an interactive graph)")
+    print("  gprof2dot -f pstats output.prof | dot -Tpng -o profile.png  (for a call graph)")
+
+# Run profiling when executing main_dani.py
+if __name__ == "__main__":
+    profile_run_model_analysis()
+
+
 rolling_means = model.get_rolling_mean()
+
+
 
 # Assuming rolling_means is an iterable (e.g., list or numpy array)
 """ plt.figure()
