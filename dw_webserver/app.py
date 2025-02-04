@@ -11,7 +11,7 @@ if __name__ == '__main__':
     with open("config.toml", 'r') as f:
         config = toml.load(f)
         
-    upload_folder = r'/home/isc/temp'
+    upload_folder = r'C:\Daten\DigitalWolfram\TestData\Messungen_11.10\Messungen_11.10'
     
     # create model
     model = DWModel(config)
