@@ -14,54 +14,12 @@
 </head>
 <body>
 
-  <nav class="navbar navbar-expand-lg navbar-dark custom-navbar fixed-top" style="padding: 0px;">
-    <!-- <a class="navbar-brand" href="#">Digital Wolfram</a>-->
-    <div class="col-auto col-sm-1 col-md-1 col-lg-1 col-xl-1 px-sm-0 px-0 text-white custom-background; text-center">
-    <img src="static/img/logo.png" class="img-fluid" alt="Responsive image" style="max-height: 65px; text-align: center">
-    </div>
-    
-    <a class="navbar-brand" href="#" style="color: #000; font-weight: bold;margin:4px">DIGITAL WOLFRAM </a>
- 
-  </nav>
+  {% include "header.html" %}
 
   <div class="container-fluid">
     <div class="row flex-nowrap">
-        <div class="col-auto col-sm-1 col-md-1 col-lg-1 col-xl-1 px-sm-2 px-0 text-white custom-background">
-            <div class="d-flex flex-column align-items-center align-items-sm-start px-3 pt-2 text-white min-vh-100">
-                <ul class="nav nav-pills flex-column mb-sm-auto mb-0 align-items-center align-items-sm-start" id="menu">
-                  <li class="nav-item">
-                    <a class="nav-link align-middle px-0" href="{{ url_for('index') }}">
-                      <i class="fas fa-home"></i>  <span class="ms-1 d-none d-lg-inline">Home</span>
-                    </a>
-                  </li>
-                  <li class="nav-item">
-                    <a class="nav-link align-middle px-0" href="{{ url_for('plot') }}">
-                      <i class="fas fa-chart-bar"></i> <span class="ms-1 d-none d-lg-inline">Live View</span>
-                    </a>
-                  </li>
-                  <li class="nav-item">
-                    <a class="nav-link align-middle px-0" href="{{ url_for('replay') }}">
-                      <i class="fas fa-chart-bar"></i> <span class="ms-1 d-none d-lg-inline">Replay</span>
-                    </a>
-                  </li>
-                  <li class="nav-item">
-                    <a class="nav-link align-middle px-0" href="{{ url_for('overview') }}">
-                      <i class="fas fa-chart-bar"></i> <span class="ms-1 d-none d-lg-inline">Overview</span>
-                    </a>
-                  </li>
-                  <li class="nav-item">
-                    <a class="nav-link align-middle px-0" href="{{ url_for('settings') }}">
-                      <i class="fas fa-cogs"></i> <span class="ms-1 d-none d-lg-inline">Settings</span>
-                    </a>
-                  </li>
-                  <li class="nav-item">
-                    <a class="nav-link align-middle px-0" href="{{ url_for('file_transfer') }}">
-                      <i class="fa-regular fa-file"></i> <span class="ms-1 d-none d-lg-inline">File Transfer</span>
-                    </a>
-                  </li>
-                </ul>
-            </div>
-        </div>
+
+        {% include "navigation.html" %}
 
         <div class="col py-3">
           <h1>File Transfer</h1>

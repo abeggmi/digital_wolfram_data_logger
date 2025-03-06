@@ -14,10 +14,11 @@ from DW_Controller.load_data import file_created_before
 import psutil, shutil
 import toml
 from DW_Controller.logger_config import LoggerConfig
+from DW_Controller.logger_specification import LoggerSpecification
 import re
 
 class SocketApp:
-    def __init__(self, model,upload_folder, config):
+    def __init__(self, model,upload_folder, config, spec):
         
         self.model = model
         
@@ -28,6 +29,8 @@ class SocketApp:
         
         # get configuration
         self.loggerConfig = LoggerConfig(config)
+
+        self.loggerSpecification = LoggerSpecification(spec)
         
         # parameters
         self.sensor = "Roman"
@@ -52,6 +55,9 @@ class SocketApp:
         
         # register socket events - file transfer
         self.register_socket_events_file_transfer()
+        
+        # register socket events - specifications
+        self.register_socket_events_specifications()
         
         # register socket events - settings
         self.register_socket_events_settings()
@@ -111,6 +117,10 @@ class SocketApp:
         @self.app.route('/overview')
         def overview():
             return render_template('overview.html')
+        
+        @self.app.route('/specifications')
+        def specifications():
+            return render_template('specifications.html')
 
         @self.app.route('/settings')
         def settings():
@@ -149,6 +159,103 @@ class SocketApp:
                 
             print("Home Page Loaded!")
             return jsonify({'message': 'Home Page Loaded!'})
+        
+    # Specifications
+    def register_socket_events_specifications(self):
+
+        # Load Specifications Page
+        @self.app.route('/load_specifications_page', methods=['POST'])
+        def button_start_specifications_page_click():
+            if self.replayMode.isReplayRunning():
+                self.replayMode.clearReplay()
+                self.replayMode.resetData()
+                self.data_loaded = False
+            
+            if self.liveMode.isMeasurementRunning():
+                self.stop_live_measurement()
+            
+            print("Specifications Page Loaded!")
+            return jsonify({'message': self.weld_mode})
+        
+        # Get the list of available files
+        @self.app.route('/get_parameter_info', methods=['GET'])
+        def get_parameter_data_specifications():
+
+            print("get parameter info specifications")
+            
+            fs = []
+            
+            
+            # for ch in self.loggerConfig.parameters:
+                # fs.append(ch.fs/ch.resample_factor); 
+                # print(ch.__dict__)   
+                
+
+            
+            return jsonify({"parameters":[ch.__dict__ for ch in self.loggerSpecification.parameters]})
+        
+    
+        # Load Settings Page
+        @self.app.route('/set_spec', methods=['POST'])
+        def set_spec():
+            
+            new_spec = request.form.get('spec', '')
+            specName = request.form.get('specName', '')
+            
+            print("new spec", new_spec)
+            print("spec name", specName)   
+            
+             # generate save path according to specName and timestamp
+            save_path = os.path.join(self.upload_folder, specName + "_" + time.strftime("%Y%m%d-%H%M%S") + "_spec.toml")
+            
+            with open(save_path, 'w') as file:
+                file.write(new_spec) 
+                
+            # time.sleep(5)
+            with open(save_path, 'r') as f:
+                spec = toml.load(f)
+                
+            # update logger Spec
+            self.loggerSpecification.reset()
+            self.loggerSpecification.setSpecification(spec)
+            
+            # update model
+            self.model.setSpec(spec)
+            
+            self.spec_path = save_path
+            
+            return jsonify({'message': "spec set"})
+        
+        # Load Settings Page
+        @self.app.route('/load_spec', methods=['POST'])
+        def load_spec():
+            
+            specFileName = request.form.get('specFileName', '')
+            print("spec name", specFileName)
+            
+            self.spec_path = os.path.join(self.upload_folder, specFileName)
+            
+            with open(self.spec_path, 'r') as f:
+                spec = toml.load(f)
+                
+            # update logger Spec
+            self.loggerSpecification.reset()
+            self.loggerSpecification.setSpecification(spec)
+            
+            # update model
+            self.model.setSpec(spec)
+            
+            
+            return jsonify({'message': "config set"})
+        
+           
+        # Get the list of available files
+        @self.app.route('/get_toml_spec_files', methods=['GET'])
+        def get_toml_spec_files():
+            print("Get Files!")
+            # Provide the list of available files as a JSON response
+            print(self.get_available_toml_spec_files())
+            return jsonify({'available_files': self.get_available_toml_spec_files()})
             
     # Settings
     def register_socket_events_settings(self):
@@ -201,7 +308,7 @@ class SocketApp:
             print("config name", configName)   
             
              # generate save path according to configName and timestamp
-            save_path = os.path.join(self.upload_folder, configName + "_" + time.strftime("%Y%m%d-%H%M%S") + ".toml")
+            save_path = os.path.join(self.upload_folder, configName + "_" + time.strftime("%Y%m%d-%H%M%S") + "_config.toml")
             
             with open(save_path, 'w') as file:
                 file.write(new_config) 
@@ -758,9 +865,13 @@ class SocketApp:
     def get_available_files(self):
         return sorted([f for f in os.listdir(self.upload_folder) if os.path.isfile(os.path.join(self.upload_folder, f)) and f.endswith('.bin')])
     
-     # Get the list of available files in upload folder that have file extension .bin
+     # Get the list of available files in upload folder that have file extension .toml
     def get_available_toml_files(self):
-        return sorted([f for f in os.listdir(self.upload_folder) if os.path.isfile(os.path.join(self.upload_folder, f)) and f.endswith('.toml')])
+        return sorted([f for f in os.listdir(self.upload_folder) if os.path.isfile(os.path.join(self.upload_folder, f)) and f.endswith('_config.toml')])
+
+     # Get the list of available specification files in upload folder that have file extension .toml
+    def get_available_toml_spec_files(self):
+        return sorted([f for f in os.listdir(self.upload_folder) if os.path.isfile(os.path.join(self.upload_folder, f)) and f.endswith('_spec.toml')])
     
     def get_available_toml_and_bin_files(self):
         return sorted([f for f in os.listdir(self.upload_folder) if os.path.isfile(os.path.join(self.upload_folder, f)) and (f.endswith('.toml') or f.endswith('.bin')) ])

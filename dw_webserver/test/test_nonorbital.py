@@ -33,7 +33,7 @@ class TestNonOrbitalMode(unittest.TestCase):
 
     def setUp(self):
         # Create a fresh DWModel instance for each test
-        self.model = DWModel(config={})
+        self.model = DWModel(config={}, specification={})
         self.model.setMode(0)
 
     def run_test(self, number_of_repeats, reference_file):

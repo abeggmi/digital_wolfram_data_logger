@@ -173,8 +173,8 @@ function createSwitchContainer(id, color,labelText) {
     label.appendChild(sliderSpan);
 
     // Append switch label and label to switch container
-    switchContainerDiv.appendChild(switchLabel);
     switchContainerDiv.appendChild(label);
+    switchContainerDiv.appendChild(switchLabel);
 
     // Append switch container to container div
     containerDiv.appendChild(switchContainerDiv);

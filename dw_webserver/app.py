@@ -10,14 +10,17 @@ if __name__ == '__main__':
     # load configuration
     with open("config.toml", 'r') as f:
         config = toml.load(f)
+
+    with open("specification.toml", 'r') as f:
+        spec = toml.load(f)
         
-    upload_folder = r'/home/isc/temp'
+    upload_folder = r'C:/Users/with/Documents/DigitalWolfram'
     
     # create model
-    model = DWModel(config)
+    model = DWModel(config, spec)
     
     #create controller
-    controller = DWController(upload_folder,model,config)
+    controller = DWController(upload_folder,model,config,spec)
     
     # run the controller
     controller.run()

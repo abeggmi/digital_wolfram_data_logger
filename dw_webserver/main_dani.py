@@ -40,7 +40,7 @@ loggerConfig = LoggerConfig(config)
 
 # create model object
 dummy_config = {}
-model = DWModel(dummy_config)
+model = DWModel(dummy_config, {})
 
 
 print(len(channelDataContainer.channels[2].data)//1000)
