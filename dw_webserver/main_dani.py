@@ -19,7 +19,7 @@ delay = 0.025/replay_speed
 mode =0            # 0: normal, 1: orbital
 # load data
 #file_path = r'C:/Daten/DigitalWolfram/TestData/Sequencing/MultipleSection/240823165720_Weirdo.bin'
-file_path = r'E:\DW Data 090724\240706084505_090724-3.bin'
+file_path = r'C:/Users/with/Documents/DigitalWolfram/Test Data/240219113156_pulsed1.bin'
 
 
 start = time.time()

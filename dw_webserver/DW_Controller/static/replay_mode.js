@@ -555,9 +555,6 @@ socket.on('update_status', function(msg) {
     console.log("status", msg.data);
     // Hide spinner
     document.getElementById("spinner-container").style.display = "none";
-
-
-
 });
 
 
