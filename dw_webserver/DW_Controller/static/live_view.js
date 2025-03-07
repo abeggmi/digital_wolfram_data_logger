@@ -610,6 +610,16 @@ socket.on('update_status_AUA', function(msg) {
     }
 });
 
+socket.on('update_status_SPC', function(msg) {
+
+    var lamp = document.getElementById("statusLampSPC");
+    if ([1, 2].contains(msg.data)){
+        updateLampColor(lamp,msg.data);
+    }else{
+        updateLampColor(lamp,0);
+    }
+});
+
 socket.on('update_status_TUR', function(msg) {
 
     if (msg.data==1){
