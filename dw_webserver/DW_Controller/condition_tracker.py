@@ -9,7 +9,7 @@ class ConditionTracker():
     def __init__(self,model, socketio=None):
         self.model = model
         self.conditions = [] # list of conditions
-        self.conditions.append({'ASA': 0, 'AON': 0, 'ASL': 0, 'ASM': 0, 'AST': 0, 'ASF': 0, 'IMO': 0, 'POL': 0, 'AUA':0, 'TUR':0, 'GCI':0, 'GFR':0, 'ASQ':0})
+        self.conditions.append({'ASA': 0, 'AON': 0, 'ASL': 0, 'ASM': 0, 'AST': 0, 'ASF': 0, 'IMO': 0, 'POL': 0, 'AUA':0, 'TUR':0, 'GCI':0, 'GFR':0, 'ASQ':0, 'ASQT':0})
         self.socketio = socketio
         self.index = 0
         self.delta_t = 0.025
@@ -23,7 +23,7 @@ class ConditionTracker():
         self.index = 0;
         self.conditions = []
         print("Condition reset")
-        self.conditions.append(copy.deepcopy({'ASA': 0, 'AON': 0, 'ASL': 0, 'ASM': 0, 'AST': 0, 'ASF': 0, 'IMO': 0, 'POL': 0, 'AUA':0, 'TUR':0, 'GCI':0, 'GFR':0, 'ASQ':0, 'SPC':0}))
+        self.conditions.append(copy.deepcopy({'ASA': 0, 'AON': 0, 'ASL': 0, 'ASM': 0, 'AST': 0, 'ASF': 0, 'IMO': 0, 'POL': 0, 'AUA':0, 'TUR':0, 'GCI':0, 'GFR':0, 'ASQ':0, 'ASQT':0, 'SPC':0}))
         if (self.socketio != None):
             self.socketio.emit('update_status_ASA', {'data': self.conditions[-1]['ASA']}, namespace='/test')
             self.socketio.emit('update_status_AON', {'data': self.conditions[-1]['AON']}, namespace='/test')
@@ -72,6 +72,19 @@ class ConditionTracker():
                         self.socketio.emit('update_dashboard', {'data': send_string,'color':'#d7f2f3'}, namespace='/test')
                     elif (self.conditions[-1]['ASQ']> 0.15):
                         send_string = formatted_time + " " + "Bad arc start detected (" + str(self.conditions[-1]['ASQ']) + ")"
+                        self.socketio.emit('update_dashboard', {'data': send_string,'color':'#f1807e'}, namespace='/test')
+               
+        # check if ASQT has changed
+        if self.conditions[-1]['ASQT'] != self.conditions[-2]['ASQT']:
+            some_conditions_changed = True
+            print(f"ASQT changed from {self.conditions[-2]['ASQT']} to {self.conditions[-1]['ASQT']}")
+            if (self.socketio != None):
+                if (self.conditions[-1]['ASQT']>0):
+                    if (self.conditions[-1]['ASQT']<= 3.5):
+                        send_string = formatted_time + " " + "Good arc start detected (" + str(self.conditions[-1]['ASQT']) + ")"
+                        self.socketio.emit('update_dashboard', {'data': send_string,'color':'#d7f2f3'}, namespace='/test')
+                    elif (self.conditions[-1]['ASQT']> 3.5):
+                        send_string = formatted_time + " " + "Bad arc start detected (" + str(self.conditions[-1]['ASQT']) + ")"
                         self.socketio.emit('update_dashboard', {'data': send_string,'color':'#f1807e'}, namespace='/test')
 
         # check if gci has changed

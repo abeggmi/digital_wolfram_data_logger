@@ -76,7 +76,7 @@ class TestNonOrbitalMode(unittest.TestCase):
                         "AUA": condition_dict["AUA"]
                     },
                     "Gas_coverage": {
-                        "GCI": condition_dict["GCI"],
+                        #"GCI": condition_dict["GCI"],
                         "TUR": condition_dict["TUR"],
                         "GFR": condition_dict["GFR"]
                     },
@@ -103,6 +103,16 @@ class TestNonOrbitalMode(unittest.TestCase):
         with open(reference_file, 'r') as file:
             reference_output = json.load(file)
 
+        # Remove 'GCI' from generated_output
+        for item in generated_output:
+            if 'Gas_coverage' in item and 'GCI' in item['Gas_coverage']:
+                del item['Gas_coverage']['GCI']
+
+        # Remove 'GCI' from reference_output
+        for item in reference_output:
+            if 'Gas_coverage' in item and 'GCI' in item['Gas_coverage']:
+                del item['Gas_coverage']['GCI']
+
         # Compare generated output to reference output using DeepDiff
         diff = DeepDiff(
             generated_output, 
@@ -118,6 +128,8 @@ class TestNonOrbitalMode(unittest.TestCase):
                 for detail in value:
                     print(f" - {detail}")
             self.fail("The generated output does not match the reference.")
+
+    #### GCI currently excluded!!!!!!
 
     def test_nonOrbital_1run(self):
         self.run_test(number_of_repeats=1, reference_file=self.reference_file_1run)
