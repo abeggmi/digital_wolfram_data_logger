@@ -195,7 +195,7 @@ class ConditionTracker():
 
         if self.conditions[-1]['SPC'] != self.conditions[-2]['SPC']:
             some_conditions_changed = True
-            print(f"SPC changed from {self.conditions[-2]['SPC']} to {self.conditions[-1]['SPC']}", self.conditions[-1]['SPC'] > 1)
+            print(f"SPC changed from {self.conditions[-2]['SPC']} to {self.conditions[-1]['SPC']}")
             if (self.socketio != None):
                 self.socketio.emit('update_status_SPC', {'data': self.conditions[-1]['SPC']}, namespace='/test')
                 

@@ -612,9 +612,12 @@ socket.on('update_status_AUA', function(msg) {
 socket.on('update_status_SPC', function(msg) {
 
     var lamp = document.getElementById("statusLampSPC");
+    console.log("SPC lamp update: ", msg.data)
     if ([0, 1].includes(msg.data)){
+        console.log("SPC lamp set to: ", msg.data)
         updateLampColor(lamp,msg.data);
     }else{
+        console.log("SPC lamp set to: ", 2)
         updateLampColor(lamp,2);
     }
 });

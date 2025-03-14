@@ -48,11 +48,17 @@ function updateLampColor(lamp, color){
 
   switch(color){
     case 1:
+      if (lamp.classList.contains('lamp-red')){  // Stop old light if active
+        lamp.classList.remove('lamp-red');
+      }
       if (!lamp.classList.contains('lamp-green')){
         lamp.classList.add('lamp-green');
       }
       break;
     case 2:
+      if (lamp.classList.contains('lamp-green')){  // Stop old light if active
+        lamp.classList.remove('lamp-green');
+      }
       if (!lamp.classList.contains('lamp-red')){
         lamp.classList.add('lamp-red');
       }
