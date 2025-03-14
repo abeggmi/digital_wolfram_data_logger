@@ -14,7 +14,11 @@ if __name__ == '__main__':
     with open("specification.toml", 'r') as f:
         spec = toml.load(f)
         
-    upload_folder = r'C:/Users/with/Documents/DigitalWolfram/Test Data'
+    upload_folder = r'/home/isc/temp'
+
+
+
+
     
     # create model
     model = DWModel(config, spec)
