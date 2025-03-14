@@ -10,8 +10,9 @@ class ParameterSpecification:
     expected_value = None
     required_precision = None
     
-    def __init__(self,parameter_index,name,expected_value,required_precision):
+    def __init__(self,parameter_index,active,name,expected_value,required_precision):
         self.parameter_index = parameter_index
+        self.active = active
         self.name = name
         self.expected_value = expected_value
         self.required_precision = required_precision
@@ -39,6 +40,7 @@ class LoggerSpecification:
         for parameter in specification['parameter']:
             self.parameters.append(ParameterSpecification(
                 parameter['index'],
+                parameter['active'],
                 parameter['name'],
                 parameter['expected_value'],
                 parameter['required_precision'],
@@ -52,6 +54,7 @@ class LoggerSpecification:
          for parameter in specification['parameter']:
             self.parameters.append(ParameterSpecification(
                 parameter['index'],
+                parameter['active'],
                 parameter['name'],
                 parameter['expected_value'],
                 parameter['required_precision']

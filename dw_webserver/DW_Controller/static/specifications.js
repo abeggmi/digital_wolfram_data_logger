@@ -5,8 +5,9 @@ document.getElementById('btnLoadSpec').addEventListener('click', loadSpecificati
 
 
 class ParameterData{
-    constructor(index, name, expected_value, required_precision){
+    constructor(index, activated, name, expected_value, required_precision){
         this.index = index
+        this.activated = activated
         this.name = name
         this.expected_value = expected_value
         this.required_precision = required_precision
@@ -26,12 +27,14 @@ function get_parameter_info(){
     fetch('/get_parameter_info')
     .then(response => response.json())
     .then(data => {
+        console.log("Parameter raw data", data)
 
         // fill table with parameter specification information
         parameterDataArray = []; // reset parameter data array
         data.parameters.forEach((parameter)=> parameterDataArray.push(
 			new ParameterData(
 				parameter.parameter_index,
+                parameter.active,
 				parameter.name,
 				parameter.expected_value,
 				parameter.required_precision
@@ -60,8 +63,14 @@ parameterDataArray.forEach((parameter, index) => {
 	const name = document.getElementById(`name${index}`).value;
 	const expected_value = document.getElementById(`value${index}`).value;
 	const required_precision = document.getElementById(`precision${index}`).value;
+    activated = document.getElementById(`activated${index}`).checked;
+    if (activated==true){
+        activated = 1;
+    }else{
+        activated = 0;
+    }
 	// Generate the line for TOML format
-	const line = `[[parameter]]\nindex = ${parameter.index}\nname = "${name}"\nexpected_value = "${expected_value}"\nrequired_precision = ${required_precision}\n\n`;
+	const line = `[[parameter]]\nindex = ${parameter.index}\nactive = ${activated}\nname = "${name}"\nexpected_value = "${expected_value}"\nrequired_precision = ${required_precision}\n\n`;
 	specLines += line;
 });
 
@@ -123,13 +132,15 @@ function loadParameters() {
 
         row.innerHTML = `
             <td>${parameter.index}</td>
+            <td><input type="checkbox" id="activated${index}" ${parameter.activated ? 'checked' : ''}></td> <!-- Checkbox for Activation -->
             <td><input type="text" id="name${index}" value="${parameter.name}" readonly></td>
             <td><input type="text" id="value${index}" value="${parameter.expected_value}" required></td>
             <td><input type="text" id="precision${index}" value="${parameter.required_precision}" required></td>
         `;
 
         parametersTbody.appendChild(row);
-
+        
+        document.getElementById(`activated${index}`).addEventListener('change', handleInputChange);
         document.getElementById(`name${index}`).addEventListener('input', handleInputChange);
         document.getElementById(`value${index}`).addEventListener('input', handleInputChange);
         document.getElementById(`precision${index}`).addEventListener('input', handleInputChange);
@@ -161,6 +172,7 @@ function resetBackgroundColors() {
         document.getElementById(`name${index}`).classList.remove('changed');
         document.getElementById(`value${index}`).classList.remove('changed');
         document.getElementById(`precision${index}`).classList.remove('changed');
+        document.getElementById(`activated${index}`).classList.remove('changed');
     });
 }
 
