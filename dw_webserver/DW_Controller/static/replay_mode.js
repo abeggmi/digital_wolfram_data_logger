@@ -157,7 +157,7 @@ function preparePlot(){
         if (channelDataArray[i].active==1){
             switchContainerArray.push(createSwitchContainer(i, colormap[i],channelDataArray[i].name));
             var idText = "textCH"+i;
-            infoContainerArray.push(createInfoContainer(i,idText,channelDataArray[i].name, "col-3"))
+            infoContainerArray.push(createInfoContainer(i,idText,channelDataArray[i].name, "col-12"))
             counter+=1;
 
             // Append the switch container  and infocontainer to corresponding to a parent element
