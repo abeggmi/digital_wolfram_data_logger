@@ -48,6 +48,10 @@ input[readonly] {
   background-color: lightcoral; /* Light red color */
 }
 
+.sticky-top {
+  top: 90px;
+}
+
 input[type="checkbox"]:checked {
   background: #097479;
   color: white;
