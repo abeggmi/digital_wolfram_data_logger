@@ -1,14 +1,20 @@
 
 import eventlet
-import json
 eventlet.monkey_patch()
+
+import json
+import os.path
+import shutil
 
 from DW_Model.dw_model import DWModel
 from DW_Controller.controller import DWController
 import toml
 
 if __name__ == '__main__':
-    with open('local_config.json') as local_configuration:
+    if not os.path.isfile('config/local_config.json'):
+        shutil.copy('config/default_config.json', 'config/local_config.json')
+
+    with open('config/local_config.json') as local_configuration:
         config_data = json.load(local_configuration)
         channel_config = config_data['channel_configuration']
         specification = config_data['specification']

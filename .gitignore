@@ -4,3 +4,4 @@ venv/
 .python-version
 dw_webserver/output_log.txt
 output_log.txt
+dw_webserver/config/local_config.json

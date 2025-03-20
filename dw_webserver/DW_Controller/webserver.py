@@ -290,7 +290,7 @@ class SocketApp:
             print("get plot settings")
             
             # read plot settings toml file
-            with open("plot_config.toml", 'r') as f:
+            with open("config/plot_config.toml", 'r') as f:
                 plot_settings = toml.load(f)
                 
             return jsonify({'message': plot_settings})
@@ -349,7 +349,7 @@ class SocketApp:
             new_config =request.form.get('config', '')
             
              # generate save path according to configName and timestamp
-            save_path = os.path.join("plot_config.toml")
+            save_path = os.path.join("config/plot_config.toml")
             
             with open(save_path, 'w') as file:
                 file.write(new_config) 
@@ -403,10 +403,10 @@ class SocketApp:
                 
             # load default configuration for the weld mode
             if self.weld_mode==0:
-                with open("config.toml", 'r') as f:
+                with open("config/config.toml", 'r') as f:
                     config = toml.load(f)
             elif self.weld_mode==1:
-                with open("config_orbital.toml", 'r') as f:
+                with open("config/config_orbital.toml", 'r') as f:
                     config = toml.load(f)
                 print("orbital mode")
                 

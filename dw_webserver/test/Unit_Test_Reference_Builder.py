@@ -30,7 +30,7 @@ print("legality: ", channelDataContainer.checkLegality())
 
 
 # laod configuration
-with open("config.toml", 'r') as f:
+with open("config/config.toml", 'r') as f:
     config = toml.load(f)
      
 # create logger config

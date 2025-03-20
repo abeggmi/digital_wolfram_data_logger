@@ -18,7 +18,7 @@ class TestNonOrbitalMode(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         # Define relative paths for config and test data
-        cls.config_path = os.path.join(os.path.dirname(__file__), '../config.toml')
+        cls.config_path = os.path.join(os.path.dirname(__file__), '../config/config.toml')
         cls.file_path = os.path.join(os.path.dirname(__file__), 'Test_Reference/nonOribtal/241011150048_111024_03_04.bin')
         cls.reference_file_1run = os.path.join(os.path.dirname(__file__), 'Test_Reference/nonOribtal/orbital_100s_puls_turb_1run.json')
         cls.reference_file_2run = os.path.join(os.path.dirname(__file__), 'Test_Reference/nonOribtal/orbital_100s_puls_turb_2run.json')
