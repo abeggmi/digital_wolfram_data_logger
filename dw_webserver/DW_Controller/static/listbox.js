@@ -17,10 +17,10 @@ var add = function (source, destination, sort, input) {
 			selectedValues.push(sourceSelect.options[i].value);
         }
     }
-
 	console.log(selectedValues);
 
 	var postData = {
+        sid: socket.id,
         selectedValues: selectedValues
     };
 
