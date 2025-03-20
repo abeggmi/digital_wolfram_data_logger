@@ -137,8 +137,8 @@ class SocketApp:
     def register_socket_events(self):
         @self.socketio.on('connect', namespace='/test')
         def handle_connect():
-            print('Client connected')
-            emit('update_data', {'data': 0})  # Initial data on connection
+            print(f'Client connected: {request.sid}')
+            emit('update_data', {'sid': request.sid, 'data': 0})  # Initial data on connection
             
      # Home Page
     def register_socket_events_home(self):
@@ -789,6 +789,7 @@ class SocketApp:
         @self.app.route('/copy_files', methods=['POST'])
         def handle_selected_values():
             data = request.get_json()
+            sid = data.get('sid', None)
             selected_values = data.get('selectedValues', [])
             copied_files = []
             
@@ -799,10 +800,26 @@ class SocketApp:
                 return jsonify({'error': 'No USB Drive selected!'})
             else:
                 # copy selected files to USB drive
+                copy_success = 0
+                copy_error = 0
                 for file in selected_values:
-                    
+
                     if (self.copy_file_safely(os.path.join(self.upload_folder, file), self.usb_drive)):
                         copied_files.append(file)
+                        copy_success += 1
+                    else:
+                        copy_error += 1
+
+                    msg = {'success': float(copy_success) / len(selected_values),
+                           'error': float(copy_error) / len(selected_values)
+                    }
+                    if sid is not None:
+                        self.socketio.emit(
+                            '/file_transfer_progress',
+                            {'data': msg},
+                            to=sid,
+                            namespace='/test'
+                        )
 
 
             # Return a response if necessary
