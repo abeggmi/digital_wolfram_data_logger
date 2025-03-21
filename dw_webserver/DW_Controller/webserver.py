@@ -1,4 +1,4 @@
-
+import eventlet
 
 from flask import Flask, render_template, request, jsonify
 from flask_socketio import SocketIO, emit
@@ -817,6 +817,7 @@ class SocketApp:
                             to=sid,
                             namespace='/test'
                         )
+                        eventlet.sleep(0)  # yield control to allow for update to be sent
 
 
             # Return a response if necessary
