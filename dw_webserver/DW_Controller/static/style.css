@@ -435,6 +435,10 @@ border:1px solid #C9C9C9;
 border-radius: 4px;
 }
 
+.progress {
+  margin: 5px;
+}
+
 .status-header {
   display: flex;
   justify-content: flex-start;

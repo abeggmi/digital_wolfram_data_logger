@@ -61,12 +61,11 @@ var add = function (source, destination, sort, input) {
                 for (var i = 0; i < optionData.length; i++) {
                     var newOption = new Option(optionData[i],i, "", "");
                     console.log('New optionData[i][0]:', optionData[i][0]);
-                    console.log('New optionData[i][0]:', optionData[i][0]);
                     //destinationSelect.options.append(newOption);
                     
                     destinationSelect.add(newOption);
                 }
-                
+
             }
         },
         error: function(error) {

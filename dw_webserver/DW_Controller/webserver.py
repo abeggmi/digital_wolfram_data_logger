@@ -799,16 +799,19 @@ class SocketApp:
                 # copy selected files to USB drive
                 copy_success = 0
                 copy_error = 0
+                failed_files = []
                 for file in selected_values:
 
                     if (self.copy_file_safely(os.path.join(self.upload_folder, file), self.usb_drive)):
                         copied_files.append(file)
                         copy_success += 1
                     else:
+                        failed_files.append(file)
                         copy_error += 1
 
                     msg = {'success': float(copy_success) / len(selected_values),
-                           'error': float(copy_error) / len(selected_values)
+                           'error': float(copy_error) / len(selected_values),
+                           'error_files': failed_files
                     }
                     if sid is not None:
                         self.socketio.emit(
@@ -903,6 +906,9 @@ class SocketApp:
                 usb_drives.append(partition.device)
             if partition.mountpoint.startswith('/media'):
                 usb_drives.append(partition.mountpoint)
+
+        
+        usb_drives.append("C:/Users/with/Documents/DigitalWolfram/Test Data/copy")
 
         return usb_drives
     
