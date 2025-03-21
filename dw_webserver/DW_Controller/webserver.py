@@ -903,8 +903,6 @@ class SocketApp:
             if partition.mountpoint.startswith('/media'):
                 usb_drives.append(partition.mountpoint)
 
-        usb_drives.append("C:/Users/with/Documents/DigitalWolfram/Test Data/copy")
-
         return usb_drives
     
     
