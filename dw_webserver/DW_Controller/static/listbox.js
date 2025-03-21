@@ -24,65 +24,60 @@ var add = function (source, destination, sort, input) {
         selectedValues: selectedValues
     };
 
-	// Make a POST request to your Flask server
-    fetch('/copy_files', {
-        method: 'POST',
-        headers: {
-            'Content-Type': 'application/json',
+    // async call to allow progress updates
+    $.ajax({
+        type: 'POST',
+        url: '/copy_files',
+        dataType: 'json',
+        contentType: 'application/json',
+        data: JSON.stringify(postData),
+        success: function(data) {
+            // Handle the response from the server if needed
+            //console.log('Server response:', data);
+            if (data.error) {
+                console.error('Error from server:', data.error);
+                alert(data.error);
+
+            }
+
+            if (data.message) {
+                console.log('Message from server:', data.message);
+                // console log
+                console.log("data.message", data.message)
+                //update options with data.message of destination 
+                var optionData = data.message;
+
+                console.log('OpitionData:', optionData);
+
+                // Clear the destination select
+                //destinationSelect.innerHTML = "";
+
+                // get options of destination first and append them
+                console.log('Options of destination:', destinationSelect.options);
+                
+                console.log('destinationSelect:', destinationSelect);
+
+                // Add options to the destination select
+                for (var i = 0; i < optionData.length; i++) {
+                    var newOption = new Option(optionData[i],i, "", "");
+                    console.log('New optionData[i][0]:', optionData[i][0]);
+                    console.log('New optionData[i][0]:', optionData[i][0]);
+                    //destinationSelect.options.append(newOption);
+                    
+                    destinationSelect.add(newOption);
+                }
+                
+            }
         },
-        body: JSON.stringify(postData),
-    })
-    .then(response => response.json())
-    .then(data => {
-        // Handle the response from the server if needed
-        //console.log('Server response:', data);
-		if (data.error) {
-			console.error('Error from server:', data.error);
-			alert(data.error);
-
-		}
-
-		if (data.message) {
-			console.log('Message from server:', data.message);
-            // console log
-            console.log("data.message", data.message)
-			//update options with data.message of destination 
-			var optionData = data.message;
-
-			console.log('OpitionData:', optionData);
-
-			// Clear the destination select
-			//destinationSelect.innerHTML = "";
-
-			// get options of destination first and append them
-			console.log('Options of destination:', destinationSelect.options);
-			
-			console.log('destinationSelect:', destinationSelect);
-
-			// Add options to the destination select
-			for (var i = 0; i < optionData.length; i++) {
-				var newOption = new Option(optionData[i],i, "", "");
-				console.log('New optionData[i][0]:', optionData[i][0]);
-				console.log('New optionData[i][0]:', optionData[i][0]);
-				//destinationSelect.options.append(newOption);
-				
-				destinationSelect.add(newOption);
-			}
-			
-		}
-		
-    })
-    .catch(error => {
-        console.error('Error sending data to server:', error);
-
+        error: function(error) {
+            console.error('Error sending data to server:', error);
+        }
     });
 
-	// unselect all selected items
-	for (var i = 0; i < selectedIndices.length; i++) {
-		sourceSelect.options[selectedIndices[i]].selected = false;
-	}
-
-
+    // unselect all selected items
+    for (var i = 0; i < selectedIndices.length; i++) {
+        sourceSelect.options[selectedIndices[i]].selected = false;
+    }
 }
 
 var remove = function (source, destination, sort, input) {

@@ -2,9 +2,8 @@
 
 from flask import Flask, render_template, request, jsonify
 from flask_socketio import SocketIO, emit
-import signal
-import sys
 import socket
+import json
 from DW_Controller.live_mode import LiveThread
 from DW_Controller.replay_mode import ReplayThread
 from DW_Controller.overview_mode import OverviewMode
@@ -793,8 +792,6 @@ class SocketApp:
             selected_values = data.get('selectedValues', [])
             copied_files = []
             
-            print(selected_values)
-            
             if self.usb_drive == "":
                 print("No USB Drive selected")
                 return jsonify({'error': 'No USB Drive selected!'})
@@ -905,6 +902,8 @@ class SocketApp:
                 usb_drives.append(partition.device)
             if partition.mountpoint.startswith('/media'):
                 usb_drives.append(partition.mountpoint)
+
+        usb_drives.append("C:/Users/with/Documents/DigitalWolfram/Test Data/copy")
 
         return usb_drives
     
