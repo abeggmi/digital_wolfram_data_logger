@@ -51,7 +51,7 @@ class ChannelConfig:
         print("offset:          ", self.offset)
         print("fs:              ", self.fs)
         print("resample_factor: ", self.resample_factor)
-        print("axis index: ", self.axis)
+        print("axis index:      ", self.axis)
         print("========================================")
         
         

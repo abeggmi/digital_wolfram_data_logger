@@ -2,22 +2,36 @@
 import eventlet
 eventlet.monkey_patch()
 
+import json
+import os.path
+import shutil
+
 from DW_Model.dw_model import DWModel
 from DW_Controller.controller import DWController
 import toml
 
 if __name__ == '__main__':
+    if not os.path.isfile('config/local_config.json'):
+        shutil.copy('config/default_config.json', 'config/local_config.json')
+
+    with open('config/local_config.json') as local_configuration:
+        config_data = json.load(local_configuration)
+        channel_config = config_data['channel_configuration']
+        specification = config_data['specification']
+        upload_folder = config_data['upload_folder']
+
     # load configuration
-    with open("config.toml", 'r') as f:
+    with open(channel_config, 'r') as f:
         config = toml.load(f)
-        
-    upload_folder = r'/home/isc/temp'
-    
+
+    with open(specification, 'r') as f:
+        spec = toml.load(f)
+
     # create model
-    model = DWModel(config)
+    model = DWModel(config, spec)
     
     #create controller
-    controller = DWController(upload_folder,model,config)
+    controller = DWController(upload_folder,model,config,spec)
     
     # run the controller
     controller.run()

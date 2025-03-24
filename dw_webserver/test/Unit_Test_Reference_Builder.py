@@ -10,6 +10,7 @@ import numpy as np
 import time
 import sys
 import json
+import os
 
 
 # parameters
@@ -29,7 +30,7 @@ print("legality: ", channelDataContainer.checkLegality())
 
 
 # laod configuration
-with open("config.toml", 'r') as f:
+with open("config/config.toml", 'r') as f:
     config = toml.load(f)
      
 # create logger config
@@ -39,7 +40,7 @@ loggerConfig = LoggerConfig(config)
 
 # create model object
 dummy_config = {}
-model = DWModel(dummy_config)
+model = DWModel(dummy_config, {})
 
 
 print(len(channelDataContainer.channels[2].data)//1000)
@@ -183,7 +184,7 @@ def run_model_analysis(number_of_repeats, model, voltage_data, current_data, too
 
 
 # Set the number of repeats and whether to reset after each run
-number_of_repeats = 2
+number_of_repeats = 1
 reset_after_each_run = True  # Set to True if you want to reset after each run
 
 # Run the analysis once for all repetitions

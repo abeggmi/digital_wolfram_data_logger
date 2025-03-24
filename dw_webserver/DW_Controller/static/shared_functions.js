@@ -46,24 +46,31 @@ function checkSwitches(switchStates) {
 // general functions
 function updateLampColor(lamp, color){
 
-    if (color==1){
+  switch(color){
+    case 1:
+      if (lamp.classList.contains('lamp-red')){  // Stop old light if active
+        lamp.classList.remove('lamp-red');
+      }
       if (!lamp.classList.contains('lamp-green')){
         lamp.classList.add('lamp-green');
-        
-      } 
-    }else if (color==2){
-        if (!lamp.classList.contains('lamp-red')){
-            lamp.classList.add('lamp-red');
-        }
-    } 
-    else {
+      }
+      break;
+    case 2:
+      if (lamp.classList.contains('lamp-green')){  // Stop old light if active
+        lamp.classList.remove('lamp-green');
+      }
+      if (!lamp.classList.contains('lamp-red')){
+        lamp.classList.add('lamp-red');
+      }
+      break;
+    default:
       if (lamp.classList.contains('lamp-green')){
         lamp.classList.remove('lamp-green');
       }
       if (lamp.classList.contains('lamp-red')){
         lamp.classList.remove('lamp-red');
       }
-    }
+  }
 }
 
 function downsample(data, resampling_factor) {
