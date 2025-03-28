@@ -208,15 +208,15 @@ axis = 2
 
 [[channel]]
 index = 16
-name = "CH16"
+name = "Spectrometer"
 signal_type="digital"
-range_lower = 0
-range_upper = 5
-scale = 5
+range_lower = -500
+range_upper = 1000000
+scale = 1
 offset = 0
-fs = 0
+fs = 4551
 resample_factor = 1
-active = 0
+active = 1
 axis = 2
 
 [[channel]]

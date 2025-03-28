@@ -8,6 +8,40 @@ import platform
 from numba import njit
 from DW_Controller.logger_config import LoggerConfig, ChannelConfig
 
+def parse_spectrum(data):
+    length_spectrum = 4551
+    """Extract spectrum data from UDP packet."""
+    index = 0
+
+    # Parse channel number (1 byte)
+    channel_nr = data[index]
+    index += 1
+    # print(f"Channel: {channel_nr}")
+
+    nr_of_values = bytes_to_int(data,index)
+    index += 2
+
+    # Parse timestamp (4 bytes)
+    timestamp = int.from_bytes(data[index:index + 4], byteorder='little', signed=False)
+    index += 4
+
+    # Parse spectrum (4000 floats, 4 bytes each)
+    spectrum = np.frombuffer(data[index:index + length_spectrum * 4], dtype=np.float32, count=length_spectrum)
+    index += length_spectrum * 4
+
+    # Parse monitor track values (50 floats)
+    n_mon_tracks = 50
+    mon_track_values = np.frombuffer(data[index:index + n_mon_tracks * 4], dtype=np.float32, count=n_mon_tracks)
+    index += n_mon_tracks * 4
+
+    # Parse number of monitor tracks (4 bytes, integer)
+    n_mon_tracks = int.from_bytes(data[index:index + 4], byteorder='little', signed=False)
+    index += 4
+
+    # print(f"Received {index} bytes")
+    
+    return {"timestamp": timestamp, "spectrum": spectrum, "mon_track_values": mon_track_values}
+
 def bytes_to_int(data, i):
     # Extract two bytes from the data starting at index i
     byte1 = data[i]
@@ -21,6 +55,43 @@ def bytes_to_int(data, i):
         value -= 65536
 
     return value
+
+class SpectrumData():
+    def __init__(self,index):
+        self.timestamps = []
+        self.spectra= []
+        self.mon_track_values = []
+        self.n_mon_tracks = 0
+        self.index = index
+
+    def resetBuffer(self):
+        self.spectra = []
+        self.timestamps = []
+
+    def appendData(self,item):
+        
+        self.spectra.append(item)
+
+    def appendTimestamp (self,timestamp):
+        self.timestamps.append(timestamp)
+
+    def checkLegality(self,lower_bound=780,upper_bound=820):
+
+        if (len(self.timestamps)>0):
+            diff = np.diff(self.timestamps)
+            self.legal_data = 0;
+
+            if all(x==1 for x in diff):
+                # print("All diff values lie between 250 and 255")
+                self.legal_data=1
+            else:
+                print("Not all diff values lie between 250 and 255 channel nr: ", self.index)
+                # print("Elements of diff outside the range [245, 255]:")
+                out_of_range_diff = diff[(diff < 1) | (diff >1)]
+                print(out_of_range_diff)
+                self.legal_data=0
+
+        return self.legal_data
 
 
 class ChannelData():
@@ -84,6 +155,14 @@ class ChannelData():
       
 
 class ChannelDataContainer():
+
+    channel_read_remapping = {
+        0: 2,
+        1: 3,
+        2: 0,
+        3: 1,
+        2: 16,
+    }
     
     channels = []
     timestamps = []
@@ -96,7 +175,11 @@ class ChannelDataContainer():
         self.nr_of_channels = nr_of_channels
         self.parsing_error = 0;
         for i in range(nr_of_channels):
-            self.channels.append(ChannelData(i))
+            if i == 16:
+                self.channels.append(SpectrumData(i))
+            else:
+                self.channels.append(ChannelData(i))
+            
             
         for i in range(nr_of_channels):
             self.channel_fs.append(0);
@@ -155,11 +238,18 @@ class ChannelDataContainer():
         index = 0;
         counter = 0;
         total_time = 0;
+        device_flag = 0
         # print("==========================================================")
         while(index<num_bytes):
+            print(f"Start parsing data of length: {len(data)}, index = {index}")
             
             # get channel number
             channel = data[index];
+            print(f"Parse channel: {channel}")
+            if channel in self.channel_read_remapping.keys(): 
+                channel = self.channel_read_remapping[channel]  # TODO: remove remapping when no longer needed.
+                
+                print(f"Remapped channel to: {channel}")
             index += 1;
             
             # ToDo Switch Digital Channel and Oxygen channel to prevent thes post ordering --> channel 17 in python is a digital channel
@@ -185,9 +275,19 @@ class ChannelDataContainer():
             timestamp = int.from_bytes(data[index:index+4], byteorder='little', signed=False)
             index+=4;
             
-            # print("timestamp: ", timestamp)
+            print("timestamp: ", timestamp)
+            if channel == 16:  # TODO: Change to proper spectroscopy channel, and proper handling for device channels
+                self.channel_num_values[channel]=nr_of_values
+                result_spectrum = parse_spectrum(data)
+                self.channels[16].appendData(result_spectrum["spectrum"])
+                self.channels[16].appendTimestamp(result_spectrum["timestamp"])
+                device_flag = 1
+
+                index += nr_of_values * 4  # parse float
             
-            if (channel<16): # analog channels
+            elif (channel<16): # analog channels
+                
+                # todo: Remove offset index
                 self.channel_num_values[channel]=nr_of_values
                 self.channels[channel].appendTimestamp(timestamp)
                 self.timestamps[channel].append(np.float32(timestamp/10000))
@@ -195,33 +295,35 @@ class ChannelDataContainer():
                 index+=nr_of_values*2
                 self.channels[channel].appendData(result)
                
-            elif(channel==16):
+            # elif(channel==16):  # TODO: Uncomment for measurements, after removing channel remapping above.
                 
-                for i in range(16,16+12):
-                    self.timestamps[i].append(np.float32(timestamp/10000))
-                    self.channels[i].appendTimestamp(timestamp)
-                    self.channel_num_values[i]=nr_of_values
-                # parse digital data
-                for i in range(nr_of_values):
-                    lower_byte = data[index]
-                    upper_byte = data[index+1]
-                    for j in range(16,16+12):
-                        if ((j-16)<8):
-                            self.channels[j].appendDataSingle((lower_byte>>(j-16))&0b1)
-                        else:
-                            self.channels[j].appendDataSingle((upper_byte>>(j-16-8))&0b1)
+            #     for i in range(16,16+12):
+            #         self.timestamps[i].append(np.float32(timestamp/10000))
+            #         self.channels[i].appendTimestamp(timestamp)
+            #         self.channel_num_values[i]=nr_of_values
+            #     # parse digital data
+            #     for i in range(nr_of_values):
+            #         lower_byte = data[index]
+            #         upper_byte = data[index+1]
+            #         for j in range(16,16+12):
+            #             if ((j-16)<8):
+            #                 self.channels[j].appendDataSingle((lower_byte>>(j-16))&0b1)
+            #             else:
+            #                 self.channels[j].appendDataSingle((upper_byte>>(j-16-8))&0b1)
                         
-                    index+=2      
-            elif(channel==28):
-                # nr_of_values = 2;
-                self.channel_num_values[channel]=nr_of_values
-                self.channels[channel].appendTimestamp(timestamp)
-                self.timestamps[channel].append(np.float32(timestamp/10000))
-                result=self.parseArray(data[index:index+2*nr_of_values],nr_of_values)
-                self.channels[channel].appendData(result)
-                index+=nr_of_values*2;          
+            #         index+=2      
+            # elif(channel==28):
+            #     # nr_of_values = 2;
+            #     self.channel_num_values[channel]=nr_of_values
+            #     self.channels[channel].appendTimestamp(timestamp)
+            #     self.timestamps[channel].append(np.float32(timestamp/10000))
+            #     result=self.parseArray(data[index:index+2*nr_of_values],nr_of_values)
+            #     self.channels[channel].appendData(result)
+            #     index+=nr_of_values*2;          
             else:
                 print("Error: illegal channel number")
+
+        return device_flag
                 
         # print("====================PARSE STOP===========================")
                 

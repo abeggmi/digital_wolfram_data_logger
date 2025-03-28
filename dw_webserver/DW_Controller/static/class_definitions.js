@@ -43,6 +43,34 @@ class ChannelData{
     }
  }
 
+ class SpectrometerData{
+    constructor(index,name, fs, nr_of_values_per_interval,nr_of_points, active,axis){
+        this.index = index
+        this.name = name
+        this.spectra = []
+        this.wavelengths = this._generate_wavelenghts(195, 1105, 0.2)
+        this.fs = fs
+        this.nr_of_values_per_interval = this.wavelengths.length
+        this.nr_of_points = this.wavelengths.length
+        this.active = active
+        this.axis = axis
+    }
+
+    reset() {
+        this.spectra = []
+    }
+
+    _generate_wavelenghts(start, end, step) {
+        let w = []
+        let i = 0
+        while (start + i * step <= end) {
+            w.push(start + i * step)
+            i += 1
+        }
+        return w
+    }
+ }
+
  // Definition of FIFO Buffer for Data Storage
 class FifoBuffer {
     constructor(size) {

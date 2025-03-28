@@ -3,6 +3,7 @@ var channelDataArray=[]
 var axisDataArray = []   // contains plot axis settings
 var shadedRegions = []; // shaded regions for turbulence
 var plotData=[];
+var spectrumData = [{x: [], y: []}];
 var nr_of_receive_values;
 var nr_of_analog_channels = 29;
 var switchStates = Array.from({length:nr_of_analog_channels}).fill(0);
@@ -14,6 +15,8 @@ var plot_counter = 0;
 var plot_limit = 1;
 var fpsContainer;
 let layout;
+let layout_spectrum;
+let spectrometer_channel = 16  //TODO: Replace once defined better
 
 // Define the circle
 let circleX = [];
@@ -141,7 +144,18 @@ function preparePlot(){
     
 
     // prepare data container
-    channelDataArray.forEach((channel)=> plotData.push({x:channel.timeVector,y:channel.fifoBuffer.toArray(),type:'scattergl',name:channel.name,yaxis:channel.yaxis}))
+    channelDataArray.forEach((channel)=>{
+        if (channel.index == spectrometer_channel){
+            spectrumData = [{
+                x:channel.wavelengths,
+                y:channel.spectra
+            }]
+            console.log("Spectrum Data: ", spectrumData)
+            plotData.push({})
+        } else {
+            plotData.push({x:channel.timeVector,y:channel.fifoBuffer.toArray(),type:'scattergl',name:channel.name,yaxis:channel.yaxis})
+        }
+    })
 
     var counter = 0;
     for (let i = 0;i<nr_of_analog_channels;i++){
@@ -199,6 +213,29 @@ function preparePlot(){
         console.log("make visible")
 
     }
+
+    // create layout for spectrum
+    layout_spectrum = {
+        title: {text: "Spectrometry"},
+        margin: {
+            l: 40,
+            r: 40,
+            b: 40,
+            t: 40,
+            pad: 4
+        },
+        uirevision: 'true',
+        xaxis: { title: 'Wavelength [nm]', autorange: true },
+        yaxis: { title: 'Intensity [a.u.]', autorange: true },
+        height: 400,
+        colorway: colormap,
+    };
+
+    console.log("Spectrum layout: ", layout_spectrum)
+
+    // generate Plot
+    Plotly.newPlot("plot-spectrum-chart", spectrumData, layout_spectrum, {staticPlot:true});
+
 
 }
 
@@ -264,8 +301,35 @@ window.onload = function() {
         weld_mode = data.weld_mode
         // Handle the received data here
 
-        data.channels.forEach((channel)=> channelDataArray.push(new ChannelData(channel.channel_index,channel.name,channel.fs/channel.resample_factor,channel.fs/channel.resample_factor*0.05,channel.fs/channel.resample_factor*duration, channel.active, channel.axis)));
-
+        data.channels.forEach(
+            (channel)=>{
+                if (channel.channel_index == spectrometer_channel) {
+                    channelDataArray.push(
+                        new SpectrometerData(
+                            channel.channel_index,
+                            channel.name,
+                            channel.fs/channel.resample_factor,
+                            channel.fs/channel.resample_factor,
+                            channel.fs/channel.resample_factor,
+                            channel.active,
+                            channel.axis
+                        )
+                    )
+    
+                } else {
+                    channelDataArray.push(
+                        new ChannelData(
+                            channel.channel_index,
+                            channel.name,
+                            channel.fs/channel.resample_factor,
+                            channel.fs/channel.resample_factor*0.05,
+                            channel.fs/channel.resample_factor*duration,
+                            channel.active,
+                            channel.axis
+                        )
+                    )
+                }
+            });
         // for oxygen channel CH28 set nr_of_receive values per interval to one (HARDCODED)
         
         channelDataArray[28].nr_of_values_per_interval=1;
@@ -338,6 +402,20 @@ socket.on('update_localisation_live',function(msg){
     Plotly.react('orbitalChart', data_orbital, layout_orbital, {staticPlot:true});
 });
 
+socket.on('update_device', function(msg) {
+    console.log("Update spectrum", msg)
+    var spectrum = document.getElementById('plot-spectrum-chart');
+    if (msg.device == 'Spectrometer') {
+        const dataForDataSet = msg.data
+        spectrumData[0].y = dataForDataSet
+
+        if (spectrumData[0].y.length > 0){
+            console.log(spectrumData)
+            Plotly.react(spectrum, spectrumData, layout_spectrum, {staticPlot:true});
+        }
+    }
+})
+
 socket.on('update_data', function(msg) {
 
     
@@ -347,43 +425,43 @@ socket.on('update_data', function(msg) {
     }
     var plot = document.getElementById('live-chart');
     
-    
+    console.log("Update message: ", msg)
     if (msg == null || msg.data.length != nr_of_receive_values) {
         // If the length is not as expected, do not update the chart
         console.warn('no valid message');
-        return;
+        // return;  // TODO: return to active for use in actual test
     }
 
-    if (weld_mode==0){
-        var position_status =  msg.data[nr_of_receive_values-14]
-        var velocity_status = msg.data[nr_of_receive_values-13]
+    // if (weld_mode==0){  // TODO: Reactivate this commented section for actual measurement
+    //     var position_status =  msg.data[nr_of_receive_values-14]
+    //     var velocity_status = msg.data[nr_of_receive_values-13]
 
-        document.getElementById("textLowPulseVoltage").textContent = msg.data[nr_of_receive_values-11].toFixed(2);
-        document.getElementById("textHighPulseVoltage").textContent = msg.data[nr_of_receive_values-12].toFixed(2);
-        document.getElementById("textLowPulseCurrent").textContent = msg.data[nr_of_receive_values-9].toFixed(2);
-        document.getElementById("textHighPulseCurrent").textContent = msg.data[nr_of_receive_values-10].toFixed(2);
-        document.getElementById("textLowPulseTime").textContent = msg.data[nr_of_receive_values-7].toFixed(2);
-        document.getElementById("textHighPulseTime").textContent = msg.data[nr_of_receive_values-8].toFixed(2);
-        document.getElementById("textAVCTouch").textContent = msg.data[nr_of_receive_values-6].toFixed(2);
-        document.getElementById("textHeatInput").textContent = msg.data[nr_of_receive_values-5].toFixed(2);
-        document.getElementById("textArcLength").textContent = msg.data[nr_of_receive_values-4].toFixed(2);
-        if (position_status==1){
-            document.getElementById('idPos').textContent = "acquiring"
-        }else{
-            document.getElementById('idPos').textContent = msg.data[nr_of_receive_values-2].toFixed(1);
-        }
+    //     document.getElementById("textLowPulseVoltage").textContent = msg.data[nr_of_receive_values-11].toFixed(2);
+    //     document.getElementById("textHighPulseVoltage").textContent = msg.data[nr_of_receive_values-12].toFixed(2);
+    //     document.getElementById("textLowPulseCurrent").textContent = msg.data[nr_of_receive_values-9].toFixed(2);
+    //     document.getElementById("textHighPulseCurrent").textContent = msg.data[nr_of_receive_values-10].toFixed(2);
+    //     document.getElementById("textLowPulseTime").textContent = msg.data[nr_of_receive_values-7].toFixed(2);
+    //     document.getElementById("textHighPulseTime").textContent = msg.data[nr_of_receive_values-8].toFixed(2);
+    //     document.getElementById("textAVCTouch").textContent = msg.data[nr_of_receive_values-6].toFixed(2);
+    //     document.getElementById("textHeatInput").textContent = msg.data[nr_of_receive_values-5].toFixed(2);
+    //     document.getElementById("textArcLength").textContent = msg.data[nr_of_receive_values-4].toFixed(2);
+    //     if (position_status==1){
+    //         document.getElementById('idPos').textContent = "acquiring"
+    //     }else{
+    //         document.getElementById('idPos').textContent = msg.data[nr_of_receive_values-2].toFixed(1);
+    //     }
         
-        if (velocity_status==1){
-            document.getElementById('idVel').textContent = "acquiring";
-        }else{
-            document.getElementById('idVel').textContent = msg.data[nr_of_receive_values-1].toFixed(2);
-        }
-        if (msg.data[nr_of_receive_values-3]==1){
-            document.getElementById('idMov').textContent="yes";
-        }else{
-            document.getElementById('idMov').textContent="no";
-        }
-    }
+    //     if (velocity_status==1){
+    //         document.getElementById('idVel').textContent = "acquiring";
+    //     }else{
+    //         document.getElementById('idVel').textContent = msg.data[nr_of_receive_values-1].toFixed(2);
+    //     }
+    //     if (msg.data[nr_of_receive_values-3]==1){
+    //         document.getElementById('idMov').textContent="yes";
+    //     }else{
+    //         document.getElementById('idMov').textContent="no";
+    //     }
+    // }
     
     // Update shaded Region
     for (var i = 0; i < shadedRegions.length; i++){
@@ -428,8 +506,6 @@ socket.on('update_data', function(msg) {
     // extract all data
     index_data = 0;
     channelDataArray.forEach((channel)=>{
-
-        
         if (switchStates[channel.index]==1 && channel.nr_of_values_per_interval){
             // extract correct data from msg and push it to fifoBuffer
             if (channel.fs>400 && resample_factor>1){
@@ -437,11 +513,29 @@ socket.on('update_data', function(msg) {
                 channel.fifoBuffer.push(dataForDataSet);
             }else{
                 if (channel.index==28){
-                    const dataForDataSet = msg.data.slice(index_data,index_data+channel.nr_of_values_per_interval)
-                    if (dataForDataSet>0){ // check if the value is legal
+                    console.log("Reactivate for actual measurement")
+                    // const dataForDataSet = msg.data.slice(index_data,index_data+channel.nr_of_values_per_interval)  // TODO: reactivate segment for actual measurement
+                    // if (dataForDataSet>0){ // check if the value is legal
+                    //     channel.fifoBuffer.push(dataForDataSet);
+
+                    //       // assign plotData
+                    //     plotData[channel.index].x = channel.timeVector;
+                    //     plotData[channel.index].y = channel.fifoBuffer.toArray();
+
+                    //     // write textfield
+                    //     let lastValue = plotData[channel.index].y[channel.nr_of_points-1];
+                    //     var id = "textCH"+channel.index;
+                    //     textField = document.getElementById(id);
+                    //     textField.textContent = lastValue.toFixed(1);
+                        
+                    // }
+                }else{
+                    if (channel.index == 2 || channel.index == 3) {  // TODO: re-enable all channels -> remove if condition.
+
+                        const dataForDataSet = msg.data.slice(index_data,index_data+channel.nr_of_values_per_interval)
                         channel.fifoBuffer.push(dataForDataSet);
 
-                          // assign plotData
+                        // assign plotData
                         plotData[channel.index].x = channel.timeVector;
                         plotData[channel.index].y = channel.fifoBuffer.toArray();
 
@@ -449,28 +543,11 @@ socket.on('update_data', function(msg) {
                         let lastValue = plotData[channel.index].y[channel.nr_of_points-1];
                         var id = "textCH"+channel.index;
                         textField = document.getElementById(id);
-                        textField.textContent = lastValue.toFixed(1);
-                        
+                        // textField.textContent = lastValue.toFixed(1);  // TODO: Reenable for measurement
                     }
-                }else{
-                    const dataForDataSet = msg.data.slice(index_data,index_data+channel.nr_of_values_per_interval)
-                    channel.fifoBuffer.push(dataForDataSet);
-
-                      // assign plotData
-                    plotData[channel.index].x = channel.timeVector;
-                    plotData[channel.index].y = channel.fifoBuffer.toArray();
-
-                    // write textfield
-                    let lastValue = plotData[channel.index].y[channel.nr_of_points-1];
-                    var id = "textCH"+channel.index;
-                    textField = document.getElementById(id);
-                    textField.textContent = lastValue.toFixed(1);
                 }
                     
             }
-
-          
-
         }
 
         // increment index for msg parsing
@@ -544,8 +621,16 @@ function resetPlot(){
 
     channelDataArray.forEach((channel)=>
     {
-        channel.fifoBuffer.reset()
-        plotData[channel.index].y=channel.fifoBuffer.toArray();
+        if (channel.index == spectrometer_channel){
+            channel.reset()
+            spectrumData = [{
+                x: channel.wavelengths,
+                y: []
+            }]
+        } else {
+            channel.fifoBuffer.reset()
+            plotData[channel.index].y=channel.fifoBuffer.toArray();
+        }
 
     }
     );
@@ -555,6 +640,7 @@ function resetPlot(){
     layout.shapes = shadedRegions;
 
     Plotly.react('live-chart',plotData,layout, {staticPlot:true});
+    Plotly.react('plot-spectrum-chart',spectrumData,layout_spectrum, {staticPlot:true});
 }
 
 socket.on('update_status_ASM', function(msg) {

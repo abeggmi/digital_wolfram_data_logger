@@ -111,6 +111,24 @@ function weldModeSelect() {
     });
 }
 
+function spectroscodeSettingsSelect() {
+    let selectedSetting = document.getElementById('spectrometer-settings').value
+
+    console.log("Spectrometer Settings set: ", selectedSetting)
+
+    $.ajax({
+        type: 'POST',
+        url: '/spectrometer_settings_select',
+        data: { textfield: selectedSetting },
+        success: function(response) {
+            console.log(response);
+        },
+        error: function(error) {
+            console.error('Error:', error);
+        }
+      });
+}
+
 // reset channel configuration information table
 function clearTable() {
     const channelsTbody = document.querySelector('#channels tbody');
