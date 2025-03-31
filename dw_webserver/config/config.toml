@@ -208,15 +208,15 @@ axis = 2
 
 [[channel]]
 index = 16
-name = "Spectrometer"
+name = "Dig 1"
 signal_type="digital"
-range_lower = -500
-range_upper = 1000000
-scale = 1
+range_lower = 0
+range_upper = 5
+scale = 5
 offset = 0
-fs = 4551
+fs =400
 resample_factor = 1
-active = 1
+active = 0
 axis = 2
 
 [[channel]]
@@ -227,7 +227,7 @@ range_lower = 0
 range_upper = 5
 scale = 5
 offset = 0
-fs = 400
+fs = 0
 resample_factor = 1
 active = 0
 axis = 2

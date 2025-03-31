@@ -5,7 +5,7 @@ var shadedRegions = []; // shaded regions for turbulence
 var plotData=[];
 var spectrumData = [{x: [], y: []}];
 var nr_of_receive_values;
-var nr_of_analog_channels = 29;
+var nr_of_analog_channels = 30; // TODO 29 analog channels, 1 channel corresponds to spectrometer 
 var switchStates = Array.from({length:nr_of_analog_channels}).fill(0);
 var colormap = ['#5f4690', '#38a6a5', '#1d6996', '#e17c05', '#0f8554', '#73af48', '#edad08','#cc503e', '#94346e', '#6f4070', '#666666','#88ccee', '#cc6677', '#ddcc77', '#117733', '#332288', '#aa4499', '#44aa99', '#999933', '#882255', '#661100', '#888888','#e58606', '#5d69b1', '#52bca3', '#99c945', '#cc61b0', '#24796c', '#daa51b', '#2f8ac4', '#764e9f', '#ed645a', '#a5aa99']
 var switchContainerArray = []
@@ -16,7 +16,7 @@ var plot_limit = 1;
 var fpsContainer;
 let layout;
 let layout_spectrum;
-let spectrometer_channel = 16  //TODO: Replace once defined better
+let spectrometer_channel = 29  //TODO: Replace once defined better
 
 // Define the circle
 let circleX = [];
@@ -158,7 +158,7 @@ function preparePlot(){
     })
 
     var counter = 0;
-    for (let i = 0;i<nr_of_analog_channels;i++){
+    for (let i = 0;i<nr_of_analog_channels-1;i++){ // TODO: i<nr_of_analog_channels-1 because last channel si spectrometer
 
         if (channelDataArray[i].active==1){
             switchContainerArray.push(createSwitchContainer(i, colormap[i],channelDataArray[i].name));
@@ -171,6 +171,7 @@ function preparePlot(){
         }
     }
 
+    console.log("axis Data Array: ", axisDataArray)
     // create layout for plot
     layout = {
         shapes: shadedRegions,
@@ -303,20 +304,7 @@ window.onload = function() {
 
         data.channels.forEach(
             (channel)=>{
-                if (channel.channel_index == spectrometer_channel) {
-                    channelDataArray.push(
-                        new SpectrometerData(
-                            channel.channel_index,
-                            channel.name,
-                            channel.fs/channel.resample_factor,
-                            channel.fs/channel.resample_factor,
-                            channel.fs/channel.resample_factor,
-                            channel.active,
-                            channel.axis
-                        )
-                    )
-    
-                } else {
+               
                     channelDataArray.push(
                         new ChannelData(
                             channel.channel_index,
@@ -328,8 +316,22 @@ window.onload = function() {
                             channel.axis
                         )
                     )
-                }
-            });
+                
+            }
+        );
+
+        channelDataArray.push( // TODO: corresponds to channel 29
+            new SpectrometerData(
+                29,
+                "Spectrometer",
+                5,
+                5,
+                5,
+                1,
+                1
+            )
+        )
+
         // for oxygen channel CH28 set nr_of_receive values per interval to one (HARDCODED)
         
         channelDataArray[28].nr_of_values_per_interval=1;
@@ -340,8 +342,12 @@ window.onload = function() {
         if (weld_mode==0){
             nr_of_receive_values+=14; // 3 values for movement data and 1 value for arc length, 1 value for heat input, 1 value for avc touch and 6 vbalues for pulsed
         }
+        console.log(channelDataArray)
+
         
+        // nr_of_receive_values = 2255;
         console.log("nr_of_receive_values: ", nr_of_receive_values)
+
 
         console.log(channelDataArray)
         console.log(switchContainerArray)
@@ -405,16 +411,16 @@ socket.on('update_localisation_live',function(msg){
 socket.on('update_device', function(msg) {
     console.log("Update spectrum", msg)
     var spectrum = document.getElementById('plot-spectrum-chart');
-    if (msg.device == 'Spectrometer') {
         const dataForDataSet = msg.data
         spectrumData[0].y = dataForDataSet
 
-        if (spectrumData[0].y.length > 0){
+        console.log(switchStates)
+        if (spectrumData[0].y.length > 0 ){
             console.log(spectrumData)
             Plotly.react(spectrum, spectrumData, layout_spectrum, {staticPlot:true});
         }
     }
-})
+)
 
 socket.on('update_data', function(msg) {
 
@@ -429,39 +435,39 @@ socket.on('update_data', function(msg) {
     if (msg == null || msg.data.length != nr_of_receive_values) {
         // If the length is not as expected, do not update the chart
         console.warn('no valid message');
-        // return;  // TODO: return to active for use in actual test
+        return;  
     }
 
-    // if (weld_mode==0){  // TODO: Reactivate this commented section for actual measurement
-    //     var position_status =  msg.data[nr_of_receive_values-14]
-    //     var velocity_status = msg.data[nr_of_receive_values-13]
+    if (weld_mode==0){  
+        var position_status =  msg.data[nr_of_receive_values-14]
+        var velocity_status = msg.data[nr_of_receive_values-13]
 
-    //     document.getElementById("textLowPulseVoltage").textContent = msg.data[nr_of_receive_values-11].toFixed(2);
-    //     document.getElementById("textHighPulseVoltage").textContent = msg.data[nr_of_receive_values-12].toFixed(2);
-    //     document.getElementById("textLowPulseCurrent").textContent = msg.data[nr_of_receive_values-9].toFixed(2);
-    //     document.getElementById("textHighPulseCurrent").textContent = msg.data[nr_of_receive_values-10].toFixed(2);
-    //     document.getElementById("textLowPulseTime").textContent = msg.data[nr_of_receive_values-7].toFixed(2);
-    //     document.getElementById("textHighPulseTime").textContent = msg.data[nr_of_receive_values-8].toFixed(2);
-    //     document.getElementById("textAVCTouch").textContent = msg.data[nr_of_receive_values-6].toFixed(2);
-    //     document.getElementById("textHeatInput").textContent = msg.data[nr_of_receive_values-5].toFixed(2);
-    //     document.getElementById("textArcLength").textContent = msg.data[nr_of_receive_values-4].toFixed(2);
-    //     if (position_status==1){
-    //         document.getElementById('idPos').textContent = "acquiring"
-    //     }else{
-    //         document.getElementById('idPos').textContent = msg.data[nr_of_receive_values-2].toFixed(1);
-    //     }
+        document.getElementById("textLowPulseVoltage").textContent = msg.data[nr_of_receive_values-11].toFixed(2);
+        document.getElementById("textHighPulseVoltage").textContent = msg.data[nr_of_receive_values-12].toFixed(2);
+        document.getElementById("textLowPulseCurrent").textContent = msg.data[nr_of_receive_values-9].toFixed(2);
+        document.getElementById("textHighPulseCurrent").textContent = msg.data[nr_of_receive_values-10].toFixed(2);
+        document.getElementById("textLowPulseTime").textContent = msg.data[nr_of_receive_values-7].toFixed(2);
+        document.getElementById("textHighPulseTime").textContent = msg.data[nr_of_receive_values-8].toFixed(2);
+        document.getElementById("textAVCTouch").textContent = msg.data[nr_of_receive_values-6].toFixed(2);
+        document.getElementById("textHeatInput").textContent = msg.data[nr_of_receive_values-5].toFixed(2);
+        document.getElementById("textArcLength").textContent = msg.data[nr_of_receive_values-4].toFixed(2);
+        if (position_status==1){
+            document.getElementById('idPos').textContent = "acquiring"
+        }else{
+            document.getElementById('idPos').textContent = msg.data[nr_of_receive_values-2].toFixed(1);
+        }
         
-    //     if (velocity_status==1){
-    //         document.getElementById('idVel').textContent = "acquiring";
-    //     }else{
-    //         document.getElementById('idVel').textContent = msg.data[nr_of_receive_values-1].toFixed(2);
-    //     }
-    //     if (msg.data[nr_of_receive_values-3]==1){
-    //         document.getElementById('idMov').textContent="yes";
-    //     }else{
-    //         document.getElementById('idMov').textContent="no";
-    //     }
-    // }
+        if (velocity_status==1){
+            document.getElementById('idVel').textContent = "acquiring";
+        }else{
+            document.getElementById('idVel').textContent = msg.data[nr_of_receive_values-1].toFixed(2);
+        }
+        if (msg.data[nr_of_receive_values-3]==1){
+            document.getElementById('idMov').textContent="yes";
+        }else{
+            document.getElementById('idMov').textContent="no";
+        }
+    }
     
     // Update shaded Region
     for (var i = 0; i < shadedRegions.length; i++){
@@ -506,7 +512,7 @@ socket.on('update_data', function(msg) {
     // extract all data
     index_data = 0;
     channelDataArray.forEach((channel)=>{
-        if (switchStates[channel.index]==1 && channel.nr_of_values_per_interval){
+        if (switchStates[channel.index]==1 && channel.nr_of_values_per_interval && channel.index!=29){ // TODO 29 corresponds to spectrometer which should not be plottet in this plot
             // extract correct data from msg and push it to fifoBuffer
             if (channel.fs>400 && resample_factor>1){
                 const dataForDataSet = downsample(msg.data.slice(index_data,index_data+channel.nr_of_values_per_interval),resample_factor)
@@ -514,28 +520,11 @@ socket.on('update_data', function(msg) {
             }else{
                 if (channel.index==28){
                     console.log("Reactivate for actual measurement")
-                    // const dataForDataSet = msg.data.slice(index_data,index_data+channel.nr_of_values_per_interval)  // TODO: reactivate segment for actual measurement
-                    // if (dataForDataSet>0){ // check if the value is legal
-                    //     channel.fifoBuffer.push(dataForDataSet);
-
-                    //       // assign plotData
-                    //     plotData[channel.index].x = channel.timeVector;
-                    //     plotData[channel.index].y = channel.fifoBuffer.toArray();
-
-                    //     // write textfield
-                    //     let lastValue = plotData[channel.index].y[channel.nr_of_points-1];
-                    //     var id = "textCH"+channel.index;
-                    //     textField = document.getElementById(id);
-                    //     textField.textContent = lastValue.toFixed(1);
-                        
-                    // }
-                }else{
-                    if (channel.index == 2 || channel.index == 3) {  // TODO: re-enable all channels -> remove if condition.
-
-                        const dataForDataSet = msg.data.slice(index_data,index_data+channel.nr_of_values_per_interval)
+                    const dataForDataSet = msg.data.slice(index_data,index_data+channel.nr_of_values_per_interval) 
+                    if (dataForDataSet>0){ // check if the value is legal
                         channel.fifoBuffer.push(dataForDataSet);
 
-                        // assign plotData
+                          // assign plotData
                         plotData[channel.index].x = channel.timeVector;
                         plotData[channel.index].y = channel.fifoBuffer.toArray();
 
@@ -543,8 +532,25 @@ socket.on('update_data', function(msg) {
                         let lastValue = plotData[channel.index].y[channel.nr_of_points-1];
                         var id = "textCH"+channel.index;
                         textField = document.getElementById(id);
-                        // textField.textContent = lastValue.toFixed(1);  // TODO: Reenable for measurement
+                        textField.textContent = lastValue.toFixed(1);
+                        
                     }
+                }else{
+                   
+
+                    const dataForDataSet = msg.data.slice(index_data,index_data+channel.nr_of_values_per_interval)
+                    channel.fifoBuffer.push(dataForDataSet);
+
+                    // assign plotData
+                    plotData[channel.index].x = channel.timeVector;
+                    plotData[channel.index].y = channel.fifoBuffer.toArray();
+
+                    // write textfield
+                    let lastValue = plotData[channel.index].y[channel.nr_of_points-1];
+                    var id = "textCH"+channel.index;
+                    textField = document.getElementById(id);
+                    textField.textContent = lastValue.toFixed(1);  
+                    
                 }
                     
             }

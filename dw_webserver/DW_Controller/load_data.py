@@ -63,6 +63,7 @@ class SpectrumData():
         self.mon_track_values = []
         self.n_mon_tracks = 0
         self.index = index
+        self.legal_data = 0
 
     def resetBuffer(self):
         self.spectra = []
@@ -156,13 +157,13 @@ class ChannelData():
 
 class ChannelDataContainer():
 
-    channel_read_remapping = {
-        0: 2,
-        1: 3,
-        2: 0,
-        3: 1,
-        2: 16,
-    }
+    # channel_read_remapping = {
+    #     0: 2,
+    #     1: 3,
+    #     2: 0,
+    #     3: 1,
+    #     2: 16,
+    # }
     
     channels = []
     timestamps = []
@@ -175,12 +176,13 @@ class ChannelDataContainer():
         self.nr_of_channels = nr_of_channels
         self.parsing_error = 0;
         for i in range(nr_of_channels):
-            if i == 16:
+            if i == 29:
                 self.channels.append(SpectrumData(i))
             else:
                 self.channels.append(ChannelData(i))
             
-            
+        
+        print("nr_of_channels Channel Data COntainer, ",nr_of_channels)
         for i in range(nr_of_channels):
             self.channel_fs.append(0);
             self.channel_num_values.append(0);
@@ -239,33 +241,45 @@ class ChannelDataContainer():
         counter = 0;
         total_time = 0;
         device_flag = 0
+        print("parsed data, numBytes : ", num_bytes)
         # print("==========================================================")
         while(index<num_bytes):
-            print(f"Start parsing data of length: {len(data)}, index = {index}")
+            print("index: ", index)
+            # print(f"Start parsing data of length: {len(data)}, index = {index}")
             
             # get channel number
             channel = data[index];
-            print(f"Parse channel: {channel}")
-            if channel in self.channel_read_remapping.keys(): 
-                channel = self.channel_read_remapping[channel]  # TODO: remove remapping when no longer needed.
+
+  
+            # if channel in self.channel_read_remapping.keys(): 
+            #     channel = self.channel_read_remapping[channel]  # TODO: remove remapping when no longer needed.
                 
-                print(f"Remapped channel to: {channel}")
+            #     print(f"Remapped channel to: {channel}")
             index += 1;
             
             # ToDo Switch Digital Channel and Oxygen channel to prevent thes post ordering --> channel 17 in python is a digital channel
             if (channel==17):
                 channel=28 # according to config should be oxygen channel
+
+            if (channel==100): # spectrometer is transferred as channel 100
+                channel=29
+
+            print(f"Parse channel: {channel}")
+
+            
             # print("channel: ", channel)
             
             # get number of values
             nr_of_values = bytes_to_int(data,index)
             # print("nr of values :", nr_of_values)
+            print(len(self.channel_num_values))
             
-            if (channel>=0 and channel<=28):
+            if (channel>=0 and channel<=29):
                 if (self.channel_num_values[channel]>0 and self.channel_num_values[channel]!=nr_of_values):
                     print("inconsistent data")
             else:
-                print("Error: illegal channel number")
+                print("Error: illegal channel number, channel: ", channel)
+    
                 self.parsing_error = 1;
                 break;
             
@@ -275,12 +289,14 @@ class ChannelDataContainer():
             timestamp = int.from_bytes(data[index:index+4], byteorder='little', signed=False)
             index+=4;
             
-            print("timestamp: ", timestamp)
-            if channel == 16:  # TODO: Change to proper spectroscopy channel, and proper handling for device channels
+            # print("timestamp: ", timestamp)
+            if channel == 29:  # TODO: Change to proper spectroscopy channel, and proper handling for device channels
+               
                 self.channel_num_values[channel]=nr_of_values
+                print("nr of values", nr_of_values)
                 result_spectrum = parse_spectrum(data)
-                self.channels[16].appendData(result_spectrum["spectrum"])
-                self.channels[16].appendTimestamp(result_spectrum["timestamp"])
+                self.channels[channel].appendData(result_spectrum["spectrum"])
+                self.channels[channel].appendTimestamp(result_spectrum["timestamp"])
                 device_flag = 1
 
                 index += nr_of_values * 4  # parse float
@@ -295,31 +311,31 @@ class ChannelDataContainer():
                 index+=nr_of_values*2
                 self.channels[channel].appendData(result)
                
-            # elif(channel==16):  # TODO: Uncomment for measurements, after removing channel remapping above.
+            elif(channel==16):  # TODO: Uncomment for measurements, after removing channel remapping above.
                 
-            #     for i in range(16,16+12):
-            #         self.timestamps[i].append(np.float32(timestamp/10000))
-            #         self.channels[i].appendTimestamp(timestamp)
-            #         self.channel_num_values[i]=nr_of_values
-            #     # parse digital data
-            #     for i in range(nr_of_values):
-            #         lower_byte = data[index]
-            #         upper_byte = data[index+1]
-            #         for j in range(16,16+12):
-            #             if ((j-16)<8):
-            #                 self.channels[j].appendDataSingle((lower_byte>>(j-16))&0b1)
-            #             else:
-            #                 self.channels[j].appendDataSingle((upper_byte>>(j-16-8))&0b1)
+                for i in range(16,16+12):
+                    self.timestamps[i].append(np.float32(timestamp/10000))
+                    self.channels[i].appendTimestamp(timestamp)
+                    self.channel_num_values[i]=nr_of_values
+                # parse digital data
+                for i in range(nr_of_values):
+                    lower_byte = data[index]
+                    upper_byte = data[index+1]
+                    for j in range(16,16+12):
+                        if ((j-16)<8):
+                            self.channels[j].appendDataSingle((lower_byte>>(j-16))&0b1)
+                        else:
+                            self.channels[j].appendDataSingle((upper_byte>>(j-16-8))&0b1)
                         
-            #         index+=2      
-            # elif(channel==28):
-            #     # nr_of_values = 2;
-            #     self.channel_num_values[channel]=nr_of_values
-            #     self.channels[channel].appendTimestamp(timestamp)
-            #     self.timestamps[channel].append(np.float32(timestamp/10000))
-            #     result=self.parseArray(data[index:index+2*nr_of_values],nr_of_values)
-            #     self.channels[channel].appendData(result)
-            #     index+=nr_of_values*2;          
+                    index+=2      
+            elif(channel==28):
+                # nr_of_values = 2;
+                self.channel_num_values[channel]=nr_of_values
+                self.channels[channel].appendTimestamp(timestamp)
+                self.timestamps[channel].append(np.float32(timestamp/10000))
+                result=self.parseArray(data[index:index+2*nr_of_values],nr_of_values)
+                self.channels[channel].appendData(result)
+                index+=nr_of_values*2;          
             else:
                 print("Error: illegal channel number")
 
@@ -414,7 +430,7 @@ def load_data(file_path):
 
     num_bytes = len(data)
     
-    channelDataContainer = ChannelDataContainer(29)
+    channelDataContainer = ChannelDataContainer(30)
 
     channelDataContainer.runParsing(data,num_bytes)
 
@@ -473,7 +489,7 @@ def load_data_old(file_path):
     # voltage_values= signal.decimate(voltage_values, 4)/2500
     # current_values = signal.decimate(current_values, 4)/2500
 
-    channelDataContainer = ChannelDataContainer(29)
+    channelDataContainer = ChannelDataContainer(30)
     
     for i in range(len(voltage_values)):
         channelDataContainer.dataCH2.append(voltage_values[i])

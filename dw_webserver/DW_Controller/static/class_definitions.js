@@ -50,7 +50,7 @@ class ChannelData{
         this.spectra = []
         this.wavelengths = this._generate_wavelenghts(195, 1105, 0.2)
         this.fs = fs
-        this.nr_of_values_per_interval = this.wavelengths.length
+        this.nr_of_values_per_interval =0  // TODO: needed to be removed in order to get correct nr_of_receive_values. this.wavelengths.length
         this.nr_of_points = this.wavelengths.length
         this.active = active
         this.axis = axis

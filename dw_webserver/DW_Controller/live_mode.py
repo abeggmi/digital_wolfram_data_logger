@@ -27,7 +27,8 @@ class LiveThread():
         # data container used for condition finding
         # self.conditionFinder = DataHandler()
         self.conditionTracker = ConditionTracker( model,self.socketio)
-        self.channelDataContainer = ChannelDataContainer(self.loggerConfig.nr_of_channels)
+        
+        self.channelDataContainer = ChannelDataContainer(30)          # TODO will be replcaed as soon as channel dataa and device is streamed seperately. self.loggerConfig.nr_of_channels) #self.loggerConfig.nr_of_channels
         
         # start UDP socket
         UDP_IP = "127.0.0.1"
@@ -90,6 +91,9 @@ class LiveThread():
                     data, addr = self.sock.recvfrom(self.rec_array_size)
                 except Exception as error:
                     print("error in receive udp: ", error)
+
+                print("lenegth of received data: ", len(data))
+
                 
                 # parse data
                 try:
@@ -98,7 +102,7 @@ class LiveThread():
                     print("error in parse data: ", error)
 
                 if device_flag == 1:
-                    send_data = np.float32(self.channelDataContainer.channels[16].spectra[-1])  # TODO: HARDCODED! Implement proper detection of different devices
+                    send_data = np.float32(self.channelDataContainer.channels[29].spectra[-1])  # TODO: HARDCODED! Implement proper detection of different devices
                     self.socketio.emit('update_device', {'data': send_data.tolist(), 'device': "Spectrometer"}, namespace='/test')
                 else:
                 
@@ -154,7 +158,7 @@ class LiveThread():
                                     # nr_of_values_ch = 4;
                                 
                                 # check if corresponding channel data is available in channelDataContainer
-                                if index != 16:  # TODO: Replace with exclusion for all device indices / Exclude device channels from loggerConfig
+                                if index != 29:  # TODO: Replace with exclusion for all device indices / Exclude device channels from loggerConfig
                                     if (nr_of_values_ch>0 and np.int32(len(self.channelDataContainer.channels[index].data)/ch.resample_factor)==nr_of_values_ch):
                                         
                                         # transform and downsample data as required
@@ -171,10 +175,11 @@ class LiveThread():
                                         
                                     else:
                                         if (nr_of_values_ch>0):
-                                            print("Error: invalid nr of values for channel ", index)
-                                            print("nr of values measured: ", np.int32(len(self.channelDataContainer.channels[index].data)/ch.resample_factor))
-                                            print("nr_of_values_ch: ", nr_of_values_ch)
-                                            print("len data receive: ", len(data))
+                                            pass
+                                            # print("Error: invalid nr of values for channel ", index)
+                                            # print("nr of values measured: ", np.int32(len(self.channelDataContainer.channels[index].data)/ch.resample_factor))
+                                            # print("nr_of_values_ch: ", nr_of_values_ch)
+                                            # print("len data receive: ", len(data))
                                             # error_flag = 1
                                             # if (nr_of_values_ch>0):
                                         

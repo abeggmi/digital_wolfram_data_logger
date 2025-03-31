@@ -544,7 +544,7 @@ class SocketApp:
             UDP_IP = "127.0.0.1"
             UDP_PORT = 8585
             message_buffer = bytearray(b'\x00'*32)
-            message_buffer[:5]=b'start'
+            message_buffer[:5]=b'START'
             message_buffer[5:]=filename.encode()
             sock = socket.socket(socket.AF_INET,socket.SOCK_DGRAM)
             sock.sendto(message_buffer,(UDP_IP,UDP_PORT))
@@ -967,7 +967,7 @@ class SocketApp:
         UDP_IP = "127.0.0.1"
         UDP_PORT = 8585
         message_buffer = bytearray(b'\x00'*32)
-        message_buffer[:4]=b'stop'
+        message_buffer[:4]=b'STOP'
         sock = socket.socket(socket.AF_INET,socket.SOCK_DGRAM)
         sock.sendto(message_buffer,(UDP_IP,UDP_PORT))
         sock.close()
