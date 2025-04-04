@@ -133,6 +133,10 @@ class SocketApp:
         def file_transfer():
             return render_template('file_transfer.html')
         
+        @self.app.route('/maintenance')
+        def maintenance():
+            return render_template('maintenance.html')
+        
     def register_socket_events(self):
         @self.socketio.on('connect', namespace='/test')
         def handle_connect():
