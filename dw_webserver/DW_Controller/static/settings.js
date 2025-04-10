@@ -63,6 +63,16 @@ function get_plot_settings(){
 
 function get_spectrometer_settings(){
     fetch('/get_spectrometer_settings')
+    .then(response => response.json())
+    .then(data => {
+        if (data.message > 0){
+            document.getElementById("spectrometer-settings").value = data.message
+            return data.message
+        } else {
+            console.log("Invalid Spectrometer index: ", data.message)
+        }
+    })
+    return 0
 }
 
 
@@ -116,7 +126,7 @@ function weldModeSelect() {
     });
 }
 
-function spectroscodeSettingsSelect() {
+function spectrometerSettingsSelect() {
     let selectedSetting = document.getElementById('spectrometer-settings').value
 
     console.log("Spectrometer Settings set: ", selectedSetting)
@@ -130,6 +140,13 @@ function spectroscodeSettingsSelect() {
         },
         error: function(error) {
             console.error('Error:', error);
+        }
+      }).then(() => {
+        new_index = get_spectrometer_settings();
+        if(new_index != selectedSetting){
+            console.log("Setting Spectrometer secipe failed!")
+        } else {
+            console.log("Setting Spectrometer secipe successful!")
         }
       });
 }

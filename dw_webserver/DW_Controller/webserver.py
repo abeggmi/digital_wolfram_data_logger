@@ -451,7 +451,7 @@ class SocketApp:
 
         @self.app.route('/get_spectrometer_settings', methods=['GET'])
         def get_spectrometer_settings():
-            settings_index = -1
+            settings_index = 0
             command_str = "GET|SPECTROMETER,RECIPE\n"
 
             UDP_IP = "127.0.0.1"
@@ -463,39 +463,38 @@ class SocketApp:
 
                 response = sock.recv(1024)
 
-                print("GET|SPECTROMETER,RECIPE => ", response)
-
                 response = response.decode('ascii')
-
-                settings_index = response.split(',')[-1]
+                if len(response) > 0:
+                    settings_index = response.split(',')[-1]
+                else:
+                    settings_index = 0
             except Exception as e:
                 print(f"Error when getting Spectrometer settings: {e}")
             return jsonify({'message': settings_index})
         
-        # @self.app.route('/scan_devices', methods=['GET'])
-        # def scan_devices():
-        #     command_str = "SCAN\n"
+        
+        @self.app.route('/scan_devices', methods=['GET'])
+        def scan_devices():
+            command_str = "SCAN\n"
 
-        #     UDP_IP = "127.0.0.1"
-        #     UDP_PORT = 8585
-        #     message_buffer = command_str.encode(encoding="ascii")
-        #     sock = socket.socket(socket.AF_INET,socket.SOCK_DGRAM)
-        #     try:
-        #         sock.sendto(message_buffer,(UDP_IP,UDP_PORT))
+            UDP_IP = "127.0.0.1"
+            UDP_PORT = 8585
+            message_buffer = command_str.encode(encoding="ascii")
+            sock = socket.socket(socket.AF_INET,socket.SOCK_DGRAM)
+            try:
+                sock.sendto(message_buffer,(UDP_IP,UDP_PORT))
 
-        #         response = sock.recv(1024)
-
-        #         print("SCAN => ", response)
-        #     except Exception as e:
-        #         print(f"Error when scanning devices: {e}")
-        #     return jsonify({'message': 0})
+                response = sock.recv(1024)
+            except Exception as e:
+                print(f"Error when scanning devices: {e}")
+            return jsonify({'message': 0})
            
-        # # Get the list of available files
-        # @self.app.route('/get_toml_files', methods=['GET'])
-        # def get_toml_files():
-        #     print("Get Files!")
-        #     # Provide the list of available files as a JSON response
-        #     return jsonify({'available_files': self.get_available_toml_files()})
+        # Get the list of available files
+        @self.app.route('/get_toml_files', methods=['GET'])
+        def get_toml_files():
+            print("Get Files!")
+            # Provide the list of available files as a JSON response
+            return jsonify({'available_files': self.get_available_toml_files()})
         
          
         
