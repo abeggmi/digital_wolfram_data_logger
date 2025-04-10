@@ -465,6 +465,8 @@ class SocketApp:
 
                 print("GET|SPECTROMETER,RECIPE => ", response)
 
+                response = response.decode('ascii')
+
                 settings_index = response.split(',')[-1]
             except Exception as e:
                 print(f"Error when getting Spectrometer settings: {e}")
@@ -583,8 +585,8 @@ class SocketApp:
             UDP_IP = "127.0.0.1"
             UDP_PORT = 8585
             message_buffer = bytearray(b'\x00'*32)
-            message_buffer[:5]=b'START'
-            message_buffer[5:]=filename.encode()
+            message_buffer[:6]=b'START|'
+            message_buffer[6:]=filename.encode()
             sock = socket.socket(socket.AF_INET,socket.SOCK_DGRAM)
             sock.sendto(message_buffer,(UDP_IP,UDP_PORT))
             
