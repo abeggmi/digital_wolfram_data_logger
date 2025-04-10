@@ -239,9 +239,9 @@ class ChannelDataContainer():
         
         # print("====================PARSE START===========================")
         
-        index = 0;
-        counter = 0;
-        total_time = 0;
+        index = 0
+        counter = 0
+        total_time = 0
         device_flag = 0
         print("parsed data, numBytes : ", num_bytes)
         # print("==========================================================")

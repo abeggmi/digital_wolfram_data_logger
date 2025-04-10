@@ -105,6 +105,7 @@ class ReplayThread():
 
                 # Write Data To Send Buffer
                 try:
+                    spectrometer_ui_ratio = round(len(ChannelDataContainer.channels[2].timestamps) / float(len(self.channelDataContainer.channels[29].timestamps)))
                     # transform each channel with scale and offset and assign it directly to the send_buffer
                     for ch in self.loggerConfig.channels:
                         # obtain index
@@ -154,10 +155,11 @@ class ReplayThread():
                                 send_buffer.append(data_tmp[i])
                         # print(f"channel {ch_index}, len send data {len(send_buffer)}")
 
-                    send_index = int(self.index / 2)
-                    send_data = np.float32(self.channelDataContainer.channels[29].spectra[send_index])  # TODO: HARDCODED! Implement proper detection of different devices
-                    self.socketio.emit('update_device_replay', {'data': send_data.tolist(), 'device': "Spectrometer"}, namespace='/test')
-                    eventlet.sleep(0.002)
+                        if self.index % spectrometer_ui_ratio == 0:
+                            send_index = int(self.index / spectrometer_ui_ratio)
+                            send_data = np.float32(self.channelDataContainer.channels[29].spectra[send_index])  # TODO: HARDCODED! Implement proper detection of different devices
+                            self.socketio.emit('update_device_replay', {'data': send_data.tolist(), 'device': "Spectrometer"}, namespace='/test')
+                            eventlet.sleep(0.002)
                         
                      # append movement and arce length data to send buffer
                     if self.model.mode == 0:
