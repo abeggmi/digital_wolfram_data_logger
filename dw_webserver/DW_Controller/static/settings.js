@@ -40,6 +40,7 @@ window.onload = function() {
     get_channel_info();         // get channel information from server
     fetchAvailableTomlFiles(); // fetch available toml files from server
     get_plot_settings();        // get plot settings from server
+    get_spectrometer_settings();
  
 
     
@@ -58,6 +59,10 @@ function get_plot_settings(){
     .catch(error => {
         console.error('Error fetching data:', error);
     });
+}
+
+function get_spectrometer_settings(){
+    fetch('/get_spectrometer_settings')
 }
 
 

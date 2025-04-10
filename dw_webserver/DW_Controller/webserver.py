@@ -433,7 +433,7 @@ class SocketApp:
             print("textfield_value", textfield_value)
             
             self.spectrometer_settings = int(textfield_value)
-            command_str = f"SETSPECTROMETER,RECIPE,{self.spectrometer_settings}|\n"
+            command_str = f"SET|SPECTROMETER,RECIPE,{self.spectrometer_settings}|\n"
             print("Command: ", command_str)
 
             # Open UDP Socket and send start message
@@ -448,13 +448,52 @@ class SocketApp:
            
             print("Spectrometer Setting Select!")
             return jsonify({'message': 'Spectrometer Setting Selected!'})
+
+        @self.app.route('/get_spectrometer_settings', methods=['GET'])
+        def get_spectrometer_settings():
+            settings_index = -1
+            command_str = "GET|SPECTROMETER,RECIPE\n"
+
+            UDP_IP = "127.0.0.1"
+            UDP_PORT = 8585
+            message_buffer = command_str.encode(encoding="ascii")
+            sock = socket.socket(socket.AF_INET,socket.SOCK_DGRAM)
+            try:
+                sock.sendto(message_buffer,(UDP_IP,UDP_PORT))
+
+                response = sock.recv(1024)
+
+                print("GET|SPECTROMETER,RECIPE => ", response)
+
+                settings_index = response.split(',')[-1]
+            except Exception as e:
+                print(f"Error when getting Spectrometer settings: {e}")
+            return jsonify({'message': settings_index})
+        
+        # @self.app.route('/scan_devices', methods=['GET'])
+        # def scan_devices():
+        #     command_str = "SCAN\n"
+
+        #     UDP_IP = "127.0.0.1"
+        #     UDP_PORT = 8585
+        #     message_buffer = command_str.encode(encoding="ascii")
+        #     sock = socket.socket(socket.AF_INET,socket.SOCK_DGRAM)
+        #     try:
+        #         sock.sendto(message_buffer,(UDP_IP,UDP_PORT))
+
+        #         response = sock.recv(1024)
+
+        #         print("SCAN => ", response)
+        #     except Exception as e:
+        #         print(f"Error when scanning devices: {e}")
+        #     return jsonify({'message': 0})
            
-        # Get the list of available files
-        @self.app.route('/get_toml_files', methods=['GET'])
-        def get_toml_files():
-            print("Get Files!")
-            # Provide the list of available files as a JSON response
-            return jsonify({'available_files': self.get_available_toml_files()})
+        # # Get the list of available files
+        # @self.app.route('/get_toml_files', methods=['GET'])
+        # def get_toml_files():
+        #     print("Get Files!")
+        #     # Provide the list of available files as a JSON response
+        #     return jsonify({'available_files': self.get_available_toml_files()})
         
          
         
