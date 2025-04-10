@@ -159,7 +159,6 @@ class ReplayThread():
                             send_index = int(self.index / spectrometer_ui_ratio)
                             send_data = np.float32(self.channelDataContainer.channels[29].spectra[send_index])  # TODO: HARDCODED! Implement proper detection of different devices
                             self.socketio.emit('update_device_replay', {'data': send_data.tolist(), 'device': "Spectrometer"}, namespace='/test')
-                            eventlet.sleep(0.002)
                         
                      # append movement and arce length data to send buffer
                     if self.model.mode == 0:
