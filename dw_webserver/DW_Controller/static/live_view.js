@@ -171,7 +171,6 @@ function preparePlot(){
         }
     }
 
-    console.log("axis Data Array: ", axisDataArray)
     // create layout for plot
     layout = {
         shapes: shadedRegions,
@@ -342,15 +341,8 @@ window.onload = function() {
         if (weld_mode==0){
             nr_of_receive_values+=14; // 3 values for movement data and 1 value for arc length, 1 value for heat input, 1 value for avc touch and 6 vbalues for pulsed
         }
-        console.log(channelDataArray)
-
-        
         // nr_of_receive_values = 2255;
         console.log("nr_of_receive_values: ", nr_of_receive_values)
-
-
-        console.log(channelDataArray)
-        console.log(switchContainerArray)
         // check switches
         checkSwitches(switchStates);
 
@@ -431,7 +423,6 @@ socket.on('update_data', function(msg) {
     }
     var plot = document.getElementById('live-chart');
     
-    console.log("Update message: ", msg)
     if (msg == null || msg.data.length != nr_of_receive_values) {
         // If the length is not as expected, do not update the chart
         console.warn('no valid message');
@@ -512,7 +503,7 @@ socket.on('update_data', function(msg) {
     // extract all data
     index_data = 0;
     channelDataArray.forEach((channel)=>{
-        if (switchStates[channel.index]==1 && channel.nr_of_values_per_interval && channel.index!=29){ // TODO 29 corresponds to spectrometer which should not be plottet in this plot
+        if (switchStates[channel.index]==1 && channel.nr_of_values_per_interval && channel.index!=spectrometer_channel){ // TODO 29 corresponds to spectrometer which should not be plottet in this plot
             // extract correct data from msg and push it to fifoBuffer
             if (channel.fs>400 && resample_factor>1){
                 const dataForDataSet = downsample(msg.data.slice(index_data,index_data+channel.nr_of_values_per_interval),resample_factor)

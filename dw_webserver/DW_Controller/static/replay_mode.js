@@ -1,12 +1,11 @@
-
 // global variables
 var channelDataArray=[]
 var axisDataArray = []   // contains plot axis settings
 var shadedRegions=[];
 var plotData=[];
-var spectrumData = [];
+var spectrumData = [{x: [], y: []}];
 var nr_of_receive_values;
-var nr_of_analog_channels = 29;
+var nr_of_analog_channels = 30; // TODO 29 analog channels, 1 channel corresponds to spectrometer 
 var switchStates = Array.from({length:nr_of_analog_channels}).fill(0);
 var colormap = ['#5f4690', '#38a6a5', '#1d6996', '#e17c05', '#0f8554', '#73af48', '#edad08','#cc503e', '#94346e', '#6f4070', '#666666','#88ccee', '#cc6677', '#ddcc77', '#117733', '#332288', '#aa4499', '#44aa99', '#999933', '#882255', '#661100', '#888888','#e58606', '#5d69b1', '#52bca3', '#99c945', '#cc61b0', '#24796c', '#daa51b', '#2f8ac4', '#764e9f', '#ed645a', '#a5aa99']
 var switchContainerArray = []
@@ -18,8 +17,7 @@ var replay_speed = 0.25;
 var page_name = "replay";
 let layout; // layout for the plot
 let layout_spectrum;
-let spectrometer_channel = 16  //TODO: Replace once defined better
-
+let spectrometer_channel = 29  //TODO: Replace once defined better
 
 // Define the circle
 let circleX = [];
@@ -155,8 +153,9 @@ function preparePlot(){
         if (channel.index == spectrometer_channel){
             spectrumData = [{
                 x:channel.wavelengths,
-                y:channel.spectra.at(-1)
+                y:channel.spectra
             }]
+            console.log("Spectrum Data: ", spectrumData)
             plotData.push({})
         } else {
             plotData.push({x:channel.timeVector,y:channel.fifoBuffer.toArray(),type:'scattergl',name:channel.name,yaxis:channel.yaxis})
@@ -164,7 +163,7 @@ function preparePlot(){
     })
 
     var counter = 0;
-    for (let i = 0;i<nr_of_analog_channels;i++){
+    for (let i = 0;i<nr_of_analog_channels-1;i++){ // TODO: i<nr_of_analog_channels-1 because last channel si spectrometer
 
 
         if (channelDataArray[i].active==1){
@@ -179,10 +178,7 @@ function preparePlot(){
         }
     }
 
-    
-    // Call the function to create container content
-    createPositionContainer();
-
+    console.log("axis Data Array: ", axisDataArray)
     // create layout for plot
     layout = {
         shapes: shadedRegions,
@@ -205,9 +201,7 @@ function preparePlot(){
 
 
     console.log("layout: ", layout)
-
-    console.log("plotData: ", plotData)
-
+    createPositionContainer();
     // generate Plot
     Plotly.newPlot("replay-chart", plotData, layout, {staticPlot:true});
 
@@ -216,6 +210,9 @@ function preparePlot(){
     if (weld_mode==1){
         Plotly.newPlot('orbitalChart', data_orbital, layout_orbital, {staticPlot:true});
     }
+    
+    // Call the function to create container content
+    createPositionContainer();
 
     // If weld mode ==0 show Position Container
     if (weld_mode==0){
@@ -247,7 +244,7 @@ function preparePlot(){
     // generate Plot
     Plotly.newPlot("replay-spectrum-chart", spectrumData, layout_spectrum, {staticPlot:true});
 
-   
+
 }
 
 function switchChanged() {
@@ -274,6 +271,18 @@ socket.on('update_dashboard',function(msg){
    
 });
 
+socket.on('update_device_replay', function(msg) {
+    var spectrum = document.getElementById('replay-spectrum-chart');
+    const dataForDataSet = msg.data
+    spectrumData[0].y = dataForDataSet
+
+    console.log(switchStates)
+    if (spectrumData[0].y.length > 0 ){
+        console.log(spectrumData)
+        Plotly.react(spectrum, spectrumData, layout_spectrum, {staticPlot:true});
+    }
+})
+
 socket.on('replay_finished',function(msg){
 
 
@@ -285,8 +294,15 @@ socket.on('replay_finished',function(msg){
     //reset plot data
     channelDataArray.forEach((channel)=>
     {
-        channel.fifoBuffer.reset()
-        
+        if (channel.index == spectrometer_channel){
+            channel.reset()
+            spectrumData = [{
+                x: channel.wavelengths,
+                y: []
+            }]
+        } else {
+            channel.fifoBuffer.reset()
+        }
 
     }
     );
@@ -418,7 +434,7 @@ socket.on('update_data_replay', function(msg) {
      channelDataArray.forEach((channel)=>{
  
         // console.log("channel: ", channel.index)
-         if (switchStates[channel.index]==1 && channel.nr_of_values_per_interval){
+        if (switchStates[channel.index]==1 && channel.nr_of_values_per_interval && channel.index!=spectrometer_channel){ // TODO 29 corresponds to spectrometer which should not be plottet in this plot
              // extract correct data from msg and push it to fifoBuffer
              if (channel.fs>400 && resample_factor>1){
                  const dataForDataSet = downsample(msg.data.slice(index_data,index_data+channel.nr_of_values_per_interval),resample_factor)
@@ -534,8 +550,16 @@ function resetPlot(){
 
     channelDataArray.forEach((channel)=>
     {
-        channel.fifoBuffer.reset()
-        plotData[channel.index].y=channel.fifoBuffer.toArray();
+        if (channel.index == spectrometer_channel){
+            channel.reset()
+            spectrumData = [{
+                x: channel.wavelengths,
+                y: []
+            }]
+        } else {
+            channel.fifoBuffer.reset()
+            plotData[channel.index].y=channel.fifoBuffer.toArray();
+        }
 
     }
     );
@@ -550,6 +574,7 @@ function resetPlot(){
 
 
 socket.on('update_channel_info', function(msg) {
+    console.log("Update channel info", msg)
 
     // reset channel info
     channelDataArray=[]
@@ -937,15 +962,7 @@ window.onload = function() {
 
         data.channels.forEach(
             (channel)=>{
-                if (channel.channel_index == spectrometer_channel) {
-                    channelDataArray.push(
-                        new SpectrometerData(
-                            channel.channel_index,
-                            channel.name,
-                        )
-                    )
-    
-                } else {
+               
                     channelDataArray.push(
                         new ChannelData(
                             channel.channel_index,
@@ -957,8 +974,21 @@ window.onload = function() {
                             channel.axis
                         )
                     )
-                }
-            });
+                
+            }
+        );
+
+        channelDataArray.push( // TODO: corresponds to channel 29
+            new SpectrometerData(
+                29,
+                "Spectrometer",
+                5,
+                5,
+                5,
+                1,
+                1
+            )
+        )
         
         // for oxygen channel CH28 set nr_of_receive values per interval to one (HARDCODED)
         
@@ -970,7 +1000,7 @@ window.onload = function() {
         if (weld_mode==0){
             nr_of_receive_values+=4; // 3 values for movement data and 1 value for arc length
         }
-        // console.log("nr_of_receive_values: ", nr_of_receive_values)
+        console.log("nr_of_receive_values: ", nr_of_receive_values)
 
         // set switch names
         // setSwitchNames();

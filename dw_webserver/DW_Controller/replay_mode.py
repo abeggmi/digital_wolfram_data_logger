@@ -37,6 +37,8 @@ class ReplayThread():
         self.tacho_data = None
         self.toothrack_data = None
         self.z_axis_data = None
+
+        self.spectrometer_data = None
         
         
         # parameters
@@ -108,7 +110,7 @@ class ReplayThread():
                         # obtain index
                         ch_index = ch.channel_index
                         # print("channel inded: ", ch_index)
-                        
+
                         # get nr of values that are posted in one round for this channel (0.05 is the send interval)
                         nr_of_values_ch= np.int32(np.round(0.05*ch.fs/ch.resample_factor,0))
                         
@@ -151,6 +153,11 @@ class ReplayThread():
                             for i in range(len(data_tmp)):
                                 send_buffer.append(data_tmp[i])
                         # print(f"channel {ch_index}, len send data {len(send_buffer)}")
+
+                    send_index = int(self.index / 2)
+                    send_data = np.float32(self.channelDataContainer.channels[29].spectra[send_index])  # TODO: HARDCODED! Implement proper detection of different devices
+                    self.socketio.emit('update_device_replay', {'data': send_data.tolist(), 'device': "Spectrometer"}, namespace='/test')
+                    eventlet.sleep(0.002)
                         
                      # append movement and arce length data to send buffer
                     if self.model.mode == 0:
@@ -311,6 +318,8 @@ class ReplayThread():
             self.toothrack_data =np.abs(np.float32(self.channelDataContainer.channels[4].data))
             ch = self.loggerConfig.channels[7]
             self.z_axis_data =np.abs(np.float32(self.channelDataContainer.channels[7].data)*ch.scale+ch.offset)
+
+        self.spectrometer_data = self.channelDataContainer.channels[29]
                 
         legal_data = self.channelDataContainer.checkLegality()
         channel_fs = self.channelDataContainer.getChannelFs();

@@ -13,19 +13,19 @@ def parse_spectrum(data):
     """Extract spectrum data from UDP packet."""
     index = 0
 
-    # Parse channel number (1 byte)
-    channel_nr = data[index]
-    index += 1
-    # print(f"Channel: {channel_nr}")
+    # # Parse channel number (1 byte)
+    # channel_nr = data[index]
+    # index += 1
+    # # print(f"Channel: {channel_nr}")
 
-    nr_of_values = bytes_to_int(data,index)
-    index += 2
+    # nr_of_values = bytes_to_int(data,index)
+    # index += 2
 
     # Parse timestamp (4 bytes)
     timestamp = int.from_bytes(data[index:index + 4], byteorder='little', signed=False)
     index += 4
 
-    # Parse spectrum (4000 floats, 4 bytes each)
+    # Parse spectrum (4551 floats, 4 bytes each)
     spectrum = np.frombuffer(data[index:index + length_spectrum * 4], dtype=np.float32, count=length_spectrum)
     index += length_spectrum * 4
 
@@ -86,11 +86,13 @@ class SpectrumData():
                 # print("All diff values lie between 250 and 255")
                 self.legal_data=1
             else:
-                print("Not all diff values lie between 250 and 255 channel nr: ", self.index)
+                print(f"Unexpected timestamp difference in Spectrometry legailty check: expected: {1}, illegal values: {[x for x in diff if x != 1]}")
                 # print("Elements of diff outside the range [245, 255]:")
                 out_of_range_diff = diff[(diff < 1) | (diff >1)]
                 print(out_of_range_diff)
                 self.legal_data=0
+        else:
+            self.legal_data = 1
 
         return self.legal_data
 
@@ -293,13 +295,12 @@ class ChannelDataContainer():
             if channel == 29:  # TODO: Change to proper spectroscopy channel, and proper handling for device channels
                
                 self.channel_num_values[channel]=nr_of_values
-                print("nr of values", nr_of_values)
-                result_spectrum = parse_spectrum(data)
+                result_spectrum = parse_spectrum(data[index:index+nr_of_values])
                 self.channels[channel].appendData(result_spectrum["spectrum"])
                 self.channels[channel].appendTimestamp(result_spectrum["timestamp"])
                 device_flag = 1
 
-                index += nr_of_values * 4  # parse float
+                index += nr_of_values  # parse float
             
             elif (channel<16): # analog channels
                 
@@ -400,9 +401,11 @@ class ChannelDataContainer():
         for i in range(self.nr_of_channels):
             if (self.channel_num_values[i]>0):
                 if (i==28):
-                    self.channel_fs[i] = (np.round(1/np.mean(np.diff(self.timestamps[i]))*self.channel_num_values[i],0)) 
+                    self.channel_fs[i] = (np.round(1/np.mean(np.diff(self.timestamps[i]))*self.channel_num_values[i],0))
+                elif i == 29:
+                    self.channel_fs[i] = 0
                 else:    
-                    self.channel_fs[i] = (np.round(1/np.mean(np.diff(self.timestamps[i]))*self.channel_num_values[i]/100,0)*100)       
+                    self.channel_fs[i] = (np.round(1/np.mean(np.diff(self.timestamps[i]))*self.channel_num_values[i]/100,0)*100)
         
         return self.channel_fs
     @staticmethod
