@@ -201,7 +201,7 @@ function preparePlot(){
 
 
     console.log("layout: ", layout)
-    createPositionContainer();
+    
     // generate Plot
     Plotly.newPlot("replay-chart", plotData, layout, {staticPlot:true});
 
