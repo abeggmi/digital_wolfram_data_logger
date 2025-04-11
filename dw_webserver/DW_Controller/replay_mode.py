@@ -59,6 +59,8 @@ class ReplayThread():
         while not self._stop_thread.is_set():
             loc = 0
             loc_prev = 0
+
+            spectrometer_next_data_index = 0
             while self._replay_running.is_set():
                                 
                 # reset buffers
@@ -105,10 +107,6 @@ class ReplayThread():
 
                 # Write Data To Send Buffer
                 try:
-                    if len(self.channelDataContainer.channels[29].timestamps) > 0:
-                        spectrometer_ui_ratio = round(len(ChannelDataContainer.channels[2].timestamps) / float(len(self.channelDataContainer.channels[29].timestamps)))
-                    else:
-                        spectrometer_ui_ratio = 0
                     # transform each channel with scale and offset and assign it directly to the send_buffer
                     for ch in self.loggerConfig.channels:
                         # obtain index
@@ -158,10 +156,12 @@ class ReplayThread():
                                 send_buffer.append(data_tmp[i])
                         # print(f"channel {ch_index}, len send data {len(send_buffer)}")
 
-                        if spectrometer_ui_ratio > 0 and self.index % spectrometer_ui_ratio == 0:
-                            send_index = int(self.index / spectrometer_ui_ratio)
-                            send_data = np.float32(self.channelDataContainer.channels[29].spectra[send_index])  # TODO: HARDCODED! Implement proper detection of different devices
-                            self.socketio.emit('update_device_replay', {'data': send_data.tolist(), 'device': "Spectrometer"}, namespace='/test')
+                        if spectrometer_next_data_index < len(self.channelDataContainer.channels[29].sync_timestamps):
+                            sync_timestamp = self.channelDataContainer.channels[29].sync_timestamps[spectrometer_next_data_index]
+                            if sync_timestamp <= self.channelDataContainer.channels[2].timestamps[2*self.index]:
+                                send_data = np.float32(self.channelDataContainer.channels[29].spectra[spectrometer_next_data_index])
+                                self.socketio.emit('update_device_replay', {'data': send_data.tolist(), 'device': "Spectrometer"}, namespace='/test')
+                                spectrometer_next_data_index += 1
                         
                      # append movement and arce length data to send buffer
                     if self.model.mode == 0:

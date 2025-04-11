@@ -60,6 +60,7 @@ class SpectrumData():
     def __init__(self,index):
         self.timestamps = []
         self.spectra= []
+        self.sync_timestamps = []  # timestamp of previous UI data packet, used to synchronize in replay
         self.mon_track_values = []
         self.n_mon_tracks = 0
         self.index = index
@@ -75,6 +76,9 @@ class SpectrumData():
 
     def appendTimestamp (self,timestamp):
         self.timestamps.append(timestamp)
+
+    def appendSyncTimestamp(self, timestamp):
+        self.sync_timestamps.append(timestamp)
 
     def checkLegality(self,lower_bound=780,upper_bound=820):
 
@@ -243,6 +247,7 @@ class ChannelDataContainer():
         counter = 0
         total_time = 0
         device_flag = 0
+        sync_timestamp = 0
         print("parsed data, numBytes : ", num_bytes)
         # print("==========================================================")
         while(index<num_bytes):
@@ -298,11 +303,14 @@ class ChannelDataContainer():
                 result_spectrum = parse_spectrum(data[index:index+nr_of_values])
                 self.channels[channel].appendData(result_spectrum["spectrum"])
                 self.channels[channel].appendTimestamp(result_spectrum["timestamp"])
+                self.channels[channel].appendSyncTimestamp(sync_timestamp)
                 device_flag = 1
 
                 index += nr_of_values  # parse float
             
             elif (channel<16): # analog channels
+                if channel == 2: #sync with current channel
+                    sync_timestamp = timestamp  # set sync timestamp for device data
                 
                 # todo: Remove offset index
                 self.channel_num_values[channel]=nr_of_values
@@ -312,7 +320,7 @@ class ChannelDataContainer():
                 index+=nr_of_values*2
                 self.channels[channel].appendData(result)
                
-            elif(channel==16):  # TODO: Uncomment for measurements, after removing channel remapping above.
+            elif(channel==16):
                 
                 for i in range(16,16+12):
                     self.timestamps[i].append(np.float32(timestamp/10000))
