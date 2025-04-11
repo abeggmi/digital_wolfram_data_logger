@@ -56,11 +56,11 @@ class ReplayThread():
         condition = None
         # initialize location for orbital mode  
         loc = 0
+        # initialize sync index for devices
+        spectrometer_next_data_index = 0
         while not self._stop_thread.is_set():
             loc = 0
             loc_prev = 0
-
-            spectrometer_next_data_index = 0
             while self._replay_running.is_set():
                                 
                 # reset buffers
