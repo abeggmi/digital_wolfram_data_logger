@@ -366,7 +366,7 @@ socket.on('update_data_replay', function(msg) {
         if (position_status==1){
             document.getElementById('idPos').textContent = "acquiring"
         }else{
-            document.getElementById('idPos').textContent = msg.data[nr_of_receive_values-2].toFixed(1);
+            document.getElementById('idPos').textContent = msg.data[nr_of_receive_values-2].toFixed(2);
         }
         
         if (velocity_status==1){
@@ -451,7 +451,7 @@ socket.on('update_data_replay', function(msg) {
                         let lastValue = plotData[channel.index].y[channel.nr_of_points-1];
                         var id = "textCH"+channel.index;
                         textField = document.getElementById(id);
-                        textField.textContent = lastValue.toFixed(1);
+                        textField.textContent = lastValue.toFixed(2);
                     }
                     // console.log("channel: ", channel.index)
                 }else if (channel.index == spectrometer_channel){
@@ -469,7 +469,7 @@ socket.on('update_data_replay', function(msg) {
                     let lastValue = plotData[channel.index].y[channel.nr_of_points-1];
                     var id = "textCH"+channel.index;
                     textField = document.getElementById(id);
-                    textField.textContent = lastValue.toFixed(1);
+                    textField.textContent = lastValue.toFixed(2);
                 }
                
              }

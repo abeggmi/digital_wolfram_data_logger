@@ -445,7 +445,7 @@ socket.on('update_data', function(msg) {
         if (position_status==1){
             document.getElementById('idPos').textContent = "acquiring"
         }else{
-            document.getElementById('idPos').textContent = msg.data[nr_of_receive_values-2].toFixed(1);
+            document.getElementById('idPos').textContent = msg.data[nr_of_receive_values-2].toFixed(2);
         }
         
         if (velocity_status==1){
@@ -523,7 +523,7 @@ socket.on('update_data', function(msg) {
                         let lastValue = plotData[channel.index].y[channel.nr_of_points-1];
                         var id = "textCH"+channel.index;
                         textField = document.getElementById(id);
-                        textField.textContent = lastValue.toFixed(1);
+                        textField.textContent = lastValue.toFixed(2);
                         
                     }
                 }else{
@@ -540,7 +540,7 @@ socket.on('update_data', function(msg) {
                     let lastValue = plotData[channel.index].y[channel.nr_of_points-1];
                     var id = "textCH"+channel.index;
                     textField = document.getElementById(id);
-                    textField.textContent = lastValue.toFixed(1);  
+                    textField.textContent = lastValue.toFixed(2);  
                     
                 }
                     
