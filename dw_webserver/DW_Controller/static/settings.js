@@ -65,8 +65,10 @@ function get_spectrometer_settings(){
     fetch('/get_spectrometer_settings')
     .then(response => response.json())
     .then(data => {
+        console.log("Spectrometer settings update: ", data)
         if (data.message > 0){
             document.getElementById("spectrometer-settings").value = data.message
+            document.getElementById("spectrometer-settings-debug").value = data.message
             return data.message
         } else {
             console.log("Invalid Spectrometer index: ", data.message)
@@ -144,6 +146,31 @@ function spectrometerSettingsSelect() {
       }).then(() => {
         new_index = get_spectrometer_settings();
         if(new_index != selectedSetting){
+            console.log("Setting Spectrometer secipe failed!")
+        } else {
+            console.log("Setting Spectrometer secipe successful!")
+        }
+      });
+}
+
+function spectrometerSettingsInput() {
+    let settings_input = document.getElementById('spectrometer-settings-debug').value
+
+    console.log("Spectrometer Settings set: ", settings_input)
+
+    $.ajax({
+        type: 'POST',
+        url: '/spectrometer_settings_select',
+        data: { textfield: settings_input },
+        success: function(response) {
+            console.log(response);
+        },
+        error: function(error) {
+            console.error('Error:', error);
+        }
+      }).then(() => {
+        new_index = get_spectrometer_settings();
+        if(new_index != settings_input){
             console.log("Setting Spectrometer secipe failed!")
         } else {
             console.log("Setting Spectrometer secipe successful!")

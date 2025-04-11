@@ -465,7 +465,7 @@ class SocketApp:
 
                 response = response.decode('ascii')
                 if len(response) > 0:
-                    settings_index = response.split(',')[-1]
+                    settings_index = int(response.split(',')[-1])
                 else:
                     settings_index = 0
             except Exception as e:
