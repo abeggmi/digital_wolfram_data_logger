@@ -80,11 +80,14 @@ class ConditionTracker():
             print(f"ASQT changed from {self.conditions[-2]['ASQT']} to {self.conditions[-1]['ASQT']}")
             if (self.socketio != None):
                 if (self.conditions[-1]['ASQT']>0):
-                    if (self.conditions[-1]['ASQT']<= 3.5):
+                    if (self.conditions[-1]['ASQT'] == 3):
                         send_string = formatted_time + " " + "Good arc start detected (" + str(self.conditions[-1]['ASQT']) + ")"
                         self.socketio.emit('update_dashboard', {'data': send_string,'color':'#d7f2f3'}, namespace='/test')
-                    elif (self.conditions[-1]['ASQT']> 3.5):
+                    elif (self.conditions[-1]['ASQT'] == 2):
                         send_string = formatted_time + " " + "Bad arc start detected (" + str(self.conditions[-1]['ASQT']) + ")"
+                        self.socketio.emit('update_dashboard', {'data': send_string,'color':'#f1807e'}, namespace='/test')
+                    elif (self.conditions[-1]['ASQT'] == 1):
+                        send_string = formatted_time + " " + "Very Bad arc start detected (" + str(self.conditions[-1]['ASQT']) + ")"
                         self.socketio.emit('update_dashboard', {'data': send_string,'color':'#f1807e'}, namespace='/test')
 
         # check if gci has changed
