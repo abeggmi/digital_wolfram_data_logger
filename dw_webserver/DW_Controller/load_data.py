@@ -179,6 +179,7 @@ class ChannelDataContainer():
     
     def __init__(self, nr_of_channels):
         # print("nr of channels for Channel Data Container", nr_of_channels)
+        self._sync_timestamp = 0
         self.nr_of_channels = nr_of_channels
         self.parsing_error = 0;
         for i in range(nr_of_channels):
@@ -247,7 +248,7 @@ class ChannelDataContainer():
         counter = 0
         total_time = 0
         device_flag = 0
-        sync_timestamp = 0
+        self._sync_timestamp = 0
         print("parsed data, numBytes : ", num_bytes)
         # print("==========================================================")
         while(index<num_bytes):
@@ -303,14 +304,14 @@ class ChannelDataContainer():
                 result_spectrum = parse_spectrum(data[index:index+nr_of_values])
                 self.channels[channel].appendData(result_spectrum["spectrum"])
                 self.channels[channel].appendTimestamp(result_spectrum["timestamp"])
-                self.channels[channel].appendSyncTimestamp(sync_timestamp)
+                self.channels[channel].appendSyncTimestamp(self._sync_timestamp)
                 device_flag = 1
 
                 index += nr_of_values  # parse float
             
             elif (channel<16): # analog channels
                 if channel == 2: #sync with current channel
-                    sync_timestamp = timestamp  # set sync timestamp for device data
+                    self._sync_timestamp = timestamp  # set sync timestamp for device data
                 
                 # todo: Remove offset index
                 self.channel_num_values[channel]=nr_of_values
