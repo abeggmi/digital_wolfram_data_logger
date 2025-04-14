@@ -69,6 +69,7 @@ class SpectrumData():
     def resetBuffer(self):
         self.spectra = []
         self.timestamps = []
+        self.sync_timestamps = []
 
     def appendData(self,item):
         
@@ -252,7 +253,7 @@ class ChannelDataContainer():
         print("parsed data, numBytes : ", num_bytes)
         # print("==========================================================")
         while(index<num_bytes):
-            print("index: ", index)
+            # print("index: ", index)
             # print(f"Start parsing data of length: {len(data)}, index = {index}")
             
             # get channel number
@@ -272,7 +273,7 @@ class ChannelDataContainer():
             if (channel==100): # spectrometer is transferred as channel 100
                 channel=29
 
-            print(f"Parse channel: {channel}")
+            # print(f"Parse channel: {channel}")
 
             
             # print("channel: ", channel)
@@ -280,7 +281,7 @@ class ChannelDataContainer():
             # get number of values
             nr_of_values = bytes_to_int(data,index)
             # print("nr of values :", nr_of_values)
-            print(len(self.channel_num_values))
+            # print(len(self.channel_num_values))
             
             if (channel>=0 and channel<=29):
                 if (self.channel_num_values[channel]>0 and self.channel_num_values[channel]!=nr_of_values):
