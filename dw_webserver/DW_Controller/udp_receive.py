@@ -61,7 +61,7 @@ def udp_receiver():
         
 
         start = time.time()
-        channelDataContainer.runParsing(data, 4122)
+        channelDataContainer.runParsing(data, len(data))
         stop = time.time()
         elapsed_time = stop-start;
 

@@ -36,6 +36,7 @@ class SocketApp:
         self.data_loaded = False
         self.usb_drive = ""
         self.weld_mode = 0 # 0: normal #1: orbital 
+        self.spectrometer_settings = 1  # 1: = HR1055
         
         # status
         self.live_measurement_running = False 
@@ -136,7 +137,7 @@ class SocketApp:
     def register_socket_events(self):
         @self.socketio.on('connect', namespace='/test')
         def handle_connect():
-            print(f'Client connected: {request.sid}')
+            print(f'Client connected')
             emit('update_data', {'sid': request.sid, 'data': 0})  # Initial data on connection
             
      # Home Page
@@ -425,6 +426,68 @@ class SocketApp:
             print("Weld Mode Select!")
             return jsonify({'message': 'Weld Mode Selected!'})
         
+        @self.app.route('/spectrometer_settings_select', methods=['POST'])
+        def spectrometer_settings_select():
+            textfield_value = request.form.get('textfield', '')
+            
+            print("textfield_value", textfield_value)
+            
+            self.spectrometer_settings = int(textfield_value)
+            command_str = f"SET|SPECTROMETER,RECIPE,{self.spectrometer_settings}|\n"
+            print("Command: ", command_str)
+
+            # Open UDP Socket and send start message
+            UDP_IP = "127.0.0.1"
+            UDP_PORT = 8585
+            message_buffer = command_str.encode(encoding="ascii")
+            sock = socket.socket(socket.AF_INET,socket.SOCK_DGRAM)
+            sock.sendto(message_buffer,(UDP_IP,UDP_PORT))
+            
+            # close socket
+            sock.close()  
+           
+            print("Spectrometer Setting Select!")
+            return jsonify({'message': 'Spectrometer Setting Selected!'})
+
+        @self.app.route('/get_spectrometer_settings', methods=['GET'])
+        def get_spectrometer_settings():
+            settings_index = 0
+            command_str = "GET|SPECTROMETER,RECIPE\n"
+
+            UDP_IP = "127.0.0.1"
+            UDP_PORT = 8585
+            message_buffer = command_str.encode(encoding="ascii")
+            sock = socket.socket(socket.AF_INET,socket.SOCK_DGRAM)
+            try:
+                sock.sendto(message_buffer,(UDP_IP,UDP_PORT))
+
+                response = sock.recv(1024)
+
+                response = response.decode('ascii')
+                if len(response) > 0:
+                    settings_index = int(response.split(',')[-1])
+                else:
+                    settings_index = 0
+            except Exception as e:
+                print(f"Error when getting Spectrometer settings: {e}")
+            return jsonify({'message': settings_index})
+        
+        
+        @self.app.route('/scan_devices', methods=['GET'])
+        def scan_devices():
+            command_str = "SCAN\n"
+
+            UDP_IP = "127.0.0.1"
+            UDP_PORT = 8585
+            message_buffer = command_str.encode(encoding="ascii")
+            sock = socket.socket(socket.AF_INET,socket.SOCK_DGRAM)
+            try:
+                sock.sendto(message_buffer,(UDP_IP,UDP_PORT))
+
+                response = sock.recv(1024)
+            except Exception as e:
+                print(f"Error when scanning devices: {e}")
+            return jsonify({'message': 0})
            
         # Get the list of available files
         @self.app.route('/get_toml_files', methods=['GET'])
@@ -521,8 +584,8 @@ class SocketApp:
             UDP_IP = "127.0.0.1"
             UDP_PORT = 8585
             message_buffer = bytearray(b'\x00'*32)
-            message_buffer[:5]=b'start'
-            message_buffer[5:]=filename.encode()
+            message_buffer[:6]=b'START|'
+            message_buffer[6:]=filename.encode()
             sock = socket.socket(socket.AF_INET,socket.SOCK_DGRAM)
             sock.sendto(message_buffer,(UDP_IP,UDP_PORT))
             
@@ -944,7 +1007,7 @@ class SocketApp:
         UDP_IP = "127.0.0.1"
         UDP_PORT = 8585
         message_buffer = bytearray(b'\x00'*32)
-        message_buffer[:4]=b'stop'
+        message_buffer[:4]=b'STOP'
         sock = socket.socket(socket.AF_INET,socket.SOCK_DGRAM)
         sock.sendto(message_buffer,(UDP_IP,UDP_PORT))
         sock.close()

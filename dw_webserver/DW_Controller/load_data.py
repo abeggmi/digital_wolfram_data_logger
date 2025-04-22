@@ -8,6 +8,40 @@ import platform
 from numba import njit
 from DW_Controller.logger_config import LoggerConfig, ChannelConfig
 
+def parse_spectrum(data):
+    length_spectrum = 4551
+    """Extract spectrum data from UDP packet."""
+    index = 0
+
+    # # Parse channel number (1 byte)
+    # channel_nr = data[index]
+    # index += 1
+    # # print(f"Channel: {channel_nr}")
+
+    # nr_of_values = bytes_to_int(data,index)
+    # index += 2
+
+    # Parse timestamp (4 bytes)
+    timestamp = int.from_bytes(data[index:index + 4], byteorder='little', signed=False)
+    index += 4
+
+    # Parse spectrum (4551 floats, 4 bytes each)
+    spectrum = np.frombuffer(data[index:index + length_spectrum * 4], dtype=np.float32, count=length_spectrum)
+    index += length_spectrum * 4
+
+    # Parse monitor track values (50 floats)
+    n_mon_tracks = 50
+    mon_track_values = np.frombuffer(data[index:index + n_mon_tracks * 4], dtype=np.float32, count=n_mon_tracks)
+    index += n_mon_tracks * 4
+
+    # Parse number of monitor tracks (4 bytes, integer)
+    n_mon_tracks = int.from_bytes(data[index:index + 4], byteorder='little', signed=False)
+    index += 4
+
+    # print(f"Received {index} bytes")
+    
+    return {"timestamp": timestamp, "spectrum": spectrum, "mon_track_values": mon_track_values}
+
 def bytes_to_int(data, i):
     # Extract two bytes from the data starting at index i
     byte1 = data[i]
@@ -21,6 +55,51 @@ def bytes_to_int(data, i):
         value -= 65536
 
     return value
+
+class SpectrumData():
+    def __init__(self,index):
+        self.timestamps = []
+        self.spectra= []
+        self.sync_timestamps = []  # timestamp of previous UI data packet, used to synchronize in replay
+        self.mon_track_values = []
+        self.n_mon_tracks = 0
+        self.index = index
+        self.legal_data = 0
+
+    def resetBuffer(self):
+        self.spectra = []
+        self.timestamps = []
+        self.sync_timestamps = []
+
+    def appendData(self,item):
+        
+        self.spectra.append(item)
+
+    def appendTimestamp (self,timestamp):
+        self.timestamps.append(timestamp)
+
+    def appendSyncTimestamp(self, timestamp):
+        self.sync_timestamps.append(timestamp)
+
+    def checkLegality(self,lower_bound=780,upper_bound=820):
+
+        if (len(self.timestamps)>0):
+            diff = np.diff(self.timestamps)
+            self.legal_data = 0;
+
+            if all(x==1 for x in diff):
+                # print("All diff values lie between 250 and 255")
+                self.legal_data=1
+            else:
+                print(f"Unexpected timestamp difference in Spectrometry legailty check: expected: {1}, illegal values: {[x for x in diff if x != 1]}")
+                # print("Elements of diff outside the range [245, 255]:")
+                out_of_range_diff = diff[(diff < 1) | (diff >1)]
+                print(out_of_range_diff)
+                self.legal_data=0
+        else:
+            self.legal_data = 1
+
+        return self.legal_data
 
 
 class ChannelData():
@@ -84,6 +163,14 @@ class ChannelData():
       
 
 class ChannelDataContainer():
+
+    # channel_read_remapping = {
+    #     0: 2,
+    #     1: 3,
+    #     2: 0,
+    #     3: 1,
+    #     2: 16,
+    # }
     
     channels = []
     timestamps = []
@@ -93,11 +180,17 @@ class ChannelDataContainer():
     
     def __init__(self, nr_of_channels):
         # print("nr of channels for Channel Data Container", nr_of_channels)
+        self._sync_timestamp = 0
         self.nr_of_channels = nr_of_channels
         self.parsing_error = 0;
         for i in range(nr_of_channels):
-            self.channels.append(ChannelData(i))
+            if i == 29:
+                self.channels.append(SpectrumData(i))
+            else:
+                self.channels.append(ChannelData(i))
             
+        
+        print("nr_of_channels Channel Data COntainer, ",nr_of_channels)
         for i in range(nr_of_channels):
             self.channel_fs.append(0);
             self.channel_num_values.append(0);
@@ -152,30 +245,50 @@ class ChannelDataContainer():
         
         # print("====================PARSE START===========================")
         
-        index = 0;
-        counter = 0;
-        total_time = 0;
+        index = 0
+        counter = 0
+        total_time = 0
+        device_flag = 0
+        self._sync_timestamp = 0
+        print("parsed data, numBytes : ", num_bytes)
         # print("==========================================================")
         while(index<num_bytes):
+            # print("index: ", index)
+            # print(f"Start parsing data of length: {len(data)}, index = {index}")
             
             # get channel number
             channel = data[index];
+
+  
+            # if channel in self.channel_read_remapping.keys(): 
+            #     channel = self.channel_read_remapping[channel]  # TODO: remove remapping when no longer needed.
+                
+            #     print(f"Remapped channel to: {channel}")
             index += 1;
             
             # ToDo Switch Digital Channel and Oxygen channel to prevent thes post ordering --> channel 17 in python is a digital channel
             if (channel==17):
                 channel=28 # according to config should be oxygen channel
+
+            if (channel==100): # spectrometer is transferred as channel 100
+                channel=29
+
+            # print(f"Parse channel: {channel}")
+
+            
             # print("channel: ", channel)
             
             # get number of values
             nr_of_values = bytes_to_int(data,index)
             # print("nr of values :", nr_of_values)
+            # print(len(self.channel_num_values))
             
-            if (channel>=0 and channel<=28):
+            if (channel>=0 and channel<=29):
                 if (self.channel_num_values[channel]>0 and self.channel_num_values[channel]!=nr_of_values):
                     print("inconsistent data")
             else:
-                print("Error: illegal channel number")
+                print("Error: illegal channel number, channel: ", channel)
+    
                 self.parsing_error = 1;
                 break;
             
@@ -186,8 +299,22 @@ class ChannelDataContainer():
             index+=4;
             
             # print("timestamp: ", timestamp)
+            if channel == 29:  # TODO: Change to proper spectroscopy channel, and proper handling for device channels
+               
+                self.channel_num_values[channel]=nr_of_values
+                result_spectrum = parse_spectrum(data[index:index+nr_of_values])
+                self.channels[channel].appendData(result_spectrum["spectrum"])
+                self.channels[channel].appendTimestamp(result_spectrum["timestamp"])
+                self.channels[channel].appendSyncTimestamp(self._sync_timestamp)
+                device_flag = 1
+
+                index += nr_of_values  # parse float
             
-            if (channel<16): # analog channels
+            elif (channel<16): # analog channels
+                if channel == 2: #sync with current channel
+                    self._sync_timestamp = timestamp  # set sync timestamp for device data
+                
+                # todo: Remove offset index
                 self.channel_num_values[channel]=nr_of_values
                 self.channels[channel].appendTimestamp(timestamp)
                 self.timestamps[channel].append(np.float32(timestamp/10000))
@@ -222,6 +349,8 @@ class ChannelDataContainer():
                 index+=nr_of_values*2;          
             else:
                 print("Error: illegal channel number")
+
+        return device_flag
                 
         # print("====================PARSE STOP===========================")
                 
@@ -282,9 +411,11 @@ class ChannelDataContainer():
         for i in range(self.nr_of_channels):
             if (self.channel_num_values[i]>0):
                 if (i==28):
-                    self.channel_fs[i] = (np.round(1/np.mean(np.diff(self.timestamps[i]))*self.channel_num_values[i],0)) 
+                    self.channel_fs[i] = (np.round(1/np.mean(np.diff(self.timestamps[i]))*self.channel_num_values[i],0))
+                elif i == 29:
+                    self.channel_fs[i] = 0
                 else:    
-                    self.channel_fs[i] = (np.round(1/np.mean(np.diff(self.timestamps[i]))*self.channel_num_values[i]/100,0)*100)       
+                    self.channel_fs[i] = (np.round(1/np.mean(np.diff(self.timestamps[i]))*self.channel_num_values[i]/100,0)*100)
         
         return self.channel_fs
     @staticmethod
@@ -312,7 +443,7 @@ def load_data(file_path):
 
     num_bytes = len(data)
     
-    channelDataContainer = ChannelDataContainer(29)
+    channelDataContainer = ChannelDataContainer(30)
 
     channelDataContainer.runParsing(data,num_bytes)
 
@@ -371,7 +502,7 @@ def load_data_old(file_path):
     # voltage_values= signal.decimate(voltage_values, 4)/2500
     # current_values = signal.decimate(current_values, 4)/2500
 
-    channelDataContainer = ChannelDataContainer(29)
+    channelDataContainer = ChannelDataContainer(30)
     
     for i in range(len(voltage_values)):
         channelDataContainer.dataCH2.append(voltage_values[i])

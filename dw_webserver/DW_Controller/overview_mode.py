@@ -24,7 +24,7 @@ class OverviewMode():
         self.conditionTracker = ConditionTracker(model,self.socketio)
         
         # channel data container
-        self.channelDataContainer = ChannelDataContainer(self.loggerConfig.nr_of_channels)
+        self.channelDataContainer = ChannelDataContainer(30)          # TODO will be replcaed as soon as channel dataa and device is streamed seperately. self.loggerConfig.nr_of_channels) #self.loggerConfig.nr_of_channels
         self.voltage_data = None
         self.current_data = None
         self.motor_voltage = None
