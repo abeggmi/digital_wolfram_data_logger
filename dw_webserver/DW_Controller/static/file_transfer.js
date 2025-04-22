@@ -2,7 +2,22 @@
 var socket = io.connect('http://' + document.domain + ':' + location.port + '/test');
 
 socket.on('connect', function() {
-    console.log('Connected to server');
+    console.log('Connected to server on session: ', socket.id);
+});
+
+socket.on("/file_transfer_progress", function(response) {
+    let success_progress = response.data.success * 100
+    let error_progress = response.data.error * 100
+    let progress_msg = `Download progress: ${(success_progress + error_progress).toFixed(2)}%`
+
+    console.log("File transfer %d % successful, with %d % errors.", success_progress, error_progress)
+    $("#file_transfer_progress_bar_sucess").attr('aria-valuenow', success_progress).css('width', success_progress+'%');
+    $("#file_transfer_progress_bar_error").attr('aria-valuenow', error_progress).css('width', error_progress+'%');
+
+    $("#file_transfer_progress_label").text(progress_msg);
+    if (error_progress > 0){
+        $("#file_transfer_info_text").text("Failed to download Files:\n" + response.data.error_files.join("\n"))
+    }
 });
 
 window.onload = function() {

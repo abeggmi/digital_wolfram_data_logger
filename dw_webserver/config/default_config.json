@@ -1,0 +1,5 @@
+{
+    "channel_configuration": "config/config.toml",
+    "specification": "config/specification.toml",
+    "upload_folder": "/home/isc/temp"
+}

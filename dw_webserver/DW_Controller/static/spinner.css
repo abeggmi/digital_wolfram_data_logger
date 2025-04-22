@@ -1,0 +1,28 @@
+#spinner-container {
+    position: fixed; /* Stay in place */
+    top: 0;
+    left: 0;
+    width: 100vw; /* Full width of the viewport */
+    height: 100vh; /* Full height of the viewport */
+    background-color: rgba(0, 0, 0, 0.5); /* Black background with transparency */
+    z-index: 9999; /* On top of all other content */
+    display: flex; /* Flexbox for centering */
+    justify-content: center; /* Center horizontally */
+    align-items: center; /* Center vertically */
+    display: none; /* Hidden by default */
+}
+
+/* Simple CSS Spinner */
+.spinner {
+    border: 8px solid #f3f3f3;
+    border-top: 8px solid #097479;
+    border-radius: 50%;
+    width: 60px; /* Width of the spinner */
+    height: 60px; /* Height of the spinner */
+    animation: spin 1s linear infinite; /* Animation */
+}
+
+@keyframes spin {
+    0% { transform: rotate(0deg); }
+    100% { transform: rotate(360deg); }
+}

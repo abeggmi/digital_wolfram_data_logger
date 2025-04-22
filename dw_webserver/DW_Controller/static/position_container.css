@@ -1,0 +1,73 @@
+* {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+  }
+
+  /* Container for the columns */
+  .position-container {
+    display: flex;
+    width: 100%;
+    /* height: 400px; Set a fixed height (adjust as needed) */
+    overflow: auto; /* Enable scroll if content overflows */
+    visibility: hidden; /* Hide the container by default */
+    margin-top: 20px;
+  }
+
+  /* Left column, with two equal horizontal sections */
+  .left-column {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+  }
+  
+  .left-section {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid #ccc;
+  }
+
+.right-column {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid #ccc;
+  }
+
+  .right-section {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    border: 0px solid #ccc;
+  }
+
+  
+
+  /* Styling for labels and values */
+  .label {
+    font-size: 1rem;
+    color: #474747;
+    font-weight: bold;
+    text-align: center; /* Center-align the label text */
+  }
+
+   /* Styling to move the unit to the second line */
+   .unit {
+    display: block; /* Forces the unit onto a new line */
+    font-size: 0.8rem; /* Optional: Make the unit slightly smaller */
+    }
+  .value {
+    font-size: 1rem;
+  }
+
+  /* Right column */
+  .right-column {
+    flex: 1;
+  }

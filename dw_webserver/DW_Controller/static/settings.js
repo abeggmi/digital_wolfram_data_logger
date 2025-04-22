@@ -1,13 +1,15 @@
 
 var channelDataArray=[] // data container for channel information
 var weld_mode = 0;      // weld mode variable: 0 = normal mode, 1 = orbital mode
+var axisDataArray = []  // data container for axis information
 
 document.getElementById('btnSaveConfig').addEventListener('click', saveConfiguration); // button events
+document.getElementById('btnSaveConfigAxis').addEventListener('click', saveConfigurationAxis); // button events
 document.getElementById('btnLoadConfig').addEventListener('click', loadConfig);
 
 
 class ChannelData{
-    constructor(index, name, signal_type, range_lower, range_upper, scale, offset, fs, resample_factor, active){
+    constructor(index, name, signal_type, range_lower, range_upper, scale, offset, fs, resample_factor, active,axis){
         this.index = index
         this.name = name
         this.signal_type = signal_type
@@ -18,6 +20,16 @@ class ChannelData{
         this.fs = fs
         this.resample_factor = resample_factor
         this.activated = active
+        this.axis = axis
+    }
+ }
+
+ class AxisData{
+    constructor(index, name,  range_lower, range_upper, active){
+        this.name = name
+        this.range_lower = range_lower
+        this.range_upper = range_upper
+        this.activated = active
     }
  }
 
@@ -27,8 +39,26 @@ window.onload = function() {
     console.log("Settings Page Loaded")
     get_channel_info();         // get channel information from server
     fetchAvailableTomlFiles(); // fetch available toml files from server
+    get_plot_settings();        // get plot settings from server
  
+
+    
 };
+
+function get_plot_settings(){
+    fetch('/get_plot_settings')
+    .then(response => response.json())
+    .then(data => {
+        console.log("Plot Settings",data);
+        data.message.axis.forEach((axis)=> axisDataArray.push(new AxisData(axis.index,axis.name,axis.range_lower,axis.range_upper,axis.active)));
+        console.log("Axis Data Array",axisDataArray);
+        createAxesTable();
+        
+    })
+    .catch(error => {
+        console.error('Error fetching data:', error);
+    });
+}
 
 
 // get current channel information from server
@@ -50,7 +80,7 @@ function get_channel_info(){
 
         // fill table with channel configuration information
         channelDataArray = []; // reset channel data array
-        data.channels.forEach((channel)=> channelDataArray.push(new ChannelData(channel.channel_index,channel.name,channel.signal_type,channel.range_lower,channel.range_upper,channel.scale,channel.offset,channel.fs,channel.resample_factor, channel.active)));
+        data.channels.forEach((channel)=> channelDataArray.push(new ChannelData(channel.channel_index,channel.name,channel.signal_type,channel.range_lower,channel.range_upper,channel.scale,channel.offset,channel.fs,channel.resample_factor, channel.active,channel.axis)));
         console.log("Channel Data Array",channelDataArray);
 
         loadChannels();
@@ -87,6 +117,32 @@ function clearTable() {
     channelsTbody.innerHTML = ''; // Clear all rows
 }
 
+function createAxesTable(){
+    console.log("Creating Axes Table")
+    const channelsTbody = document.querySelector('#axes tbody');
+
+    axisDataArray.forEach((axis,index) => {
+        const row = document.createElement('tr');
+
+        row.innerHTML = `
+            <td>${index}</td>
+            <td><input type="checkbox" id="axisActivated${index}" ${axis.activated ? 'checked' : ''}></td> <!-- Checkbox for Activation -->
+            <td><input type="text" id="axisName${index}" value="${axis.name}" required></td>
+            <td><input type="text" id="axisRangeLower${index}" value="${axis.range_lower}" required></td>
+            <td><input type="text" id="axisRangeUpper${index}" value="${axis.range_upper}" required></td>
+
+        `;
+
+        channelsTbody.appendChild(row);
+
+        document.getElementById(`axisName${index}`).addEventListener('input', handleInputChange);
+        document.getElementById(`axisRangeLower${index}`).addEventListener('input', handleInputChange);
+        document.getElementById(`axisRangeUpper${index}`).addEventListener('input', handleInputChange);
+        document.getElementById(`axisActivated${index}`).addEventListener('change', handleInputChange);
+
+    });
+}
+
 // Load the channels into the table
 function loadChannels() {
     clearTable();
@@ -107,6 +163,14 @@ function loadChannels() {
             <td><input type="text" id="offset${index}" value="${channel.offset}" required></td>
             <td><input type="text" id="fs${index}" value="${channel.fs}" readonly></td>
             <td><input type="number" id="resampleFactor${index}" value="${channel.resample_factor}" readonly></td>
+            <td>
+                <select id="axisIndex${index}">
+                    <option value="0" ${channel.axis === 0 ? 'selected' : ''}>0</option>
+                    <option value="1" ${channel.axis === 1 ? 'selected' : ''}>1</option>
+                    <option value="2" ${channel.axis === 2 ? 'selected' : ''}>2</option>
+                    <option value="3" ${channel.axis === 3 ? 'selected' : ''}>3</option>
+                </select>
+            </td>
 
         `;
 
@@ -116,6 +180,7 @@ function loadChannels() {
         document.getElementById(`scale${index}`).addEventListener('input', handleInputChange);
         document.getElementById(`offset${index}`).addEventListener('input', handleInputChange);
         document.getElementById(`activated${index}`).addEventListener('change', handleInputChange);
+        document.getElementById(`axisIndex${index}`).addEventListener('change', handleInputChange);
 
     });
 }
@@ -144,6 +209,7 @@ function resetBackgroundColors() {
         document.getElementById(`name${index}`).classList.remove('changed');
         document.getElementById(`scale${index}`).classList.remove('changed');
         document.getElementById(`offset${index}`).classList.remove('changed');
+        document.getElementById(`axisIndex${index}`).classList.remove('changed');
         document.getElementById(`activated${index}`).classList.remove('changed');
         checkbox = document.getElementById(`activated${index}`)
         // check if checkbox is checked
@@ -153,6 +219,61 @@ function resetBackgroundColors() {
             checkbox.style.backgroundColor='lightgray';
         }
     });
+}
+
+// Function to reset the background color to its original state after saving the configuration
+function resetBackgroundColorsAxes() {
+    axisDataArray.forEach((_, index) => {
+        document.getElementById(`axisName${index}`).classList.remove('changed');
+        document.getElementById(`axisRangeUpper${index}`).classList.remove('changed');
+        document.getElementById(`axisRangeLower${index}`).classList.remove('changed');
+        document.getElementById(`axisActivated${index}`).classList.remove('changed');
+        checkbox = document.getElementById(`axisActivated${index}`)
+        // check if checkbox is checked
+        if (checkbox.checked){
+            checkbox.style.backgroundColor = "#097479";
+        }else{
+            checkbox.style.backgroundColor='lightgray';
+        }
+    });
+}
+
+// save configuration as toml file on server
+function saveConfigurationAxis() {
+    let configLines = '';
+
+    axisDataArray.forEach((axis, index) => {
+        const name = document.getElementById(`axisName${index}`).value;
+        const rangeLower = document.getElementById(`axisRangeLower${index}`).value;
+        const rangeUpper = document.getElementById(`axisRangeUpper${index}`).value;
+        activated = document.getElementById(`axisActivated${index}`).checked;
+        if (activated==true){
+            activated = 1;
+        }else{
+            activated = 0;
+        }
+        // Generate the line for TOML format
+        const line = `[[axis]]\nindex = ${index}\nname = "${name}"\nrange_lower = ${rangeLower}\nrange_upper = ${rangeUpper} \nactive = ${activated}\n\n`;
+        configLines += line;
+    });
+
+    // send generated toml string to server where it will be saved as configName.toml
+    $.ajax({
+        type: 'POST',
+        url: '/set_config_axes',
+        data: { config: configLines },
+        success: function(response) {
+            console.log(response);
+
+        },
+        error: function(error) {
+            console.error('Error:', error);
+        }
+    });
+
+    // Reset the background colors --> indicates that changes where saved
+    resetBackgroundColorsAxes();
+
 }
 
 // save configuration as toml file on server
@@ -173,8 +294,10 @@ function saveConfiguration() {
         }else{
             activated = 0;
         }
+        const axisNr = document.getElementById(`axisIndex${index}`).value;
+        console.log("axis nr: ", axisNr);
         // Generate the line for TOML format
-        const line = `[[channel]]\nindex = ${channel.index}\nname = "${name}"\nsignal_type = "${signalType}"\nrange_lower = ${rangeLower}\nrange_upper = ${rangeUpper}\nscale = ${scale}\noffset = ${offset}\nfs = ${channel.fs}\nresample_factor = ${resampleFactor}\nactive = ${activated}\n\n`;
+        const line = `[[channel]]\nindex = ${channel.index}\nname = "${name}"\nsignal_type = "${signalType}"\nrange_lower = ${rangeLower}\nrange_upper = ${rangeUpper}\nscale = ${scale}\noffset = ${offset}\nfs = ${channel.fs}\nresample_factor = ${resampleFactor}\nactive = ${activated}\naxis = ${axisNr}\n\n`;
         configLines += line;
     });
 

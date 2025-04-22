@@ -4,11 +4,12 @@ name = "CH0"
 signal_type="analog"
 range_lower = -10
 range_upper = 10
-scale = 0.0004
+scale = 0.00032786885
 offset = 0
 fs = 400
 resample_factor = 1
 active = 0
+axis = 2
 
 
 [[channel]]
@@ -17,11 +18,12 @@ name = "CH1"
 signal_type="analog"
 range_lower = -10
 range_upper = 10
-scale = 0.0004
+scale = 0.00032786885
 offset = 0
 fs = 400
 resample_factor = 1
 active = 0
+axis = 2
 
 [[channel]]
 index = 2
@@ -34,6 +36,7 @@ offset = -170.76124567474048442906574394464
 fs = 40000
 resample_factor = 4
 active = 1
+axis = 0
 
 [[channel]]
 index = 3
@@ -46,6 +49,8 @@ offset = 0
 fs = 40000
 resample_factor = 4
 active = 1
+axis = 1
+
 
 [[channel]]
 index = 4
@@ -53,11 +58,12 @@ name = "CH4"
 signal_type="analog"
 range_lower = -10
 range_upper = 10
-scale = 0.0004
+scale = 0.00032786885
 offset = 0
 fs = 400
 resample_factor = 1
 active = 0
+axis = 2
 
 [[channel]]
 index = 5
@@ -65,11 +71,12 @@ name = "CH5"
 signal_type="analog"
 range_lower = -10
 range_upper = 10
-scale = 0.0004
+scale = 0.00032786885
 offset = 0
 fs = 0
 resample_factor = 1
 active = 0
+axis = 2
 
 [[channel]]
 index = 6
@@ -77,11 +84,12 @@ name = "CH6"
 signal_type="analog"
 range_lower = 0
 range_upper = 10
-scale = 0.0004
+scale = 0.00032786885
 offset = 0
 fs = 0
 resample_factor = 1
 active = 0
+axis = 2
 
 [[channel]]
 index = 7
@@ -89,11 +97,12 @@ name = "CH7"
 signal_type="analog"
 range_lower = -10
 range_upper = 10
-scale = 0.0004
+scale = 0.00032786885
 offset = 0
 fs = 400
 resample_factor = 1
 active = 0
+axis = 2
 
 [[channel]]
 index = 8
@@ -101,11 +110,12 @@ name = "CH8"
 signal_type="analog"
 range_lower = -10
 range_upper = 10
-scale = 0.0004
+scale = 0.00032786885
 offset = 0
 fs = 400
 resample_factor = 1
 active = 0
+axis = 2
 
 [[channel]]
 index = 9
@@ -113,11 +123,12 @@ name = "Endswitch"
 signal_type="analog"
 range_lower = -50
 range_upper = 50
-scale = 0.0004
+scale = 0.00163934425
 offset = 0
 fs = 400
 resample_factor = 1
 active = 1
+axis = 2
 
 [[channel]]
 index = 10
@@ -125,11 +136,12 @@ name = "CH10"
 signal_type="analog"
 range_lower = -10
 range_upper = 10
-scale = 0.0004
+scale = 0.0004182000638265306
 offset = 0
-fs = 0
+fs = 40000
 resample_factor = 4
 active = 0
+axis = 2
 
 [[channel]]
 index = 11
@@ -137,11 +149,12 @@ name = "Motor V"
 signal_type="analog"
 range_lower = -50
 range_upper = 50
-scale = 0.002
+scale = 0.0020833
 offset = 0
 fs = 40000
 resample_factor = 4
 active = 1
+axis = 0
 
 [[channel]]
 index = 12
@@ -149,11 +162,12 @@ name = "Motor I"
 signal_type="analog"
 range_lower = -10
 range_upper = 10
-scale = 0.0004
+scale = 0.00032786885
 offset = 0
 fs = 400
 resample_factor = 1
 active = 1
+axis = 2
 
 [[channel]]
 index = 13
@@ -161,11 +175,12 @@ name = "CH13"
 signal_type="analog"
 range_lower = -10
 range_upper = 10
-scale = 0.0004
+scale = 0.00032786885
 offset = 0
 fs = 0
 resample_factor = 1
 active = 0
+axis = 2
 
 [[channel]]
 index = 14
@@ -173,11 +188,12 @@ name = "CH14"
 signal_type="analog"
 range_lower = -10
 range_upper = 10
-scale = 0.0004
+scale = 0.00032786885
 offset = 0
 fs = 0
 resample_factor = 1
 active = 0
+axis = 2
 
 [[channel]]
 index = 15
@@ -185,11 +201,12 @@ name = "Tacho"
 signal_type="analog"
 range_lower = -10
 range_upper = 10
-scale = 0.0004
+scale = 0.00032786885
 offset = 0
 fs = 400
 resample_factor = 1
 active = 1
+axis = 0
 
 [[channel]]
 index = 16
@@ -202,6 +219,7 @@ offset = 0
 fs = 0
 resample_factor = 1
 active = 0
+axis = 2
 
 [[channel]]
 index = 17
@@ -214,6 +232,7 @@ offset = 0
 fs = 400
 resample_factor = 1
 active = 0
+axis = 2
 
 [[channel]]
 index = 18
@@ -226,6 +245,7 @@ offset = 0
 fs = 400
 resample_factor = 1
 active = 0
+axis = 2
 
 [[channel]]
 index = 19
@@ -238,6 +258,7 @@ offset = 0
 fs = 400
 resample_factor = 1
 active = 0
+axis = 2
 
 [[channel]]
 index = 20
@@ -250,6 +271,7 @@ offset = 0
 fs = 0
 resample_factor = 1
 active = 0
+axis = 2
 
 [[channel]]
 index = 21
@@ -262,6 +284,7 @@ offset = 0
 fs = 400
 resample_factor = 1
 active = 0
+axis = 2
 
 [[channel]]
 index = 22
@@ -274,6 +297,7 @@ offset = 0
 fs = 0
 resample_factor = 1
 active = 0
+axis = 2
 
 [[channel]]
 index = 23
@@ -286,6 +310,7 @@ offset = 0
 fs = 0
 resample_factor = 1
 active = 0
+axis = 2
 
 [[channel]]
 index = 24
@@ -298,6 +323,7 @@ offset = 0
 fs = 0
 resample_factor = 1
 active = 0
+axis = 2
 
 [[channel]]
 index = 25
@@ -310,6 +336,7 @@ offset = 0
 fs = 0
 resample_factor = 1
 active = 0
+axis = 2
 
 [[channel]]
 index = 26
@@ -322,6 +349,7 @@ offset = 0
 fs = 0
 resample_factor = 1
 active = 0
+axis = 2
 
 [[channel]]
 index = 27
@@ -334,6 +362,7 @@ offset = 0
 fs = 0
 resample_factor = 1
 active = 0
+axis = 2
 
 [[channel]]
 index = 28
@@ -346,6 +375,7 @@ offset = 0
 fs = 5
 resample_factor = 1
 active = 1
+axis = 3
 
 
 

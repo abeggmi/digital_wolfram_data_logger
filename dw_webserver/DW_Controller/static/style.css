@@ -48,6 +48,10 @@ input[readonly] {
   background-color: lightcoral; /* Light red color */
 }
 
+.sticky-top {
+  top: 90px;
+}
+
 input[type="checkbox"]:checked {
   background: #097479;
   color: white;
@@ -429,6 +433,10 @@ background-size:60%;
 border:1px solid #C9C9C9;
 -webkit-border-radius: 4px;
 border-radius: 4px;
+}
+
+.progress {
+  margin: 5px;
 }
 
 .status-header {

@@ -1,4 +1,3 @@
-
 import struct
 import matplotlib.pyplot as plt
 import numpy as np
@@ -46,6 +45,10 @@ class ChannelData():
     def appendTimestamp (self,timestamp):
         self.timestamps.append(timestamp)
         
+    def scaleChannel(self,scale,offset):
+        
+        self.data = np.float32(self.data)*scale+offset
+        
     def checkLegality(self,lower_bound=245,upper_bound=255):
         
         if (len(self.timestamps)>0):
@@ -68,6 +71,12 @@ class ChannelData():
 
         return self.legal_data
     
+    def getElapsedTime(self):
+        if (len(self.timestamps)==0):
+            return 0;
+        else:
+            return np.float32(self.timestamps[-1]-self.timestamps[0])/10000
+    
     def transformData(self,scale, offset): # transform data from adc value to voltage value (float) with scale and offset
         
         return np.float32(self.data)*scale+offset
@@ -81,9 +90,11 @@ class ChannelDataContainer():
     channel_fs = []
     channel_num_values = []
     
+    
     def __init__(self, nr_of_channels):
         # print("nr of channels for Channel Data Container", nr_of_channels)
         self.nr_of_channels = nr_of_channels
+        self.parsing_error = 0;
         for i in range(nr_of_channels):
             self.channels.append(ChannelData(i))
             
@@ -102,8 +113,8 @@ class ChannelDataContainer():
         for ch in self.channels:
 
             if ch.index==28:
-                lower_bound = 1950
-                upper_bound = 2050
+                lower_bound = 1900
+                upper_bound = 2100
             else:
                 lower_bound = 150
                 upper_bound = 350
@@ -126,6 +137,15 @@ class ChannelDataContainer():
             self.channel_fs.append(0.0);
             self.channel_num_values.append(0);
             self.timestamps.append([])
+            
+    def resetChannel(self, index):
+        self.channels[index].resetBuffer()
+        self.parsing_error = 0;
+        
+    
+        
+
+        
         
 
     def runParsing(self, data, num_bytes):
@@ -150,10 +170,14 @@ class ChannelDataContainer():
             # get number of values
             nr_of_values = bytes_to_int(data,index)
             # print("nr of values :", nr_of_values)
-
-
-            if (self.channel_num_values[channel]>0 and self.channel_num_values[channel]!=nr_of_values):
-                print("inconsistent data")
+            
+            if (channel>=0 and channel<=28):
+                if (self.channel_num_values[channel]>0 and self.channel_num_values[channel]!=nr_of_values):
+                    print("inconsistent data")
+            else:
+                print("Error: illegal channel number")
+                self.parsing_error = 1;
+                break;
             
             index+=2;
             
@@ -216,7 +240,7 @@ class ChannelDataContainer():
         # sync data : remove all data that occur more than 12ms before the max timesamp
         for i in range(self.nr_of_channels):
             if (len(self.channels[i].timestamps)>0):
-                while (self.channels[i].timestamps[0]<(max_timestamp-50)):
+                while (self.channels[i].timestamps[0]<(max_timestamp-125)):
                     
                     # pop first timestamp elemnts
                     self.channels[i].timestamps.pop(0);
