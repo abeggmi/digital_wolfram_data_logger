@@ -1,0 +1,62 @@
+[[parameter]]
+index = 0
+active = 0
+name = "Low Pulse Voltage"
+expected_value = 20
+required_precision = 1
+
+[[parameter]]
+index = 1
+active = 0
+name = "High Pulse Voltage"
+expected_value = 50
+required_precision = 2.5
+
+[[parameter]]
+index = 2
+active = 0
+name = "Low Pulse Current"
+expected_value = 50
+required_precision = 2.5
+
+[[parameter]]
+index = 3
+active = 0
+name = "High Pulse Current"
+expected_value = 250
+required_precision = 12.5
+
+[[parameter]]
+index = 4
+active = 0
+name = "Low Pulse Time"
+expected_value = 0.1
+required_precision = 0.005
+
+[[parameter]]
+index = 5
+active = 0
+name = "High Pulse Time"
+expected_value = 0.02
+required_precision = 0.01
+
+[[parameter]]
+index = 6
+active = 1
+name = "Voltage"
+expected_value = 10
+required_precision = 0.05
+
+[[parameter]]
+index = 7
+active = 1
+name = "Current"
+expected_value = 0.1
+required_precision = 0.005
+
+[[parameter]]
+index = 8
+active = 1
+name = "velocity"
+expected_value = 0.1
+required_precision = 0.005

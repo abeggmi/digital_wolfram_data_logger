@@ -149,7 +149,7 @@ function preparePlot(){
         if (channelDataArray[i].active==1){
             switchContainerArray.push(createSwitchContainer(i, colormap[i],channelDataArray[i].name));
             var idElement = "textCH"+i;
-            infoContainerArray.push(createInfoContainer(i,idElement,channelDataArray[i].name, "col-3"))
+            infoContainerArray.push(createInfoContainer(i,idElement,channelDataArray[i].name, "col-12"))
             counter+=1;
             // Append the switch container  and infocontainer to corresponding to a parent element
             document.getElementById("plotSettings").appendChild(switchContainerArray[switchContainerArray.length-1]);
@@ -607,6 +607,16 @@ socket.on('update_status_AUA', function(msg) {
         updateLampColor(lamp,2);
     }else {
         updateLampColor(lamp,0);
+    }
+});
+
+socket.on('update_status_SPC', function(msg) {
+
+    var lamp = document.getElementById("statusLampSPC");
+    if ([0, 1].includes(msg.data)){
+        updateLampColor(lamp,msg.data);
+    }else{
+        updateLampColor(lamp,2);
     }
 });
 

@@ -24,11 +24,7 @@ delay = 0.025/replay_speed
 mode =0            # 0: normal, 1: orbital
 # load data
 #file_path = r'C:/Daten/DigitalWolfram/TestData/Sequencing/MultipleSection/240823165720_Weirdo.bin'
-#file_path = r'C:/Daten/DigitalWolfram/TestData/Sequencing/MultipleSection/Measurements/241128105508_30sec_0.5Hz 1.bin'   #HF
-#file_path = r'C:/Daten/DigitalWolfram/TestData/Sequencing/MultipleSection/Measurements/241011134854_111024_01_01.bin'   #HF
-file_path = r'C:/Daten/DigitalWolfram/TestData/Messungen_11.10/Messungen_11.10/250131142947_Non_Puls_Test_1.bin' 
-#file_path = r'C:/Daten/DigitalWolfram/TestData/Messungen_11.10/Messungen_11.10/241011142925_111024_03_03.bin' 
-#file_path = r'C:/Daten/DigitalWolfram/TestData/Sequencing/MultipleSection/Measurements/241011150048_111024_03_04.bin'   #TS
+file_path = r'C:/Users/with/Documents/DigitalWolfram/Test Data/240219113156_pulsed1.bin'
 
 
 start = time.time()
@@ -49,7 +45,7 @@ loggerConfig = LoggerConfig(config)
 
 # create model object
 dummy_config = {}
-model = DWModel(dummy_config)
+model = DWModel(dummy_config, {})
 
 
 print(len(channelDataContainer.channels[2].data)//1000)

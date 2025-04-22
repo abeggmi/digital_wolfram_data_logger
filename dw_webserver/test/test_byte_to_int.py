@@ -3,6 +3,7 @@ import secrets
 from byte_to_int import bytes_to_int
 import numpy as np
 
+
 class TestByteToIntFunction(TestCase):
     def setUp(self)->None:
         pass
@@ -16,4 +17,5 @@ class TestByteToIntFunction(TestCase):
         
         np.testing.assert_equal(bytes_to_int(random_bytes, 0), int.from_bytes(random_bytes, 'little', signed=True))
         
+
         

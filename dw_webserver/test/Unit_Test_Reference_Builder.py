@@ -30,7 +30,7 @@ print("legality: ", channelDataContainer.checkLegality())
 
 
 # laod configuration
-with open("config.toml", 'r') as f:
+with open("config/config.toml", 'r') as f:
     config = toml.load(f)
      
 # create logger config
@@ -40,7 +40,7 @@ loggerConfig = LoggerConfig(config)
 
 # create model object
 dummy_config = {}
-model = DWModel(dummy_config)
+model = DWModel(dummy_config, {})
 
 
 print(len(channelDataContainer.channels[2].data)//1000)

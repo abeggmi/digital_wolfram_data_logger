@@ -18,7 +18,7 @@ class TestNonOrbitalMode(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         # Define relative paths for config and test data
-        cls.config_path = os.path.join(os.path.dirname(__file__), '../config.toml')
+        cls.config_path = os.path.join(os.path.dirname(__file__), '../config/config.toml')
         cls.file_path = os.path.join(os.path.dirname(__file__), 'Test_Reference/nonOribtal/241011150048_111024_03_04.bin')
         cls.reference_file_1run = os.path.join(os.path.dirname(__file__), 'Test_Reference/nonOribtal/orbital_100s_puls_turb_1run.json')
         cls.reference_file_2run = os.path.join(os.path.dirname(__file__), 'Test_Reference/nonOribtal/orbital_100s_puls_turb_2run.json')
@@ -33,7 +33,7 @@ class TestNonOrbitalMode(unittest.TestCase):
 
     def setUp(self):
         # Create a fresh DWModel instance for each test
-        self.model = DWModel(config={})
+        self.model = DWModel(config={}, specification={})
         self.model.setMode(0)
 
     def run_test(self, number_of_repeats, reference_file):
@@ -117,7 +117,7 @@ class TestNonOrbitalMode(unittest.TestCase):
         diff = DeepDiff(
             generated_output, 
             reference_output, 
-            significant_digits=2,  # Compare floats up to 2 significant digits
+            significant_digits=3,  # Compare floats up to 3 significant digits
         )
 
         # If differences exist, fail the test and print details

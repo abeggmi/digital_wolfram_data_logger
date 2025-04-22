@@ -157,7 +157,7 @@ function preparePlot(){
         if (channelDataArray[i].active==1){
             switchContainerArray.push(createSwitchContainer(i, colormap[i],channelDataArray[i].name));
             var idText = "textCH"+i;
-            infoContainerArray.push(createInfoContainer(i,idText,channelDataArray[i].name, "col-3"))
+            infoContainerArray.push(createInfoContainer(i,idText,channelDataArray[i].name, "col-12"))
             counter+=1;
 
             // Append the switch container  and infocontainer to corresponding to a parent element
@@ -555,9 +555,6 @@ socket.on('update_status', function(msg) {
     console.log("status", msg.data);
     // Hide spinner
     document.getElementById("spinner-container").style.display = "none";
-
-
-
 });
 
 
@@ -609,6 +606,19 @@ socket.on('update_status_AUA', function(msg) {
         updateLampColor(lamp,2);
     }else {
         updateLampColor(lamp,0);
+    }
+});
+
+socket.on('update_status_SPC', function(msg) {
+
+    var lamp = document.getElementById("statusLampSPC");
+    console.log("SPC lamp update: ", msg.data)
+    if ([0, 1].includes(msg.data)){
+        console.log("SPC lamp set to: ", msg.data)
+        updateLampColor(lamp,msg.data);
+    }else{
+        console.log("SPC lamp set to: ", 2)
+        updateLampColor(lamp,2);
     }
 });
 
@@ -756,6 +766,8 @@ function resetAll(){
      lamp = document.getElementById("statusLampAUA");
      updateLampColor(lamp,0);
      lamp = document.getElementById("statusLampTUR");
+     updateLampColor(lamp,0);
+     lamp = document.getElementById("statusLampSPC");
      updateLampColor(lamp,0);
 }
 

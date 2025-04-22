@@ -1,10 +1,9 @@
-
+import eventlet
 
 from flask import Flask, render_template, request, jsonify
 from flask_socketio import SocketIO, emit
-import signal
-import sys
 import socket
+import json
 from DW_Controller.live_mode import LiveThread
 from DW_Controller.replay_mode import ReplayThread
 from DW_Controller.overview_mode import OverviewMode
@@ -14,10 +13,11 @@ from DW_Controller.load_data import file_created_before
 import psutil, shutil
 import toml
 from DW_Controller.logger_config import LoggerConfig
+from DW_Controller.logger_specification import LoggerSpecification
 import re
 
 class SocketApp:
-    def __init__(self, model,upload_folder, config):
+    def __init__(self, model,upload_folder, config, spec):
         
         self.model = model
         
@@ -28,6 +28,8 @@ class SocketApp:
         
         # get configuration
         self.loggerConfig = LoggerConfig(config)
+
+        self.loggerSpecification = LoggerSpecification(spec)
         
         # parameters
         self.sensor = "Roman"
@@ -52,6 +54,9 @@ class SocketApp:
         
         # register socket events - file transfer
         self.register_socket_events_file_transfer()
+        
+        # register socket events - specifications
+        self.register_socket_events_specifications()
         
         # register socket events - settings
         self.register_socket_events_settings()
@@ -111,6 +116,10 @@ class SocketApp:
         @self.app.route('/overview')
         def overview():
             return render_template('overview.html')
+        
+        @self.app.route('/specifications')
+        def specifications():
+            return render_template('specifications.html')
 
         @self.app.route('/settings')
         def settings():
@@ -127,8 +136,8 @@ class SocketApp:
     def register_socket_events(self):
         @self.socketio.on('connect', namespace='/test')
         def handle_connect():
-            print('Client connected')
-            emit('update_data', {'data': 0})  # Initial data on connection
+            print(f'Client connected: {request.sid}')
+            emit('update_data', {'sid': request.sid, 'data': 0})  # Initial data on connection
             
      # Home Page
     def register_socket_events_home(self):
@@ -149,6 +158,103 @@ class SocketApp:
                 
             print("Home Page Loaded!")
             return jsonify({'message': 'Home Page Loaded!'})
+        
+    # Specifications
+    def register_socket_events_specifications(self):
+
+        # Load Specifications Page
+        @self.app.route('/load_specifications_page', methods=['POST'])
+        def button_start_specifications_page_click():
+            if self.replayMode.isReplayRunning():
+                self.replayMode.clearReplay()
+                self.replayMode.resetData()
+                self.data_loaded = False
+            
+            if self.liveMode.isMeasurementRunning():
+                self.stop_live_measurement()
+            
+            print("Specifications Page Loaded!")
+            return jsonify({'message': self.weld_mode})
+        
+        # Get the list of available files
+        @self.app.route('/get_parameter_info', methods=['GET'])
+        def get_parameter_data_specifications():
+
+            print("get parameter info specifications")
+            
+            fs = []
+            
+            
+            # for ch in self.loggerConfig.parameters:
+                # fs.append(ch.fs/ch.resample_factor); 
+                # print(ch.__dict__)   
+                
+
+            
+            return jsonify({"parameters":[ch.__dict__ for ch in self.loggerSpecification.parameters]})
+        
+    
+        # Load Settings Page
+        @self.app.route('/set_spec', methods=['POST'])
+        def set_spec():
+            
+            new_spec = request.form.get('spec', '')
+            specName = request.form.get('specName', '')
+            
+            print("new spec", new_spec)
+            print("spec name", specName)   
+            
+             # generate save path according to specName and timestamp
+            save_path = os.path.join(self.upload_folder, specName + "_" + time.strftime("%Y%m%d-%H%M%S") + "_spec.toml")
+            
+            with open(save_path, 'w') as file:
+                file.write(new_spec) 
+                
+            # time.sleep(5)
+            with open(save_path, 'r') as f:
+                spec = toml.load(f)
+                
+            # update logger Spec
+            self.loggerSpecification.reset()
+            self.loggerSpecification.setSpecification(spec)
+            
+            # update model
+            self.model.setSpec(spec)
+            
+            self.spec_path = save_path
+            
+            return jsonify({'message': "spec set"})
+        
+        # Load Settings Page
+        @self.app.route('/load_spec', methods=['POST'])
+        def load_spec():
+            
+            specFileName = request.form.get('specFileName', '')
+            print("spec name", specFileName)
+            
+            self.spec_path = os.path.join(self.upload_folder, specFileName)
+            
+            with open(self.spec_path, 'r') as f:
+                spec = toml.load(f)
+                
+            # update logger Spec
+            self.loggerSpecification.reset()
+            self.loggerSpecification.setSpecification(spec)
+            
+            # update model
+            self.model.setSpec(spec)
+            
+            
+            return jsonify({'message': "config set"})
+        
+           
+        # Get the list of available files
+        @self.app.route('/get_toml_spec_files', methods=['GET'])
+        def get_toml_spec_files():
+            print("Get Files!")
+            # Provide the list of available files as a JSON response
+            print(self.get_available_toml_spec_files())
+            return jsonify({'available_files': self.get_available_toml_spec_files()})
             
     # Settings
     def register_socket_events_settings(self):
@@ -183,7 +289,7 @@ class SocketApp:
             print("get plot settings")
             
             # read plot settings toml file
-            with open("plot_config.toml", 'r') as f:
+            with open("config/plot_config.toml", 'r') as f:
                 plot_settings = toml.load(f)
                 
             return jsonify({'message': plot_settings})
@@ -201,7 +307,7 @@ class SocketApp:
             print("config name", configName)   
             
              # generate save path according to configName and timestamp
-            save_path = os.path.join(self.upload_folder, configName + "_" + time.strftime("%Y%m%d-%H%M%S") + ".toml")
+            save_path = os.path.join(self.upload_folder, configName + "_" + time.strftime("%Y%m%d-%H%M%S") + "_config.toml")
             
             with open(save_path, 'w') as file:
                 file.write(new_config) 
@@ -242,7 +348,7 @@ class SocketApp:
             new_config =request.form.get('config', '')
             
              # generate save path according to configName and timestamp
-            save_path = os.path.join("plot_config.toml")
+            save_path = os.path.join("config/plot_config.toml")
             
             with open(save_path, 'w') as file:
                 file.write(new_config) 
@@ -296,10 +402,10 @@ class SocketApp:
                 
             # load default configuration for the weld mode
             if self.weld_mode==0:
-                with open("config.toml", 'r') as f:
+                with open("config/config.toml", 'r') as f:
                     config = toml.load(f)
             elif self.weld_mode==1:
-                with open("config_orbital.toml", 'r') as f:
+                with open("config/config_orbital.toml", 'r') as f:
                     config = toml.load(f)
                 print("orbital mode")
                 
@@ -682,20 +788,39 @@ class SocketApp:
         @self.app.route('/copy_files', methods=['POST'])
         def handle_selected_values():
             data = request.get_json()
+            sid = data.get('sid', None)
             selected_values = data.get('selectedValues', [])
             copied_files = []
-            
-            print(selected_values)
             
             if self.usb_drive == "":
                 print("No USB Drive selected")
                 return jsonify({'error': 'No USB Drive selected!'})
             else:
                 # copy selected files to USB drive
+                copy_success = 0
+                copy_error = 0
+                failed_files = []
                 for file in selected_values:
-                    
+
                     if (self.copy_file_safely(os.path.join(self.upload_folder, file), self.usb_drive)):
                         copied_files.append(file)
+                        copy_success += 1
+                    else:
+                        failed_files.append(file)
+                        copy_error += 1
+
+                    msg = {'success': float(copy_success) / len(selected_values),
+                           'error': float(copy_error) / len(selected_values),
+                           'error_files': failed_files
+                    }
+                    if sid is not None:
+                        self.socketio.emit(
+                            '/file_transfer_progress',
+                            {'data': msg},
+                            to=sid,
+                            namespace='/test'
+                        )
+                        eventlet.sleep(0)  # yield control to allow for update to be sent
 
 
             # Return a response if necessary
@@ -758,9 +883,13 @@ class SocketApp:
     def get_available_files(self):
         return sorted([f for f in os.listdir(self.upload_folder) if os.path.isfile(os.path.join(self.upload_folder, f)) and f.endswith('.bin')])
     
-     # Get the list of available files in upload folder that have file extension .bin
+     # Get the list of available files in upload folder that have file extension .toml
     def get_available_toml_files(self):
-        return sorted([f for f in os.listdir(self.upload_folder) if os.path.isfile(os.path.join(self.upload_folder, f)) and f.endswith('.toml')])
+        return sorted([f for f in os.listdir(self.upload_folder) if os.path.isfile(os.path.join(self.upload_folder, f)) and f.endswith('_config.toml')])
+
+     # Get the list of available specification files in upload folder that have file extension .toml
+    def get_available_toml_spec_files(self):
+        return sorted([f for f in os.listdir(self.upload_folder) if os.path.isfile(os.path.join(self.upload_folder, f)) and f.endswith('_spec.toml')])
     
     def get_available_toml_and_bin_files(self):
         return sorted([f for f in os.listdir(self.upload_folder) if os.path.isfile(os.path.join(self.upload_folder, f)) and (f.endswith('.toml') or f.endswith('.bin')) ])
@@ -777,6 +906,9 @@ class SocketApp:
                 usb_drives.append(partition.device)
             if partition.mountpoint.startswith('/media'):
                 usb_drives.append(partition.mountpoint)
+
+        
+        usb_drives.append("C:/Users/with/Documents/DigitalWolfram/Test Data/copy")
 
         return usb_drives
     
