@@ -1,4 +1,6 @@
-
+import sys
+import os
+sys.path.insert(0, os.path.abspath('./'))  # import root location at caller path
 import matplotlib.pyplot as plt
 from DW_Controller.load_data import ChannelDataContainer
 from DW_Controller.load_data import load_data
@@ -8,9 +10,7 @@ from DW_Model.dw_model import DWModel
 import toml
 import numpy as np
 import time
-import sys
 import json
-import os
 
 
 # parameters
