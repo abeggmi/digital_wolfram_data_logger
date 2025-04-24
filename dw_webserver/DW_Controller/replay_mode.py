@@ -28,7 +28,7 @@ class ReplayThread():
         self.conditionTracker = ConditionTracker(model,self.socketio)
         
         # channel data container
-        self.channelDataContainer = ChannelDataContainer(self.loggerConfig.nr_of_channels)
+        self.channelDataContainer = ChannelDataContainer(30)          # TODO will be replcaed as soon as channel dataa and device is streamed seperately. self.loggerConfig.nr_of_channels) #self.loggerConfig.nr_of_channels
         self.voltage_data = None
         self.current_data = None
         self.motor_voltage = None
@@ -37,10 +37,13 @@ class ReplayThread():
         self.tacho_data = None
         self.toothrack_data = None
         self.z_axis_data = None
+
+        self.spectrometer_data = None
         
         
         # parameters
         self.index = 0
+        self._next_spectrometer_index = 0
         self.index_oxygen=0
         self.replay_speed = 0.25
         self.nr_of_pakets = None
@@ -54,6 +57,7 @@ class ReplayThread():
         condition = None
         # initialize location for orbital mode  
         loc = 0
+        # initialize sync index for devices
         while not self._stop_thread.is_set():
             loc = 0
             loc_prev = 0
@@ -108,7 +112,7 @@ class ReplayThread():
                         # obtain index
                         ch_index = ch.channel_index
                         # print("channel inded: ", ch_index)
-                        
+
                         # get nr of values that are posted in one round for this channel (0.05 is the send interval)
                         nr_of_values_ch= np.int32(np.round(0.05*ch.fs/ch.resample_factor,0))
                         
@@ -151,6 +155,13 @@ class ReplayThread():
                             for i in range(len(data_tmp)):
                                 send_buffer.append(data_tmp[i])
                         # print(f"channel {ch_index}, len send data {len(send_buffer)}")
+
+                        if self._next_spectrometer_index < len(self.channelDataContainer.channels[29].sync_timestamps):
+                            sync_timestamp = self.channelDataContainer.channels[29].sync_timestamps[self._next_spectrometer_index]
+                            if sync_timestamp <= self.channelDataContainer.channels[2].timestamps[2*self.index]:
+                                send_data = np.float32(self.channelDataContainer.channels[29].spectra[self._next_spectrometer_index])
+                                self.socketio.emit('update_device_replay', {'data': send_data.tolist(), 'device': "Spectrometer"}, namespace='/test')
+                                self._next_spectrometer_index += 1
                         
                      # append movement and arce length data to send buffer
                     if self.model.mode == 0:
@@ -224,6 +235,7 @@ class ReplayThread():
                 if (self.index>=self.nr_of_pakets):
                     print("STOP REPLAY !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!")
                     self.index = 0
+                    self._next_spectrometer_index = 0
                     self._replay_running.clear()
                     print("Dataset finished, stopping replay mode")
                     print("model ocal list: ", self.model.dw_stats.ocal_list)
@@ -275,7 +287,8 @@ class ReplayThread():
     def load_data(self, file_path):
         
         self.channelDataContainer.resetBuffers()
-        self.index =0
+        self.index = 0
+        self._next_spectrometer_index = 0
         self.index_oxygen = 0;
         
         with open(file_path,"rb") as file:
@@ -311,6 +324,8 @@ class ReplayThread():
             self.toothrack_data =np.abs(np.float32(self.channelDataContainer.channels[4].data))
             ch = self.loggerConfig.channels[7]
             self.z_axis_data =np.abs(np.float32(self.channelDataContainer.channels[7].data)*ch.scale+ch.offset)
+
+        self.spectrometer_data = self.channelDataContainer.channels[29]
                 
         legal_data = self.channelDataContainer.checkLegality()
         channel_fs = self.channelDataContainer.getChannelFs();
@@ -332,6 +347,7 @@ class ReplayThread():
         
     def reset(self):
         self.index = 0
+        self._next_spectrometer_index = 0
         self.index_oxygen = 0;
         self.model.dw_algorithm.reset()
           # if ocal value is available, add it to dw_algorithm

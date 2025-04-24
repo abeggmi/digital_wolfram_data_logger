@@ -40,6 +40,7 @@ window.onload = function() {
     get_channel_info();         // get channel information from server
     fetchAvailableTomlFiles(); // fetch available toml files from server
     get_plot_settings();        // get plot settings from server
+    get_spectrometer_settings();
  
 
     
@@ -58,6 +59,22 @@ function get_plot_settings(){
     .catch(error => {
         console.error('Error fetching data:', error);
     });
+}
+
+function get_spectrometer_settings(){
+    fetch('/get_spectrometer_settings')
+    .then(response => response.json())
+    .then(data => {
+        console.log("Spectrometer settings update: ", data)
+        if (data.message > 0){
+            document.getElementById("spectrometer-settings").value = data.message
+            document.getElementById("spectrometer-settings-debug").value = data.message
+            return data.message
+        } else {
+            console.log("Invalid Spectrometer index: ", data.message)
+        }
+    })
+    return 0
 }
 
 
@@ -109,6 +126,56 @@ function weldModeSelect() {
           console.error('Error:', error);
       }
     });
+}
+
+function spectrometerSettingsSelect() {
+    let selectedSetting = document.getElementById('spectrometer-settings').value
+
+    console.log("Spectrometer Settings set: ", selectedSetting)
+
+    $.ajax({
+        type: 'POST',
+        url: '/spectrometer_settings_select',
+        data: { textfield: selectedSetting },
+        success: function(response) {
+            console.log(response);
+        },
+        error: function(error) {
+            console.error('Error:', error);
+        }
+      }).then(() => {
+        new_index = get_spectrometer_settings();
+        if(new_index != selectedSetting){
+            console.log("Setting Spectrometer secipe failed!")
+        } else {
+            console.log("Setting Spectrometer secipe successful!")
+        }
+      });
+}
+
+function spectrometerSettingsInput() {
+    let settings_input = document.getElementById('spectrometer-settings-debug').value
+
+    console.log("Spectrometer Settings set: ", settings_input)
+
+    $.ajax({
+        type: 'POST',
+        url: '/spectrometer_settings_select',
+        data: { textfield: settings_input },
+        success: function(response) {
+            console.log(response);
+        },
+        error: function(error) {
+            console.error('Error:', error);
+        }
+      }).then(() => {
+        new_index = get_spectrometer_settings();
+        if(new_index != settings_input){
+            console.log("Setting Spectrometer secipe failed!")
+        } else {
+            console.log("Setting Spectrometer secipe successful!")
+        }
+      });
 }
 
 // reset channel configuration information table

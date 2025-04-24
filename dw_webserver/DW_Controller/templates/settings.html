@@ -35,6 +35,36 @@
 
           </select>
         </form>
+        <h2>Device Settings</h2>
+        
+        <form id="deviceForm" enctype="multipart/form-data">
+          <label for="spectrometer-settings">Spectrometer Settings:</label>
+          <select id="spectrometer-settings" name="spectrometerSettings" onchange="spectrometerSettingsSelect()">
+            <option value="1">HR1055</option>
+            <option value="2">HR1095</option>
+            <option value="3">HR1125</option>
+            <option value="4">HR1200</option>
+            <option value="5">HR1400</option>
+            <option value="6">HR2055</option>
+            <option value="7">HR2095</option>
+            <option value="8">HR2125</option>
+            <option value="9">HR2200</option>
+            <option value="10">HR2400</option>
+            <option value="11">LR1055</option>
+            <option value="12">LR1095</option>
+            <option value="13">LR1125</option>
+            <option value="14">LR1200</option>
+            <option value="15">LR1400</option>
+            <option value="16">LR2055</option>
+            <option value="17">LR2095</option>
+            <option value="18">LR2125</option>
+            <option value="19">LR2200</option>
+            <option value="20">LR2400</option>
+          </select>
+
+          <label for="spectrometer-settings-debug">Spectrometer Settings Index:</label>
+          <input class="col-2" type="number" id="spectrometer-settings-debug" name="spectrometerSettingsDebug" onchange="spectrometerSettingsInput()">
+        </form>
         <div class="row">
           <div class = "col-2 organizer" >
             <h2 style="padding: 0px;margin: 4px;">Channel Configuration</h2>
