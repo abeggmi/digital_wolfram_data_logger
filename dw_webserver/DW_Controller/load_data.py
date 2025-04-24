@@ -368,8 +368,8 @@ class ChannelDataContainer():
 
         # sync data : remove all data that occur more than 12ms before the max timesamp
         for i in range(self.nr_of_channels):
-            if (len(self.channels[i].timestamps)>0):
-                while (self.channels[i].timestamps[0]<(max_timestamp-125)):
+            if isinstance(self.channels[i], ChannelData) and (len(self.channels[i].timestamps)>0):
+                while len(self.channels[i].timestamps) > 0 and (self.channels[i].timestamps[0]<(max_timestamp-125)):
                     
                     # pop first timestamp elemnts
                     self.channels[i].timestamps.pop(0);
@@ -377,14 +377,6 @@ class ChannelDataContainer():
                     # pop data elements according to number of values
                     for k in range(self.channel_num_values[i]):
                         self.channels[i].data.pop(0);
-                
-        # print("synced channels: ")        
-        # for i in range(29):
-            
-        #     if (len(self.channels[i].timestamps)>0):
-        #         if (self.channels[i].timestamps[0]>max_timestamp):
-        #             max_timestamp = self.channels[i].timestamps[0];
-        #         print(f"timestamp 0 for ch{i}: {self.channels[i].timestamps[0]}")
 
                 
    
@@ -446,17 +438,6 @@ def load_data(file_path):
     channelDataContainer = ChannelDataContainer(30)
 
     channelDataContainer.runParsing(data,num_bytes)
-
-    # start = time.time()
-    # for i in range(10):
-    #     # channelDataContainer.testJit(data,num_bytes)
-    # stop = time.time()
-    # print("testJit: ", (stop-start)/10)
-    
-    
-    # voltage_values= np.float32(channelDataContainer.dataCH2)/250;#signal.decimate(voltage_values, 4)/2500
-    # current_values = np.float32(channelDataContainer.dataCH3)/2500#signal.decimate(current_values, 4)/2500
-    
     
     legal_data = channelDataContainer.checkLegality()
 

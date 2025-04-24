@@ -11,6 +11,7 @@ import time
 import sys
 import cProfile
 import pstats
+import os
 from io import StringIO
 import json
 import line_profiler
@@ -23,20 +24,21 @@ replay_speed = 1    # 1: real time, 2: double speed, 0.5: half speed
 delay = 0.025/replay_speed
 mode =0            # 0: normal, 1: orbital
 # load data
-#file_path = r'C:/Daten/DigitalWolfram/TestData/Sequencing/MultipleSection/240823165720_Weirdo.bin'
-file_path = r'C:/Users/with/Documents/DigitalWolfram/Test Data/240219113156_pulsed1.bin'
+with open('config/local_config.json') as local_configuration:
+    config_data = json.load(local_configuration)
+    channel_config = config_data['channel_configuration']
+    file_folder = config_data['upload_folder']
 
+with open(channel_config, 'r') as f:
+    config = toml.load(f)
+
+file_path = os.path.join(file_folder, "250417144053_M2.2.bin")
 
 start = time.time()
 channelDataContainer,legal_data=load_data(file_path)
 stop = time.time()
 #print(stop-start)
 print("legality: ", channelDataContainer.checkLegality())
-
-
-# laod configuration
-with open("config.toml", 'r') as f:
-    config = toml.load(f)
      
 # create logger config
 loggerConfig = LoggerConfig(config)
@@ -261,18 +263,17 @@ for i in range(nr_of_oxygen_values):
   
 max_timestamp = 0;   
 
-for i in range(29):
+for i in range(len(channelDataContainer.channels)):
     
     if (len(channelDataContainer.channels[i].timestamps)>0):
         if (channelDataContainer.channels[i].timestamps[0]>max_timestamp):
             max_timestamp = channelDataContainer.channels[i].timestamps[0];
         #print(f"timestamp 0 for ch{i}: {channelDataContainer.channels[i].timestamps[0]}")
 
-
 channelDataContainer.syncChannels()
 
                 
-for i in range(29):
+for i in range(len(channelDataContainer.channels)):
     
     if (len(channelDataContainer.channels[i].timestamps)>0):
         if (channelDataContainer.channels[i].timestamps[0]>max_timestamp):
