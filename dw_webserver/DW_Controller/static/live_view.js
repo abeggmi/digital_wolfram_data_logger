@@ -417,10 +417,6 @@ socket.on('update_device', function(msg) {
 socket.on('update_data', function(msg) {
 
     
-    if (running == 0){
-        console.log("not running");
-        return;
-    }
     var plot = document.getElementById('live-chart');
     
     if (msg == null || msg.data.length != nr_of_receive_values) {
