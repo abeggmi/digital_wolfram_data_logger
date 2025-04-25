@@ -720,47 +720,53 @@ class SocketApp:
             
             # get file path
             file_path = os.path.join(self.upload_folder, textfield_value);
-            
-            # distinguish file type according to date created
-            target_date = '2024-02-28'
-            
-            # check date of file
-            if (file_created_before(file_path, target_date)):
-                print("File created before ", target_date)
-                legal_data = self.replayMode.load_data_old(file_path)
-                self.sensor='HKS'
-            else:
-                print("File created after ", target_date)
-                if (page_name_value == 'replay'):
-                    legal_data, self.loggerConfig = self.replayMode.load_data(file_path)
+            file_size = os.path.getsize(file_path)
+            print(f"File has size: {file_size} B")
+            if file_size <= 18e9:
+                # distinguish file type according to date created
+                target_date = '2024-02-28'
+                
+                # check date of file
+                if (file_created_before(file_path, target_date)):
+                    print("File created before ", target_date)
+                    legal_data = self.replayMode.load_data_old(file_path)
+                    self.sensor='HKS'
                 else:
+                    print("File created after ", target_date)
+                    if (page_name_value == 'replay'):
+                        legal_data, self.loggerConfig = self.replayMode.load_data(file_path)
+                    else:
+                        
+                        # 
+                        legal_data, self.loggerConfig = self.overviewMode.load_data(file_path)
+                        
+                        # # send data to client
+                        self.overviewMode.sendData()
+                        
+                        # run algo
+                        self.overviewMode.runAlgo()
+                        
                     
-                    # 
-                    legal_data, self.loggerConfig = self.overviewMode.load_data(file_path)
+                # notify legality of data
+                if legal_data:
+                    status = "Data is legal"
+                    print("Data is legal")
+                else:
+                    status = "Data is not legal"
+                    print("Data is not legal")
                     
-                    # # send data to client
-                    self.overviewMode.sendData()
-                    
-                    # run algo
-                    self.overviewMode.runAlgo()
-                    
+                self.data_loaded = True
                 
-            # notify legality of data
-            if legal_data:
-                status = "Data is legal"
-                print("Data is legal")
+                # send status and also channel info
+                self.socketio.emit('update_status', {'data': legal_data}, namespace='/test')
+                # send channel info
+                self.socketio.emit('update_channel_info', {'channels':[ch.__dict__ for ch in self.loggerConfig.channels]}, namespace='/test')
+                
             else:
-                status = "Data is not legal"
-                print("Data is not legal")
-                
-            self.data_loaded = True
-            
-            # send status and also channel info
-            self.socketio.emit('update_status', {'data': legal_data}, namespace='/test')
-            # send channel info
-            self.socketio.emit('update_channel_info', {'channels':[ch.__dict__ for ch in self.loggerConfig.channels]}, namespace='/test')
-            
-            return jsonify({'message': f'Textfield Value: {textfield_value}'})  
+                print("File too big for current load function")
+                self.socketio.emit('update_status', {'data': 0}, namespace='/test')
+
+            return jsonify({'message': f'Textfield Value: {textfield_value}'})
         
         # Speed selected
         @self.app.route('/speed_select', methods=['POST'])
