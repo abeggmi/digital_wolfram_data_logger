@@ -566,37 +566,38 @@ class SocketApp:
 
         @self.app.route('/btn_start_click', methods=['POST'])
         def button_start_click():
-            print('Button Start Measurement Clicked!')    
+            print('Button Start Measurement Clicked!') 
+            if not self.live_measurement_running:   
             
-            # Notify C-Program to start measurement
-            # get File Name
-            textfield_value = request.form.get('textfield', '')
-            print("Measurement Name", textfield_value)
-            
-            # limit the textfield_value to 20 characters
-            textfield_value = textfield_value[:20]
-            pattern = r'[\\/:*?"<>|]'
-            filename = re.sub(pattern, '_', textfield_value)
-            
-            print("filename", filename)
-            
-            # Open UDP Socket and send start message
-            UDP_IP = "127.0.0.1"
-            UDP_PORT = 8585
-            message_buffer = bytearray(b'\x00'*32)
-            message_buffer[:6]=b'START|'
-            message_buffer[6:]=filename.encode()
-            sock = socket.socket(socket.AF_INET,socket.SOCK_DGRAM)
-            sock.sendto(message_buffer,(UDP_IP,UDP_PORT))
-            
-            # close socket
-            sock.close()  
-            
-            # start live thread measurement
-            self.liveMode.reset()
-            self.liveMode.startMeasurement()
-            
-            self.live_measurement_running = True
+                # Notify C-Program to start measurement
+                # get File Name
+                textfield_value = request.form.get('textfield', '')
+                print("Measurement Name", textfield_value)
+                
+                # limit the textfield_value to 20 characters
+                textfield_value = textfield_value[:20]
+                pattern = r'[\\/:*?"<>|]'
+                filename = re.sub(pattern, '_', textfield_value)
+                
+                print("filename", filename)
+                
+                # Open UDP Socket and send start message
+                UDP_IP = "127.0.0.1"
+                UDP_PORT = 8585
+                message_buffer = bytearray(b'\x00'*32)
+                message_buffer[:6]=b'START|'
+                message_buffer[6:]=filename.encode()
+                sock = socket.socket(socket.AF_INET,socket.SOCK_DGRAM)
+                sock.sendto(message_buffer,(UDP_IP,UDP_PORT))
+                
+                # close socket
+                sock.close()  
+                
+                # start live thread measurement
+                self.liveMode.reset()
+                self.liveMode.startMeasurement()
+                
+                self.live_measurement_running = True
             
                 
             return jsonify({'message': 'Button Start Clicked!'})
