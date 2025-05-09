@@ -20,6 +20,7 @@ class ReplayThread():
         self._replay_running = Event()
         self._stop_thread.clear()
         self._replay_running.clear()
+        self._flag_reset = False
         self.socketio = socketio
         self.namespace = namespace
         self.loggerConfig = loggerConfig
@@ -99,7 +100,7 @@ class ReplayThread():
                         print("Error in replay algorithm: ", error)
                         
                 # send localisation to frontend
-                if (self.model.mode==1): # orbital mode
+                if not self._flag_reset and (self.model.mode==1): # orbital mode
                     if (loc!=loc_prev):
                         loc_prev = loc
                         # print("send loc: ", loc)
@@ -156,7 +157,7 @@ class ReplayThread():
                                 send_buffer.append(data_tmp[i])
                         # print(f"channel {ch_index}, len send data {len(send_buffer)}")
 
-                        if self._next_spectrometer_index < len(self.channelDataContainer.channels[29].sync_timestamps):
+                        if not self._flag_reset and self._next_spectrometer_index < len(self.channelDataContainer.channels[29].sync_timestamps):
                             sync_timestamp = self.channelDataContainer.channels[29].sync_timestamps[self._next_spectrometer_index]
                             if sync_timestamp <= self.channelDataContainer.channels[2].timestamps[2*self.index]:
                                 send_data = np.float32(self.channelDataContainer.channels[29].spectra[self._next_spectrometer_index])
@@ -222,7 +223,8 @@ class ReplayThread():
                     stop = time.time()
                     elapsed_time = stop-start;
                     send_data=np.nan_to_num(send_data)
-                    self.socketio.emit('update_data_replay', {'data': send_data.tolist()}, namespace='/test')
+                    if not self._flag_reset:
+                        self.socketio.emit('update_data_replay', {'data': send_data.tolist()}, namespace='/test')
                     start = time.time()
                       
                 except Exception as error:
@@ -249,6 +251,9 @@ class ReplayThread():
  
                 
             eventlet.sleep(0.1) # to ensure yielding of the thread
+            if self._flag_reset:
+                self._flag_reset = False
+                self.reset()
                 
     def startReplay(self):
         print("Replay Thread: start replay")
@@ -278,8 +283,13 @@ class ReplayThread():
         
     def clearReplay(self):
         print("Replay Thread: clear replay")
-        self._replay_running.clear()
-        self.reset() # reset all buffers and all information
+        if self._replay_running:
+            self._replay_running.clear()
+            self._flag_reset = True
+            while self._flag_reset:
+                eventlet.sleep(0.01)
+        else:
+            self.reset() # reset all buffers and all information
         
     def setReplaySpeed(self, speed):
         self.replay_speed = speed

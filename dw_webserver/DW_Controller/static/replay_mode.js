@@ -884,10 +884,10 @@ $(document).ready(function () {
             error: function (error) {
                 console.error('Error:', error);
             }
+        }).then(() => {
+            resetPlot();
+            index = 0;
         });
-
-        resetPlot();
-        index = 0;
     });
 });
 
