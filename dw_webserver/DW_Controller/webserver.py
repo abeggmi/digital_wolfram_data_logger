@@ -9,7 +9,7 @@ from DW_Controller.replay_mode import ReplayThread
 from DW_Controller.overview_mode import OverviewMode
 import os
 import time
-from DW_Controller.load_data import file_created_before
+from DW_Controller.load_data import file_created_before, is_legal_data
 import psutil, shutil
 import toml
 from DW_Controller.logger_config import LoggerConfig
@@ -722,14 +722,20 @@ class SocketApp:
             file_path = os.path.join(self.upload_folder, textfield_value);
             file_size = os.path.getsize(file_path)
             print(f"File has size: {file_size} B")
-            if file_size <= 18e9:
-                # distinguish file type according to date created
-                target_date = '2024-02-28'
+            if file_size <= 3e8:  # empirical value determined for loaded data requiring ~6GB of Memory
+                can_load_file = True
+            else:
+                can_load_file = False
+                self.socketio.emit('update_dashboard', {'data': "File too large to load for replay",'color':'#f1807e'}, namespace='/test')
                 
+            # distinguish file type according to date created
+            target_date = '2024-02-28'
+            if can_load_file:
                 # check date of file
                 if (file_created_before(file_path, target_date)):
                     print("File created before ", target_date)
-                    legal_data = self.replayMode.load_data_old(file_path)
+                    if can_load_file:
+                        legal_data = self.replayMode.load_data_old(file_path)
                     self.sensor='HKS'
                 else:
                     print("File created after ", target_date)
@@ -754,17 +760,14 @@ class SocketApp:
                 else:
                     status = "Data is not legal"
                     print("Data is not legal")
-                    
-                self.data_loaded = True
                 
-                # send status and also channel info
-                self.socketio.emit('update_status', {'data': legal_data}, namespace='/test')
                 # send channel info
                 self.socketio.emit('update_channel_info', {'channels':[ch.__dict__ for ch in self.loggerConfig.channels]}, namespace='/test')
-                
+                self.data_loaded = True
             else:
-                print("File too big for current load function")
-                self.socketio.emit('update_status', {'data': 0}, namespace='/test')
+                legal_data = is_legal_data(file_path, old_file=file_created_before(file_path, target_date))
+            # send status and also channel info
+            self.socketio.emit('update_status', {'data': legal_data}, namespace='/test')
 
             return jsonify({'message': f'Textfield Value: {textfield_value}'})
         
