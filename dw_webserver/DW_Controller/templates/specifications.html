@@ -1,76 +1,58 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <link rel="stylesheet" href="{{ url_for('static', filename='bootstrap.min.css') }}">
-  <link rel="stylesheet" href="{{ url_for('static', filename='all.min.css') }}">
-  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
-  <link rel="stylesheet" href="{{ url_for('static', filename='fontawesome/css/fontawesome.css') }}">
-  <link rel="stylesheet" href="{{ url_for('static', filename='fontawesome/css/brands.css') }}">
-  <link rel="stylesheet" href="{{ url_for('static', filename='fontawesome/css/solid.css') }}">
-  <script src="{{ url_for('static', filename='plotly-latest.min.js') }}"></script>
-</head>
-<body>
+{% extends 'base.html' %}
 
-  {% include "header.html" %}
+{% block header %}
+{% endblock %}
 
-  <div class="container-fluid">
-    <div class="row flex-nowrap">
+{% block title %}Spectification{% endblock %}
 
-      {% include "navigation.html" %}
+{% block body %}
+<h1>Specifications</h1>
 
-      <div class="col py-3">
+<div class="row">
 
-        <h1>Specifications</h1>
-        
-        <div class="row">
-          <div class = "col-2 organizer" >
-            <h2 style="padding: 0px;margin: 4px;">Weld Specifications</h2>
-          </div>
-          <div class = "col-9 organizer">
-            <div class ="navigation-header">
-              <div class = "button-line">
-                <label for="specName" class="no-wrap-text">Specification Name</label>
-                <input type="text" style="padding:0px;" id="specName" name="specName">
-                <button type ="button" class="btn btn-light no-wrap-button" id="btnSaveSpec">Save Specification</button>
-                <form id="uploadForm" enctype="multipart/form-data" >
-                  
-                  <select id="selectSpecFile" name="selectSpecFile" >
-                      
-                      <option value="">select specification file from server</option>
-                  </select>
-                </form>
-                <button type ="button" class="btn btn-light no-wrap-button" id="btnLoadSpec">Load Specification</button>
-              </div>
-            </div>
-          </div>
-        </div> <!--row-->
-        <div class="row">
-          <div class = "col-11 organizer" >
-            <table id="parameters">
-              <thead>
-                  <tr>
-                      <th>Index</th>
-                      <th>Activated</th> <!-- New Column for Checkbox -->
-                      <th>Name</th>
-                      <th>Expected Value</th>
-                      <th>Required Precision</th>
-                  </tr>
-              </thead>
-              <tbody>
-                  <!-- Rows will be dynamically added here -->
-              </tbody>
-            </table>
-          </div>  
-        </div><!--row -->
+  <div class="col-2 organizer">
+    <h2 style="padding: 0px;margin: 4px;">Weld Specifications</h2>
+  </div>
+
+  <div class="col-9 organizer">
+    <div class="navigation-header">
+      <div class="button-line">
+        <label for="specName" class="no-wrap-text">Specification Name</label>
+        <input type="text" style="padding:0px;" id="specName" name="specName">
+        <button type="button" class="btn btn-light no-wrap-button" id="btnSaveSpec">Save Specification</button>
+        <form id="uploadForm" enctype="multipart/form-data">
+
+          <select id="selectSpecFile" name="selectSpecFile">
+
+            <option value="">select specification file from server</option>
+          </select>
+        </form>
+        <button type="button" class="btn btn-light no-wrap-button" id="btnLoadSpec">Load Specification</button>
       </div>
     </div>
   </div>
+  
+</div> <!--row-->
+<div class="row">
+  <div class="col-11 organizer">
+    <table id="parameters">
+      <thead>
+        <tr>
+          <th>Index</th>
+          <th>Activated</th> <!-- New Column for Checkbox -->
+          <th>Name</th>
+          <th>Expected Value</th>
+          <th>Required Precision</th>
+        </tr>
+      </thead>
+      <tbody>
+        <!-- Rows will be dynamically added here -->
+      </tbody>
+    </table>
+  </div>
+</div><!--row -->
+{% endblock %}
 
-  <script src="{{ url_for('static', filename='jquery-3.6.4.min.js') }}"></script>
-  <script src="{{ url_for('static', filename='popper.min.js') }}"></script>
-  <script src="{{ url_for('static', filename='bootstrap.min.js') }}"></script>
-  <script src="{{ url_for('static', filename='specifications.js') }}"></script>
-
-</body>
+{% block footer %}
+<script src="{{ url_for('static', filename='specifications.js') }}"></script>
+{% endblock %}

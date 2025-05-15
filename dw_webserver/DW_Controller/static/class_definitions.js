@@ -9,26 +9,23 @@
  */
 
 class ChannelData{
-    constructor(index,name, fs, nr_of_values_per_interval,nr_of_points, active,axis){
+    constructor(index, name, signal_type, range_lower, range_upper, scale, offset, fs, resample_factor, active,axis){
         this.index = index
         this.name = name
-        this.fs = fs;
-        this.nr_of_values_per_interval = 0.05*fs;
-        if (active==false){
-            nr_of_points = 0;
-        }
-        if (nr_of_points>0){
-            console.log("nr of points: " , nr_of_points, "name: ", name)
-        }
-        
-        this.nr_of_points = nr_of_points
+        this.signal_type = signal_type
+        this.range_lower = range_lower
+        this.range_upper = range_upper
+        this.scale = scale
+        this.offset = offset
+        this.fs = fs
+        this.resample_factor = resample_factor
+        this.activated = active
+        this.axis = axis
+
+        nr_of_points = self.fs/self.resample_factor*4,
         this.fifoBuffer = new FifoBuffer(nr_of_points)
-        this.timeVector = []
-        this.active = active
-        for (let i = 0; i < nr_of_points; i++) {
-            const time = i /fs; // time in seconds
-            this.timeVector.push(time);
-        }
+
+        this.nr_of_values_per_interval = 0.05*fs;
         
         if (axis ==0){
             this.yaxis ='y1';

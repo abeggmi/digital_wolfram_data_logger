@@ -10,6 +10,7 @@
 	<link rel="stylesheet" href="{{ url_for('static', filename='fontawesome/css/fontawesome.css') }}">
 	<link rel="stylesheet" href="{{ url_for('static', filename='fontawesome/css/brands.css') }}">
 	<link rel="stylesheet" href="{{ url_for('static', filename='fontawesome/css/solid.css') }}">
+	<script src="{{ url_for('static', filename='socket.io.js') }}"></script>
 	{% block header %}{% endblock %}
 
 	<title>{% block title %}{% endblock %} | DigitalWolfram</title>
@@ -25,6 +26,7 @@
 				style="max-height: 65px; text-align: center">
 		</div>
 		<a class="navbar-brand" href="#" style="color: #000; font-weight: bold;margin:4px">DIGITAL WOLFRAM </a>
+		<span>{{ is_controller }}</span>
 	</nav>
 
 	<div class="container-fluid">

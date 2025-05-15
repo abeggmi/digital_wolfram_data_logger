@@ -139,7 +139,7 @@ var elapsed_times = new Array(10);
 var k = 0;
 
 // Definition of Websocket
-var socket = io.connect('http://' + document.domain + ':' + location.port + '/test');
+socket = socket_connect()
 
 
 function preparePlot(){

@@ -1,119 +1,15 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <link rel="stylesheet" href="{{ url_for('static', filename='bootstrap.min.css') }}">
-  <link rel="stylesheet" href="{{ url_for('static', filename='all.min.css') }}">
-  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
-  <link rel="stylesheet" href="{{ url_for('static', filename='fontawesome/css/fontawesome.css') }}">
-  <link rel="stylesheet" href="{{ url_for('static', filename='fontawesome/css/brands.css') }}">
-  <link rel="stylesheet" href="{{ url_for('static', filename='fontawesome/css/solid.css') }}">
-  <style>
-    /* Basic reset and layout */
-    * {
-      box-sizing: border-box;
-      margin: 0;
-      padding: 0;
-    }
-  
-    /* Container for the columns */
-    .container {
-      display: flex;
-      width: 100%;
-      height: 100vh;
-    }
-  
-    /* Left column, with two equal horizontal sections */
-    .left-column {
-      flex: 1;
-      display: flex;
-      flex-direction: column;
-    }
-    
-    .left-section {
-      flex: 1;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      border: 1px solid #ccc;
-    }
-  
-    /* Right column */
-    .right-column {
-      flex: 1;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      border: 1px solid #ccc;
-    }
-  
-    /* Styling for values */
-    .value {
-      font-size: 1.5rem;
-      font-weight: bold;
-    }
-  </style>
-</head>
-<body>
+{% extends 'base.html' %}
 
-  {% include "header.html" %}
+{% block header %}
+{% endblock %}
 
-  <div class="container-fluid">
-    <div class="row flex-nowrap">
-      
-      {% include "navigation.html" %}
+{% block title %}Home{% endblock %}
 
-        <div class="col py-3">
-          <h1>Main Content</h1>
-          <p>This is the main content area.</p>
-        </div>
+{% block body %}
+<h1>Main Content</h1>
+<p>This is the main content area.</p>
+{% endblock %}
 
-    </div>
-  </div>
-
-  <!-- <div class="container-fluid">
-    <div class="row">
-      <nav class="col-auto col-md-2 col-xl-1 px-sm-2 px-0 sidebar">
-        <div class="sidebar-sticky">
-          <ul class="nav flex-column">
-            <li class="nav-item">
-              <a class="nav-link" href="{{ url_for('index') }}">
-                <i class="fas fa-home"></i> Home
-              </a>
-            </li>
-            <li class="nav-item">
-              <a class="nav-link" href="{{ url_for('plot') }}">
-                <i class="fas fa-chart-bar"></i> Live View
-              </a>
-            </li>
-            <li class="nav-item">
-              <a class="nav-link" href="{{ url_for('replay') }}">
-                <i class="fas fa-chart-bar"></i> Replay
-              </a>
-            </li>
-            <li class="nav-item">
-              <a class="nav-link" href="{{ url_for('settings') }}">
-                <i class="fas fa-cogs"></i> Settings
-              </a>
-            </li>
-          
-          </ul>
-        </div>
-      </nav>
-
-      <main role="main" class="col-md-10 ml-sm-auto col-lg-11 px-4">
-      
-        <h1>Main Content</h1>
-        <p>This is the main content area.</p>
-      </main>
-    </div>
-  </div>-->
-  <script src="{{ url_for('static', filename='socket.io.js') }}"></script>
-  <script src="{{ url_for('static', filename='plotly-latest.min.js') }}"></script>
-  <script src="{{ url_for('static', filename='home.js') }}"></script>
-  <script src="{{ url_for('static', filename='jquery-3.6.4.min.js') }}"></script>
-  <script src="{{ url_for('static', filename='popper.min.js') }}"></script>
-  <script src="{{ url_for('static', filename='bootstrap.min.js') }}"></script>
-</body>
-</html>
+{% block footer %}
+<script src="{{ url_for('static', filename='home.js') }}"></script>
+{% endblock %}

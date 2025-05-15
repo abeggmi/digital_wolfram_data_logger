@@ -216,3 +216,42 @@ function get_plot_settings(axisDataArray){
       console.error('Error fetching data:', error);
   });
 }
+
+function setCookie(cname, cvalue) {
+  const d = new Date();
+  document.cookie = cname + "=" + cvalue + ";path=/";
+}
+
+function getCookie(cname) {
+  let name = cname + "=";
+  let ca = document.cookie.split(';');
+  for(let i = 0; i < ca.length; i++) {
+    let c = ca[i];
+    while (c.charAt(0) == ' ') {
+      c = c.substring(1);
+    }
+    if (c.indexOf(name) == 0) {
+      return c.substring(name.length, c.length);
+    }
+  }
+  return "";
+}
+
+function socket_connect() {
+  sid = getCookie('sid')
+  signature = getCookie("signature")
+  var socket = io.connect(
+      'http://' + document.domain + ':' + location.port + '/',{
+          query: {
+            sid: sid
+          }
+      }
+  )
+
+  socket.on('save_sid', function(msg) {
+      setCookie('sid', msg.sid)
+      sid = msg.sid
+  })
+
+  return socket
+}

@@ -7,31 +7,7 @@ document.getElementById('btnSaveConfig').addEventListener('click', saveConfigura
 document.getElementById('btnSaveConfigAxis').addEventListener('click', saveConfigurationAxis); // button events
 document.getElementById('btnLoadConfig').addEventListener('click', loadConfig);
 
-
-class ChannelData{
-    constructor(index, name, signal_type, range_lower, range_upper, scale, offset, fs, resample_factor, active,axis){
-        this.index = index
-        this.name = name
-        this.signal_type = signal_type
-        this.range_lower = range_lower
-        this.range_upper = range_upper
-        this.scale = scale
-        this.offset = offset
-        this.fs = fs
-        this.resample_factor = resample_factor
-        this.activated = active
-        this.axis = axis
-    }
- }
-
- class AxisData{
-    constructor(index, name,  range_lower, range_upper, active){
-        this.name = name
-        this.range_lower = range_lower
-        this.range_upper = range_upper
-        this.activated = active
-    }
- }
+socket = socket_connect()
 
 // Function to be called when the page loads
 window.onload = function() {

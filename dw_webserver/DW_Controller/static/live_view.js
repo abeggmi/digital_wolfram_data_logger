@@ -134,7 +134,7 @@ var dashboardOut = document.getElementById('dashboardOut');
 var elapsed_times = new Array(10);
 var k = 0;
 
-var socket = io.connect('http://' + document.domain + ':' + location.port + '/test');
+socket = socket_connect()
 
 
 function preparePlot(){
@@ -153,6 +153,7 @@ function preparePlot(){
             console.log("Spectrum Data: ", spectrumData)
             plotData.push({})
         } else {
+            console.log(channel)
             plotData.push({x:channel.timeVector,y:channel.fifoBuffer.toArray(),type:'scattergl',name:channel.name,yaxis:channel.yaxis})
         }
     })
@@ -510,7 +511,6 @@ socket.on('update_data', function(msg) {
                 channel.fifoBuffer.push(dataForDataSet);
             }else{
                 if (channel.index==28){
-                    console.log("Reactivate for actual measurement")
                     const dataForDataSet = msg.data.slice(index_data,index_data+channel.nr_of_values_per_interval) 
                     if (dataForDataSet>0){ // check if the value is legal
                         channel.fifoBuffer.push(dataForDataSet);

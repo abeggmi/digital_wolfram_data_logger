@@ -1,5 +1,6 @@
 {
     "channel_configuration": "config/config.toml",
     "specification": "config/specification.toml",
-    "upload_folder": "/home/isc/temp"
+    "upload_folder": "/home/isc/temp",
+    "database_string": "sqlite+pysqlite:///DW_Controller/database/database.db"
 }

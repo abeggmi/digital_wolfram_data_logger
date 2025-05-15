@@ -44,7 +44,7 @@ timeVector2.push(time2);
 
 
 // Definition of Websocket
-var socket = io.connect('http://' + document.domain + ':' + location.port + '/test');
+socket = socket_connect()
 
 // Function to be called when the page loads
 window.onload = function() {

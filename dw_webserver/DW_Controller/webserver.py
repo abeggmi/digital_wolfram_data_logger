@@ -1,14 +1,18 @@
 import eventlet
 
-from flask import Flask, render_template, request, jsonify
+import os
+from flask import Flask, render_template, request, jsonify, session
 from flask_socketio import SocketIO, emit
+from sqlalchemy.orm import scoped_session, sessionmaker
 import socket
-import json
+from .database.data_controller import DataController
+from .database.session import Session
 from DW_Controller.live_mode import LiveThread
 from DW_Controller.replay_mode import ReplayThread
 from DW_Controller.overview_mode import OverviewMode
+from DW_Controller.database.base import Base
 import os
-import time
+import time, datetime
 from DW_Controller.load_data import file_created_before
 import psutil, shutil
 import toml
@@ -17,14 +21,30 @@ from DW_Controller.logger_specification import LoggerSpecification
 import re
 
 class SocketApp:
-    def __init__(self, model,upload_folder, config, spec):
+    users = {}
+
+    def __init__(self, model,upload_folder, config, spec, database_uri):
         
         self.model = model
         
         self.app = Flask(__name__)
+        self.app.secret_key = 'BAD_SECRET_KEY'
+        self.app.config['SESSION_TYPE'] = 'sqlalchemy'
+        self.app.config['SQLALCHEMY_DATABASE_URI'] = database_uri
+        self._db_session = scoped_session(
+            sessionmaker(
+                autocommit=False,
+                autoflush=False,
+                bind=DataController.engine
+            )
+        )
+
         self.socketio = SocketIO(self.app)
         self.upload_folder = upload_folder
         self.config_path = "";
+
+        self._control_queue = []
+        self._last_interaction = None
         
         # get configuration
         self.loggerConfig = LoggerConfig(config)
@@ -41,11 +61,11 @@ class SocketApp:
         # status
         self.live_measurement_running = False 
 
-        # render templates
-        self.register_templates()
+        # handle routing
+        self._register_routing()
 
-        # register socket events
-        self.register_socket_events()
+        # handle session management
+        self._register_session_events()
         
         # register socket events - live view
         self.register_socket_events_live_view()
@@ -104,45 +124,85 @@ class SocketApp:
         #     self.liveThread.join()
         self.socketio.stop()
         
-    def register_templates(self):
+    def _register_routing(self):
         
         @self.app.route('/')
         def index():
-            return render_template('index.html')
+            return render_template('index.html', is_controller = session.get('is_controller'))
 
         @self.app.route('/plot')
         def plot():
-            return render_template('plot.html')
+            return render_template('plot.html', is_controller = session.get('is_controller'))
 
         @self.app.route('/overview')
         def overview():
-            return render_template('overview.html')
+            return render_template('overview.html', is_controller = session.get('is_controller'))
         
         @self.app.route('/specifications')
         def specifications():
-            return render_template('specifications.html')
+            return render_template('specifications.html', is_controller = session.get('is_controller'))
 
         @self.app.route('/settings')
         def settings():
-            return render_template('settings.html')
+            return render_template('settings.html', is_controller = session.get('is_controller'))
 
         @self.app.route('/replay')
         def replay():
-            return render_template('replay.html')
+            return render_template('replay.html', is_controller = session.get('is_controller'))
 
         @self.app.route('/file_transfer')
         def file_transfer():
-            return render_template('file_transfer.html')
+            return render_template('file_transfer.html', is_controller = session.get('is_controller'))
         
         @self.app.route('/maintenance')
         def maintenance():
-            return render_template('maintenance.html')
+            return render_template('maintenance.html', is_controller = session.get('is_controller'))
         
-    def register_socket_events(self):
-        @self.socketio.on('connect', namespace='/test')
+    def _register_session_events(self):
+        @self.socketio.on('connect', namespace='/')
         def handle_connect():
-            print(f'Client connected')
-            emit('update_data', {'sid': request.sid, 'data': 0})  # Initial data on connection
+            is_controller = True
+            query_dict = {}
+
+            params = request.query_string.decode().split('&')
+            for param in params:
+                key, value = param.split('=')
+                query_dict[key] = value
+            print(query_dict)
+
+            if query_dict.get('sid'):
+                sid = query_dict['sid']
+
+                sessions_filtered = self._db_session.query(Session).filter(Session.session_id == sid).all()
+                is_controller = sessions_filtered[0] == all_sessions[0]
+            else:
+                sid = request.sid
+                
+                all_sessions = self._db_session.query(Session).order_by(Session.start_time.asc()).all()
+                is_controller = len(all_sessions) == 0
+
+                # add session to db
+                session = Session()
+                session.session_id = request.sid
+                session.data = None
+                session.start_time = datetime.datetime.now()
+
+                self._db_session.add(session)
+                self._db_session.commit()
+
+                emit('save_sid', {'sid': request.sid}, to=request.sid)  # save sid as cookie in client browser
+            return is_controller
+
+        @self.socketio.on('disconnect', namespace='/')
+        def handle_connect():
+            sessions_filtered = self._db_session.query(Session).filter(Session.session_id == request.sid).all()
+            if len(sessions_filtered) > 0:  # session already exists
+                self._db_session.delete(sessions_filtered[0])
+                self._db_session.commit()
+            else:
+                print("Unknown session disconnected: ", request.sid)
+
+    
             
      # Home Page
     def register_socket_events_home(self):
@@ -801,9 +861,9 @@ class SocketApp:
             # # print(self.loggerConfig.channels)
             # self.liveMode.setLoggerConfig(self.loggerConfig)
             
-            for ch in self.loggerConfig.channels:
+            # for ch in self.loggerConfig.channels:
                
-                print(ch.__dict__)
+            #     print(ch.__dict__)
             return jsonify({"channels":[ch.__dict__ for ch in self.loggerConfig.channels], "weld_mode":self.weld_mode})
         
         @self.app.route('/get_weld_mode_replay', methods=['GET'])

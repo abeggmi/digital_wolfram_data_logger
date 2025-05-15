@@ -1,5 +1,5 @@
 // Function to be called when the page loads
-var socket = io.connect('http://' + document.domain + ':' + location.port + '/test');
+socket = socket_connect()
 
 socket.on('connect', function() {
     console.log('Connected to server on session: ', socket.id);

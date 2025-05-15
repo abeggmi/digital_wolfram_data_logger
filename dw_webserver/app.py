@@ -5,10 +5,17 @@ eventlet.monkey_patch()
 import json
 import os.path
 import shutil
-
+from sqlalchemy import inspect
 from DW_Model.dw_model import DWModel
 from DW_Controller.controller import DWController
+from DW_Controller.database.base import Base
+from DW_Controller.database.data_controller import DataController
 import toml
+
+def is_database_empty(engine):
+    """Check if the database has tables."""
+    inspector = inspect(engine)
+    return not inspector.get_table_names()
 
 if __name__ == '__main__':
     if not os.path.isfile('config/local_config.json'):
@@ -19,6 +26,10 @@ if __name__ == '__main__':
         channel_config = config_data['channel_configuration']
         specification = config_data['specification']
         upload_folder = config_data['upload_folder']
+        database_uri = config_data['database_string']
+
+    if is_database_empty(DataController.engine):
+        Base.metadata.create_all(DataController.engine)
 
     # load configuration
     with open(channel_config, 'r') as f:
@@ -31,7 +42,7 @@ if __name__ == '__main__':
     model = DWModel(config, spec)
     
     #create controller
-    controller = DWController(upload_folder,model,config,spec)
+    controller = DWController(upload_folder,model,config,spec,database_uri)
     
     # run the controller
     controller.run()

@@ -14,6 +14,8 @@ class ParameterData{
     }
  }
 
+socket = socket_connect()
+
 // Function to be called when the page loads
 window.onload = function() {
 

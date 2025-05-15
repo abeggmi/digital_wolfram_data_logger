@@ -1,111 +1,49 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <link rel="stylesheet" href="{{ url_for('static', filename='bootstrap.min.css') }}">
-  <link rel="stylesheet" href="{{ url_for('static', filename='all.min.css') }}">
-  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
-  <link rel="stylesheet" href="{{ url_for('static', filename='fontawesome/css/fontawesome.css') }}">
-  <link rel="stylesheet" href="{{ url_for('static', filename='fontawesome/css/brands.css') }}">
-  <link rel="stylesheet" href="{{ url_for('static', filename='fontawesome/css/solid.css') }}">
-  <script  src="{{ url_for('static', filename='listbox.js') }}"></script>
-  <script src="{{ url_for('static', filename='socket.io.js') }}"></script>
-</head>
-<body>
+{% extends 'base.html' %}
 
-  {% include "header.html" %}
+{% block header %}
+<script  src="{{ url_for('static', filename='listbox.js') }}"></script>
+{% endblock %}
 
-  <div class="container-fluid">
-    <div class="row flex-nowrap">
+{% block title %}File Transfer{% endblock %}
 
-        {% include "navigation.html" %}
-
-        <div class="col py-3">
-          <h1>File Transfer</h1>
-
-
-          <div class= "row pt-1">
-            <label for="usbDrive">Select a Drive:</label>
-            <select id="usbDrive" name="usbDrive" onchange="selectDrive()"></select>
-          </div>
-          <div class = "row pt-1">
-            <div class="col-6">
-              <div class="container_listbox">
-                <div class="select_1">
-                  <select id="select1" name="select1[]" multiple="multiple" >
-                  </select>
-                </div>
-              
-                <div class="operadores">
-                  <!--<div class="add_all" onclick="add_all('select1','select2',false,'values_selecteds_listbox');"></div>-->
-                  <div class="add" onclick="add('select1','select2',false,'values_selecteds_listbox');"></div>
-                  <div class="remove" onclick="remove('select1','select2',true,'values_selecteds_listbox');"></div>
-                  <!--<div class="remove_all" onclick="add_all('select2','select1',true,'values_selecteds_listbox');"></div>-->
-                </div>
-              
-                <div class="select_2">
-                  <select id="select2" name="select2[]" multiple="multiple" ></select>
-                </div>
-              </div>
-            
-            </div>
-          </div>
-          <div class= "row pt-1">
-            <label id="file_transfer_progress_label" for="file_transfer_progress">Downloading progress:</label>
-            <div id="file_transfer_progress" class="progress col-6 px-5">
-              <div id="file_transfer_progress_bar_sucess" class="progress-bar progress-bar-striped progress-bar-animated bg-success" role="progressbar" style="width: 0%" aria-valuenow="0" aria-valuemin="0" aria-valuemax="100"></div>
-              <div id="file_transfer_progress_bar_error" class="progress-bar progress-bar-striped progress-bar-animated bg-danger" role="progressbar" style="width: 0%" aria-valuenow="0" aria-valuemin="0" aria-valuemax="100"></div>
-            </div>
-          </div>
-          <textarea id="file_transfer_info_text" readonly="true" rows="10" cols="50" style="resize: none"></textarea>
-
-        </div>
-
+{% block body %}
+<h1>File Transfer</h1>
+<div class= "row pt-1">
+  <label for="usbDrive">Select a Drive:</label>
+  <select id="usbDrive" name="usbDrive" onchange="selectDrive()"></select>
+</div>
+<div class = "row pt-1">
+  <div class="col-6">
+    <div class="container_listbox">
+      <div class="select_1">
+        <select id="select1" name="select1[]" multiple="multiple" >
+        </select>
+      </div>
+    
+      <div class="operadores">
+        <!--<div class="add_all" onclick="add_all('select1','select2',false,'values_selecteds_listbox');"></div>-->
+        <div class="add" onclick="add('select1','select2',false,'values_selecteds_listbox');"></div>
+        <div class="remove" onclick="remove('select1','select2',true,'values_selecteds_listbox');"></div>
+        <!--<div class="remove_all" onclick="add_all('select2','select1',true,'values_selecteds_listbox');"></div>-->
+      </div>
+    
+      <div class="select_2">
+        <select id="select2" name="select2[]" multiple="multiple" ></select>
+      </div>
     </div>
+  
   </div>
+</div>
+<div class= "row pt-1">
+  <label id="file_transfer_progress_label" for="file_transfer_progress">Downloading progress:</label>
+  <div id="file_transfer_progress" class="progress col-6 px-5">
+    <div id="file_transfer_progress_bar_sucess" class="progress-bar progress-bar-striped progress-bar-animated bg-success" role="progressbar" style="width: 0%" aria-valuenow="0" aria-valuemin="0" aria-valuemax="100"></div>
+    <div id="file_transfer_progress_bar_error" class="progress-bar progress-bar-striped progress-bar-animated bg-danger" role="progressbar" style="width: 0%" aria-valuenow="0" aria-valuemin="0" aria-valuemax="100"></div>
+  </div>
+</div>
+<textarea id="file_transfer_info_text" readonly="true" rows="10" cols="50" style="resize: none"></textarea>
+{% endblock %}
 
-  <!-- <div class="container-fluid">
-    <div class="row">
-      <nav class="col-auto col-md-2 col-xl-1 px-sm-2 px-0 sidebar">
-        <div class="sidebar-sticky">
-          <ul class="nav flex-column">
-            <li class="nav-item">
-              <a class="nav-link" href="{{ url_for('index') }}">
-                <i class="fas fa-home"></i> Home
-              </a>
-            </li>
-            <li class="nav-item">
-              <a class="nav-link" href="{{ url_for('plot') }}">
-                <i class="fas fa-chart-bar"></i> Live View
-              </a>
-            </li>
-            <li class="nav-item">
-              <a class="nav-link" href="{{ url_for('replay') }}">
-                <i class="fas fa-chart-bar"></i> Replay
-              </a>
-            </li>
-            <li class="nav-item">
-              <a class="nav-link" href="{{ url_for('settings') }}">
-                <i class="fas fa-cogs"></i> Settings
-              </a>
-            </li>
-          
-          </ul>
-        </div>
-      </nav>
-
-      <main role="main" class="col-md-10 ml-sm-auto col-lg-11 px-4">
-      
-        <h1>Main Content</h1>
-        <p>This is the main content area.</p>
-      </main>
-    </div>
-  </div>-->
- 
-  <script src="{{ url_for('static', filename='jquery-3.6.4.min.js') }}"></script>
-  <script src="{{ url_for('static', filename='popper.min.js') }}"></script>
-  <script src="{{ url_for('static', filename='bootstrap.min.js') }}"></script>
-  <script src="{{ url_for('static', filename='file_transfer.js') }}"></script>
-</body>
-</html>
+{% block footer %}
+<script src="{{ url_for('static', filename='file_transfer.js') }}"></script>
+{% endblock %}
