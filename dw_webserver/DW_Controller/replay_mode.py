@@ -38,6 +38,7 @@ class ReplayThread():
         self.tacho_data = None
         self.toothrack_data = None
         self.z_axis_data = None
+        self.ground_data = None
 
         self.spectrometer_data = None
         
@@ -81,14 +82,14 @@ class ReplayThread():
                         
                             
                             # run algo
-                            condition = self.model.evaluateData(self.voltage_data[offset:offset+1000],self.current_data[offset:offset+1000],toothrack_data=None,z_axis_data=None,motor_voltage=self.motor_voltage[offset:offset+1000],endswitch=self.endswitch[offset_400hz:offset_400hz+10],tacho_data=self.tacho_data[offset_400hz:offset_400hz+10])
+                            condition = self.model.evaluateData(self.voltage_data[offset:offset+1000],self.current_data[offset:offset+1000],toothrack_data=None,z_axis_data=None,ground_data=None,motor_voltage=self.motor_voltage[offset:offset+1000],endswitch=self.endswitch[offset_400hz:offset_400hz+10],tacho_data=self.tacho_data[offset_400hz:offset_400hz+10])
                         
                             # get localisation
                             loc = self.model.dw_algorithm.getLoc()
                             
                         else:
                             
-                            condition = self.model.evaluateData(self.voltage_data[offset:offset+1000],self.current_data[offset:offset+1000], self.toothrack_data[offset_400hz:offset_400hz+10],self.z_axis_data[offset_400hz:offset_400hz+10])                
+                            condition = self.model.evaluateData(self.voltage_data[offset:offset+1000],self.current_data[offset:offset+1000], self.toothrack_data[offset_400hz:offset_400hz+10],self.z_axis_data[offset_400hz:offset_400hz+400], self.ground_data[offset_400hz:offset_400hz+400])                
                         
                         
                         self.conditionTracker.add_condition(condition)
@@ -334,6 +335,8 @@ class ReplayThread():
             self.toothrack_data =np.abs(np.float32(self.channelDataContainer.channels[4].data))
             ch = self.loggerConfig.channels[7]
             self.z_axis_data =np.abs(np.float32(self.channelDataContainer.channels[7].data)*ch.scale+ch.offset)
+            ch = self.loggerConfig.channels[8]
+            self.ground_data =np.abs(np.float32(self.channelDataContainer.channels[8].data)*ch.scale+ch.offset)
 
         self.spectrometer_data = self.channelDataContainer.channels[29]
                 

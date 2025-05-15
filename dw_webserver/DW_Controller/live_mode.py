@@ -118,6 +118,7 @@ class LiveThread():
                     oxygen_values = []
                     toothrack_data = []
                     z_axis_data = []
+                    ground_data = []
                     
                     error_flag = 0;
                     
@@ -229,6 +230,9 @@ class LiveThread():
                                 ch = self.loggerConfig.channels[7]
                                 nr_of_values = np.int32(0.025*ch.fs);
                                 z_axis_data = np.float32(self.channelDataContainer.channels[7].data[nr_of_values:nr_of_values*2])*ch.scale+ch.offset
+
+                                # get the z axis ground reference -> TODO: read from its own channel
+                                ground_data = np.float32(self.channelDataContainer.channels[7].data[nr_of_values:nr_of_values*2])*ch.scale+ch.offset
                                 
                                 
                                 # reset channelDataContainer
@@ -278,6 +282,11 @@ class LiveThread():
                             ch = self.loggerConfig.channels[7]
                             nr_of_values = np.int32(0.025*ch.fs);
                             z_axis_data = np.float32(self.channelDataContainer.channels[7].data[0:nr_of_values])*ch.scale+ch.offset
+
+                            # get the z axis ground reference
+                            ch = self.loggerConfig.channels[8]
+                            nr_of_values = np.int32(0.025*ch.fs);
+                            ground_data = np.float32(self.channelDataContainer.channels[8].data[0:nr_of_values])*ch.scale+ch.offset
                             
                             
                             self.k+=1;  
@@ -292,7 +301,7 @@ class LiveThread():
                     # condition finding
                     try:
                         if (self.model.mode == 0):
-                            condition = self.model.evaluateData(voltage_data, current_data, toothrack_data,z_axis_data)
+                            condition = self.model.evaluateData(voltage_data, current_data, toothrack_data,z_axis_data, ground_data)
                         elif (self.model.mode == 1):
                             condition = self.model.evaluateData(voltage_data, current_data, motor_voltage, endswitch, tacho_data)
                             # get localisaion
