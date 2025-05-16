@@ -11,6 +11,8 @@
 	<link rel="stylesheet" href="{{ url_for('static', filename='fontawesome/css/brands.css') }}">
 	<link rel="stylesheet" href="{{ url_for('static', filename='fontawesome/css/solid.css') }}">
 	<script src="{{ url_for('static', filename='socket.io.js') }}"></script>
+	<script src="{{ url_for('static', filename='jquery-3.6.4.min.js') }}"></script>
+	<script src="{{ url_for('static', filename='shared_functions.js') }}"></script>
 	{% block header %}{% endblock %}
 
 	<title>{% block title %}{% endblock %} | DigitalWolfram</title>
@@ -26,7 +28,8 @@
 				style="max-height: 65px; text-align: center">
 		</div>
 		<a class="navbar-brand" href="#" style="color: #000; font-weight: bold;margin:4px">DIGITAL WOLFRAM </a>
-		<span>{{ is_controller }}</span>
+		<span id="role-indicator">Viewer</span>
+        <button type="button" class="btn btn-light" id="btn-control-request" onclick="request_control()">Request Control</button>
 	</nav>
 
 	<div class="container-fluid">
@@ -89,8 +92,6 @@
 </body>
 
 <footer>
-	<script src="{{ url_for('static', filename='jquery-3.6.4.min.js') }}"></script>
-	<script src="{{ url_for('static', filename='shared_functions.js') }}"></script>
 	<script src="{{ url_for('static', filename='class_definitions.js') }}"></script>
 	<script src="{{ url_for('static', filename='create_page_functions.js') }}"></script>
 	<script src="{{ url_for('static', filename='popper.min.js') }}"></script>

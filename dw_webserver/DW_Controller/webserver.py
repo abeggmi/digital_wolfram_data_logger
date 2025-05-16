@@ -7,6 +7,7 @@ from sqlalchemy.orm import scoped_session, sessionmaker
 import socket
 from .database.data_controller import DataController
 from .database.session import Session
+from .database.role import Role
 from DW_Controller.live_mode import LiveThread
 from DW_Controller.replay_mode import ReplayThread
 from DW_Controller.overview_mode import OverviewMode
@@ -38,6 +39,15 @@ class SocketApp:
                 bind=DataController.engine
             )
         )
+
+        self._roles = {}
+
+        self._db_session.query(Session).delete()  # clear out any old sessions from last run
+        if self._db_session.query(Role).count() == 0:
+            self._populate_roles()
+
+        for role in self._db_session.query(Role).all():
+            self._roles[role.name] = role
 
         self.socketio = SocketIO(self.app)
         self.upload_folder = upload_folder
@@ -87,6 +97,8 @@ class SocketApp:
         
         # register socket events - overview
         self.register_socket_events_overview()
+
+        self._check_alive_sessions()
         
         # create object live Thread
         # self.liveThread = LiveThread(self.socketio)
@@ -117,12 +129,19 @@ class SocketApp:
         self.replayMode.stopThread()
         self.replayThread.join()
         
-
-        
         # if self.liveThread.is_alive():
         #     self.liveMode.stopThread()
         #     self.liveThread.join()
         self.socketio.stop()
+
+    def _populate_roles(self):
+        roles = [
+            Role('Viewer'),
+            Role('Controller', control=True)
+        ]
+
+        self._db_session.add_all(roles)
+        self._db_session.commit()
         
     def _register_routing(self):
         
@@ -161,46 +180,91 @@ class SocketApp:
     def _register_session_events(self):
         @self.socketio.on('connect', namespace='/')
         def handle_connect():
-            is_controller = True
+            is_controller = False
             query_dict = {}
 
             params = request.query_string.decode().split('&')
             for param in params:
                 key, value = param.split('=')
                 query_dict[key] = value
-            print(query_dict)
 
-            if query_dict.get('sid'):
-                sid = query_dict['sid']
+            sid = query_dict.get('session_id')
+            print("Connect session: ", sid)
+            if sid != '':
+                # handle reconnect
+                session = self._db_session.query(Session).filter(Session.session_id == sid).first()
+                if session.active:
+                    # connection already active
+                    print(f"Error connection to session {sid} already exists")
+                else:
+                    #reconnect
+                    session.connection_id = request.sid
+                    session.active = True
+                    self._db_session.commit()
 
-                sessions_filtered = self._db_session.query(Session).filter(Session.session_id == sid).all()
-                is_controller = sessions_filtered[0] == all_sessions[0]
+                    session = self._db_session.query(Session).filter(Session.session_id == sid).first()
+                    if session is not None:
+                        print(session.role)
+                        is_controller = session.role.control
+
             else:
                 sid = request.sid
-                
-                all_sessions = self._db_session.query(Session).order_by(Session.start_time.asc()).all()
-                is_controller = len(all_sessions) == 0
 
                 # add session to db
                 session = Session()
                 session.session_id = request.sid
-                session.data = None
                 session.start_time = datetime.datetime.now()
+                session.role = self._db_session.merge(self._roles['Viewer'])
+                session.active = True
+                session.connection_id = request.sid
 
                 self._db_session.add(session)
                 self._db_session.commit()
 
                 emit('save_sid', {'sid': request.sid}, to=request.sid)  # save sid as cookie in client browser
-            return is_controller
+
+            print(is_controller)
+            if is_controller:
+                emit('set_controller', to=session.connection_id)  # notify user of active control state
 
         @self.socketio.on('disconnect', namespace='/')
-        def handle_connect():
-            sessions_filtered = self._db_session.query(Session).filter(Session.session_id == request.sid).all()
-            if len(sessions_filtered) > 0:  # session already exists
-                self._db_session.delete(sessions_filtered[0])
+        def handle_disconnect():
+            session = self._db_session.query(Session).filter(Session.connection_id == request.sid).first()
+            if session is not None:  # session already exists
+                session.active=False
                 self._db_session.commit()
+
+                all_sessions = self._db_session.query(Session).filter(Session.active).order_by(Session.start_time.asc()).all()
+                if len(all_sessions) > 0:
+                    emit('set_controller', to=all_sessions[0].session_id)  # notify next user of gained controller state
             else:
                 print("Unknown session disconnected: ", request.sid)
+
+        @self.socketio.on('request_control', namespace='/')
+        def request_control(data):
+            session = self._db_session.query(Session).filter(Session.session_id == data['sid']).first()
+            controller_session = self._db_session.query(Session).join(Session.role).filter(Session.active).filter(Role.control).first()
+            if controller_session is None:
+                print("Set controller")
+                session.role = self._db_session.merge(self._roles['Controller'])
+                self._db_session.commit()
+                emit('set_controller', to=session.connection_id)  # notify next user of gained controller state
+
+    def _check_alive_sessions(self):
+        sessions = self._db_session.query(Session).all()
+        for session in sessions:
+            active = session.active
+            if session.active:
+                try:
+                    active = self.socketio.call('check_alive', to=session.connection_id, timeout=5)
+
+                except TimeoutError as e:
+                    active = False
+
+            if not active:
+                self._db_session.delete(session)
+
+        self._db_session.commit()
 
     
             

@@ -243,15 +243,29 @@ function socket_connect() {
   var socket = io.connect(
       'http://' + document.domain + ':' + location.port + '/',{
           query: {
-            sid: sid
+            session_id: sid
           }
       }
   )
+
+  socket.on('check_alive', function() {
+    return true
+  })
 
   socket.on('save_sid', function(msg) {
       setCookie('sid', msg.sid)
       sid = msg.sid
   })
 
+  socket.on('set_controller', function() {
+    console.log("Set controller")
+    document.getElementById('role-indicator').textContent = 'Controller'
+  })
+
   return socket
+}
+
+function request_control() {
+  sid = getCookie('sid')
+  socket.emit('request_control', {sid: sid})
 }

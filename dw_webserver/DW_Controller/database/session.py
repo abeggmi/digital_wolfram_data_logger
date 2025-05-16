@@ -1,7 +1,7 @@
 from datetime import datetime
 
-from sqlalchemy import BLOB, DateTime, String
-from sqlalchemy.orm import Mapped, mapped_column
+from sqlalchemy import Boolean, DateTime, String, Integer, ForeignKey
+from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from .base import Base
 
@@ -13,18 +13,26 @@ class Session(Base):
     __tablename__ = 'session'
     id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
     session_id: Mapped[str] = mapped_column(String(50))
-    data: Mapped[str] = mapped_column(BLOB, nullable=True)
+    role_id: Mapped[int] = mapped_column(Integer, ForeignKey("role.role_id"))
     start_time: Mapped[datetime] = mapped_column(DateTime)
+    active: Mapped[bool] = mapped_column(Boolean)
+    connection_id: Mapped[str] = mapped_column(String(50))
+
+    role: Mapped["Role"] = relationship(
+        back_populates="sessions"
+    )
 
     def __init__(self):
         super().__init__()
 
     def __repr__(self):
         return(
-            f"Session("
-            f"id={self.id!r},"        
-            f"session_id={self.session_id!r},"
-            f"data={self.data!r},"
-            f"start_time={self.start_time!r}"
+            f"Session(\n"
+            f"id={self.id!r},\n"
+            f"session_id={self.session_id!r},\n"
+            f"role_id={self.role_id!r},\n"
+            f"start_time={self.start_time!r},\n"
+            f"active={self.active!r},\n"
+            f"connection_id={self.connection_id!r},\n"
             f")"
             )
