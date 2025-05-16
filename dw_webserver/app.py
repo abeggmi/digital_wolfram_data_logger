@@ -19,6 +19,7 @@ if __name__ == '__main__':
         channel_config = config_data['channel_configuration']
         specification = config_data['specification']
         upload_folder = config_data['upload_folder']
+        technical_config = config_data['technical_configuration']
 
     # load configuration
     with open(channel_config, 'r') as f:
@@ -27,8 +28,11 @@ if __name__ == '__main__':
     with open(specification, 'r') as f:
         spec = toml.load(f)
 
+    with open(technical_config, 'r') as f:
+        tech = toml.load(f)
+
     # create model
-    model = DWModel(config, spec)
+    model = DWModel(config, spec, tech)
     
     #create controller
     controller = DWController(upload_folder,model,config,spec)
