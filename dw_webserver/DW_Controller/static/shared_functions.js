@@ -258,7 +258,6 @@ function socket_connect() {
   })
 
   socket.on('set_controller', function() {
-    console.log("Set controller")
     document.getElementById('role-indicator').textContent = 'Controller'
   })
 

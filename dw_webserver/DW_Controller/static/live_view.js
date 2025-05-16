@@ -748,16 +748,8 @@ $(document).ready(function () {
         
         console.log("start measurement");
         var textfieldValue = $('#measurementName').val();
-        $.ajax({
-            type: 'POST',
-            url: '/btn_start_click',
-            data: { textfield: textfieldValue },
-            success: function(response) {
-
-            },
-            error: function(error) {
-                console.error('Error:', error);
-            }
+        socket.emit('/btn_start_click', {measurement_name: textfieldValue}, (response) => {
+            console.log(response.message)
         });
 
         clearAll();
@@ -775,16 +767,8 @@ $(document).ready(function () {
 
         Plotly.react('live-chart',plotData,layout, {staticPlot:false});
         // Send an AJAX request to the Flask route
-        $.ajax({
-            type: 'POST',
-            url: '/btn_stop_click',
-            //success: function (response) {
-                //alert(response.message);
-                // You can perform other actions here based on the server response
-            //},
-            error: function (error) {
-                console.error('Error:', error);
-            }
+        socket.emit('/btn_stop_click', (response) => {
+            console.log(response.message)
         });
     });
 });
@@ -821,12 +805,8 @@ $(document).ready(function () {
     $('#btnClear').on('click', function () {
 
         // Send an AJAX request to the Flask route
-        $.ajax({
-            type: 'POST',
-            url: '/btn_clear_click',
-            error: function (error) {
-                console.error('Error:', error);
-            }
+        socket.emit('/btn_clear_click', (response) => {
+            console.log(response.message)
         });
 
         clearAll()

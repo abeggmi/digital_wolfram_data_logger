@@ -692,63 +692,74 @@ class SocketApp:
             print("LIve Page Loaded!")
             return jsonify({'message': 'Replay Page Loaded!'})
 
-        @self.app.route('/btn_start_click', methods=['POST'])
-        def button_start_click():
-            print('Button Start Measurement Clicked!')    
-            
-            # Notify C-Program to start measurement
-            # get File Name
-            textfield_value = request.form.get('textfield', '')
-            print("Measurement Name", textfield_value)
-            
-            # limit the textfield_value to 20 characters
-            textfield_value = textfield_value[:20]
-            pattern = r'[\\/:*?"<>|]'
-            filename = re.sub(pattern, '_', textfield_value)
-            
-            print("filename", filename)
-            
-            # Open UDP Socket and send start message
-            UDP_IP = "127.0.0.1"
-            UDP_PORT = 8585
-            message_buffer = bytearray(b'\x00'*32)
-            message_buffer[:6]=b'START|'
-            message_buffer[6:]=filename.encode()
-            sock = socket.socket(socket.AF_INET,socket.SOCK_DGRAM)
-            sock.sendto(message_buffer,(UDP_IP,UDP_PORT))
-            
-            # close socket
-            sock.close()  
-            
-            # start live thread measurement
-            self.liveMode.reset()
-            self.liveMode.startMeasurement()
-            
-            self.live_measurement_running = True
-            
+        @self.socketio.on('/btn_start_click', namespace="/")
+        def button_start_click(data):
+            print('Button Start Measurement Clicked!')
+            session = self._db_session.query(Session).filter(Session.connection_id == request.sid).first()
+            if session is not None and session.role.control:
+                # Notify C-Program to start measurement
+                # get File Name
+                textfield_value = data['measurement_name']
+                print("Measurement Name", textfield_value)
                 
-            return jsonify({'message': 'Button Start Clicked!'})
+                # limit the textfield_value to 20 characters
+                textfield_value = textfield_value[:20]
+                pattern = r'[\\/:*?"<>|]'
+                filename = re.sub(pattern, '_', textfield_value)
+                
+                print("filename", filename)
+                
+                # Open UDP Socket and send start message
+                UDP_IP = "127.0.0.1"
+                UDP_PORT = 8585
+                message_buffer = bytearray(b'\x00'*32)
+                message_buffer[:6]=b'START|'
+                message_buffer[6:]=filename.encode()
+                sock = socket.socket(socket.AF_INET,socket.SOCK_DGRAM)
+                sock.sendto(message_buffer,(UDP_IP,UDP_PORT))
+                
+                # close socket
+                sock.close()  
+                
+                # start live thread measurement
+                self.liveMode.reset()
+                self.liveMode.startMeasurement()
+                
+                self.live_measurement_running = True
+                
+                    
+                return {'message': 'Button Start Clicked!'}
         
-        @self.app.route('/btn_stop_click', methods=['POST'])
+            return {'message': 'Cannot start welding without control privilege!'}
+        
+        @self.socketio.on('/btn_stop_click', namespace="/")
         def button_stop_click():
-            print('Button Stop Measurement Clicked!')      
+            print('Button Stop Measurement Clicked!')
+            session = self._db_session.query(Session).filter(Session.connection_id == request.sid).first()
+            if session is not None and session.role.control:
             
-            if (self.live_measurement_running):
-                self.stop_live_measurement()
-            
-            return jsonify({'message': 'Button Stop Clicked!'})
+                if (self.live_measurement_running):
+                    self.stop_live_measurement()
+                
+                return {'message': 'Button Stop Clicked!'}
+            return {'message': 'Cannot stop welding without control privilege!'}
         
-        @self.app.route('/btn_clear_click', methods=['POST'])
+        @self.socketio.on('/btn_clear_click', namespace="/")
         def button_clear_click():
 
             # This function will be called when the button is clicked
             print('Button Clear Clicked on the server side!')
             
-            if (self.live_measurement_running):
-                self.stop_live_measurement()
+            session = self._db_session.query(Session).filter(Session.connection_id == request.sid).first()
+            if session is not None and session.role.control:
             
-            # You can perform other actions here
-            return jsonify({'message': 'Button Clear Clicked!'}) 
+                if (self.live_measurement_running):
+                    self.stop_live_measurement()
+                
+                # You can perform other actions here
+                return jsonify({'message': 'Button Clear Clicked!'})
+            
+            return {'message': 'Cannot clear data without control privilege!'}
         
         @self.app.route('/get_weld_mode_live', methods=['GET'])
         def get_weld_mode_live():
