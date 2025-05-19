@@ -89,7 +89,7 @@ class ReplayThread():
                             
                         else:
                             
-                            condition = self.model.evaluateData(self.voltage_data[offset:offset+1000],self.current_data[offset:offset+1000], self.toothrack_data[offset_400hz:offset_400hz+10],self.z_axis_data[offset_400hz:offset_400hz+400], self.ground_data[offset_400hz:offset_400hz+400])                
+                            condition = self.model.evaluateData(self.voltage_data[offset:offset+1000],self.current_data[offset:offset+1000], self.toothrack_data[offset_400hz:offset_400hz+10],self.z_axis_data[offset_400hz:offset_400hz+10], self.ground_data[offset_400hz:offset_400hz+10])                
                         
                         
                         self.conditionTracker.add_condition(condition)
