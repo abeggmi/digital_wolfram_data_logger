@@ -1,3 +1,4 @@
+import os
 import json
 
 from sqlalchemy import create_engine
@@ -9,8 +10,10 @@ class DataController():
     Contains the local database engine with all arguments, bound to a Session object.
     In the inheriting controller instance, call self.Session() to get an instance session fot database interaction.
     """
+    if os.path.isfile('config/local_config.json'):
+        engine = create_engine(json.load(open('config/local_config.json'))['database_string'], echo=True)
+    else:
+        engine = create_engine(json.load(open('config/default_config.json'))['database_string'], echo=True)
 
-    engine = create_engine(json.load(open('config/local_config.json'))['database_string'], echo=True)
     Session = sessionmaker(bind=engine)
-
     variable_limit = 2**15 - 1  # i16 used as sqlite max variable numer
