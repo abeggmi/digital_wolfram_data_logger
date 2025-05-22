@@ -231,8 +231,10 @@ class LiveThread():
                                 nr_of_values = np.int32(0.025*ch.fs);
                                 z_axis_data = np.float32(self.channelDataContainer.channels[7].data[nr_of_values:nr_of_values*2])*ch.scale+ch.offset
 
-                                # get the z axis ground reference -> TODO: read from its own channel
-                                ground_data = np.float32(self.channelDataContainer.channels[7].data[nr_of_values:nr_of_values*2])*ch.scale+ch.offset
+                                # get the z axis ground reference
+                                ch = self.loggerConfig.channels[8]
+                                nr_of_values = np.int32(0.025*ch.fs);
+                                ground_data = np.float32(self.channelDataContainer.channels[8].data[nr_of_values:nr_of_values*2])*ch.scale+ch.offset
                                 
                                 
                                 # reset channelDataContainer
