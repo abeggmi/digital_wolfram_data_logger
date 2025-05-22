@@ -1,2 +1,6 @@
+[welding]
+speed = 100
+movement_threshold = 0.1
+
 [sensors]
 laser_offset = 43
