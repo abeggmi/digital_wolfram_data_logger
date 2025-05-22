@@ -559,7 +559,7 @@ def is_legal_data(file_path, old_file=False):
                 else:
                     channel = int.from_bytes(channel, byteorder='little', signed=False)
                     nr_of_values = bytes_to_int(file.read(2), 0)
-                    if channel <= 16 or channel == 28:
+                    if channel < 16 or channel == 28:
                         nr_of_values *= 2
                     timestamp = int.from_bytes(file.read(4), byteorder='little', signed=False)
                     _ = file.read(nr_of_values)  # channel data, ignored
