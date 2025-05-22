@@ -856,7 +856,7 @@ class SocketApp:
         def get_files_file_transfer():
             print("Get Files for file transfer!")
             # Provide the list of available files as a JSON response
-            return jsonify({'available_files': self.get_available_toml_and_bin_files()})
+            return jsonify({'available_files': self.get_available_transfer_files()})
         
         @self.app.route('/copy_files', methods=['POST'])
         def handle_selected_values():
@@ -967,6 +967,9 @@ class SocketApp:
     def get_available_toml_and_bin_files(self):
         return sorted([f for f in os.listdir(self.upload_folder) if os.path.isfile(os.path.join(self.upload_folder, f)) and (f.endswith('.toml') or f.endswith('.bin')) ])
     
+    def get_available_transfer_files(self):
+        return sorted([f for f in os.listdir(self.upload_folder) if os.path.isfile(os.path.join(self.upload_folder, f)) and (f.endswith('.toml') or f.endswith('.bin') or f.endswith('.txt')) ])
+    
     
     #======================================================================
     # FILE TRANSFER
@@ -979,9 +982,6 @@ class SocketApp:
                 usb_drives.append(partition.device)
             if partition.mountpoint.startswith('/media'):
                 usb_drives.append(partition.mountpoint)
-
-        
-        usb_drives.append("C:/Users/with/Documents/DigitalWolfram/Test Data/copy")
 
         return usb_drives
     
