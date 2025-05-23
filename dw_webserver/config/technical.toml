@@ -1,5 +1,6 @@
 [welding]
 speed = 100
+toothrack_stepsize = 1.25
 movement_threshold = 0.1
 
 [sensors]
