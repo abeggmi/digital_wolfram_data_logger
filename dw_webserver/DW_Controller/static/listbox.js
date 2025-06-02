@@ -25,13 +25,7 @@ var add = function (source, destination, sort, input) {
     };
 
     // async call to allow progress updates
-    $.ajax({
-        type: 'POST',
-        url: '/copy_files',
-        dataType: 'json',
-        contentType: 'application/json',
-        data: JSON.stringify(postData),
-        success: function(data) {
+    socket.emit('copy_files', postData, (data) => {
             // Handle the response from the server if needed
             //console.log('Server response:', data);
             if (data.error) {
@@ -67,11 +61,7 @@ var add = function (source, destination, sort, input) {
                 }
 
             }
-        },
-        error: function(error) {
-            console.error('Error sending data to server:', error);
-        }
-    });
+    })
 
     // unselect all selected items
     for (var i = 0; i < selectedIndices.length; i++) {
@@ -110,15 +100,7 @@ var remove = function (source, destination, sort, input) {
         };
     
         // Make a POST request to your Flask server
-        fetch('/remove_files', {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json',
-            },
-            body: JSON.stringify(postData),
-        })
-        .then(response => response.json())
-        .then(data => {
+        socket.emit('remove_files', (data) => {
             // Handle the response from the server if needed
             //console.log('Server response:', data);
             if (data.error) {
@@ -156,12 +138,6 @@ var remove = function (source, destination, sort, input) {
             }
             
         })
-        .catch(error => {
-            console.error('Error sending data to server:', error);
-    
-        });
-    
-     
     } else {
  
         // unselect all selected items

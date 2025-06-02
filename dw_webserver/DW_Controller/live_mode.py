@@ -12,7 +12,7 @@ import scipy.signal as signal
 
 class LiveThread():
     # constructor
-    def __init__(self ,model,socketio, loggerConfig,namespace='/test'):
+    def __init__(self ,model,socketio, loggerConfig,namespace='/'):
        
         self.model = model              # model object: DWModel
         self._run_measurement = Event()
@@ -103,7 +103,7 @@ class LiveThread():
 
                 if device_flag == 1:
                     send_data = np.float32(self.channelDataContainer.channels[29].spectra[-1])  # TODO: HARDCODED! Implement proper detection of different devices
-                    self.socketio.emit('update_device', {'data': send_data.tolist(), 'device': "Spectrometer"}, namespace='/test')
+                    self.socketio.emit('update_device', {'data': send_data.tolist(), 'device': "Spectrometer"}, namespace='/')
                 else:
                 
                     self.nr_of_receptions+=1;
@@ -187,7 +187,7 @@ class LiveThread():
                             if error_flag==0:
                                 # send data to client
                                 # send_data = np.asarray(send_buffer)
-                                # self.socketio.emit('update_data', {'data': send_data.tolist()}, namespace='/test')
+                                # self.socketio.emit('update_data', {'data': send_data.tolist()}, namespace='/')
                                 
                                 
                                 # get voltage data
@@ -299,7 +299,7 @@ class LiveThread():
                             orb_loc = self.model.dw_algorithm.getLoc()
                             if (orb_loc!=orb_loc_prev):
                                 orb_loc_prev = orb_loc
-                                self.socketio.emit('update_localisation_live', {'data': orb_loc}, namespace='/test')
+                                self.socketio.emit('update_localisation_live', {'data': orb_loc}, namespace='/')
                                 # print("Orbital Weld Head Location: ", orb_loc)
                             
                         self.conditionTracker.add_condition(condition)
@@ -373,7 +373,7 @@ class LiveThread():
                         
                         # send data to client
                         send_data = np.asarray(send_buffer)
-                        self.socketio.emit('update_data', {'data': send_data.tolist()}, namespace='/test')
+                        self.socketio.emit('update_data', {'data': send_data.tolist()}, namespace='/')
                     
 
                     # send data to client

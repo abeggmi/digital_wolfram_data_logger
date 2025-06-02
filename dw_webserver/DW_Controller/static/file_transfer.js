@@ -21,27 +21,14 @@ socket.on("/file_transfer_progress", function(response) {
 });
 
 window.onload = function() {
-
-    
-
+    socket.emit('load_file_page')
     fetchAvailableFiles();
     getAvailableDrives();
 
-    $.ajax({
-        type: 'POST',
-        url: '/load_file_page',
-        error: function (error) {
-            console.error('Error:', error);
-        }
-    });
 };
 
 function fetchAvailableFiles() {
-    fetch('/get_files_file_transfer')
-    .then(function(response) {
-        return response.json();
-    })
-    .then(function(data) {
+    socket.emit('get_files_file_transfer', (data) => {
         // Update the options in the file input dropdown
         var fileInput = document.getElementById('select1');
         //fileInput.innerHTML = '<option value="">Select a file from the server</option>';
@@ -50,19 +37,12 @@ function fetchAvailableFiles() {
             option.value = file;
             option.text = file;
             fileInput.add(option);
-        });
+        })
     })
-    .catch(function(error) {
-        console.error('Error fetching available files:', error);
-    });
    
 }
 function getAvailableDrives(){
-    fetch('/get_drives')
-    .then(function(response) {
-        return response.json();
-    })
-    .then(function(data) {
+    socket.emit('get_drives', (data) => {
         // Update the options in the file input dropdown
         var fileInput = document.getElementById('usbDrive');
         fileInput.innerHTML = '<option value="">Select Drive</option>';
@@ -71,23 +51,15 @@ function getAvailableDrives(){
             option.value = file;
             option.text = file;
             fileInput.add(option);
-        });
+        })
     })
-    .catch(function(error) {
-        console.error('Error fetching available drives:', error);
-    });
 }
 
 function selectDrive() {
     var selectedDrive = document.getElementById('usbDrive').value;
   
     console.log("Selected File", selectedDrive);
-  
-    $.ajax({
-      type: 'POST',
-      url: '/select_drive',
-      data: { textfield: selectedDrive },
-      success: function(response) {
+    socket.emit('select_drive', selectedDrive, (data) => {
           console.log(response);
 
           // in the response all available .bin files are listed
@@ -104,10 +76,6 @@ function selectDrive() {
 				var newOption = new Option(optionData[i],i, "", "");
 				destinationSelect.add(newOption);
 			}
-          }
-      },
-      error: function(error) {
-          console.error('Error:', error);
-      }
-  });
+        }
+    })
 }

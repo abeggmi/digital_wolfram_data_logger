@@ -28,7 +28,7 @@ class FifoBuffer {
     }
 }
 var running = 0;
-var socket = io.connect('http://' + document.domain + ':' + location.port + '/test');
+var socket = io.connect('http://' + document.domain + ':' + location.port + '/');
 
 var nr_of_points = 2*40000;
 var fifoBuffer1 = new FifoBuffer(nr_of_points);
@@ -142,17 +142,7 @@ $(document).ready(function () {
         running = 1;
         
         var textfieldValue = $('#measurementName').val();
-        $.ajax({
-            type: 'POST',
-            url: '/btn_start_click',
-            data: { textfield: textfieldValue },
-            success: function(response) {
-                console.log(response);
-            },
-            error: function(error) {
-                console.error('Error:', error);
-            }
-        });
+        socket.emit('btn_start_click', (response) => console.log(response))
     
     });
 });
@@ -163,17 +153,7 @@ $(document).ready(function () {
 
         running = 0;
         // Send an AJAX request to the Flask route
-        $.ajax({
-            type: 'POST',
-            url: '/btn_stop_click',
-            //success: function (response) {
-                //alert(response.message);
-                // You can perform other actions here based on the server response
-            //},
-            error: function (error) {
-                console.error('Error:', error);
-            }
-        });
+        socket.emit('btn_stop_click', (response) => console.log(response))
     });
 });
 
@@ -181,13 +161,7 @@ $(document).ready(function () {
     $(document).ready(function () {
     $('#btnClear').on('click', function () {
 
-        // Send an AJAX request to the Flask route
-        $.ajax({
-            type: 'POST',
-            url: '/btn_clear_click',
-            error: function (error) {
-                console.error('Error:', error);
-            }
-        });
+        
+        socket.emit('btn_clear_click', (response) => console.log(response))
     });
 });

@@ -801,17 +801,7 @@ $(document).ready(function () {
 
         
         // var textfieldValue = $('#measurementName').val();
-        $.ajax({
-            type: 'POST',
-            url: '/btn_replay_start_click',
-            //data: { textfield: textfieldValue },
-            success: function(response) {
-
-            },
-            error: function(error) {
-                console.error('Error:', error);
-            }
-        });
+        socket.emit('btn_replay_start_click', (response) => console.log(response))
     
     });
 });
@@ -887,13 +877,7 @@ $(document).ready(function () {
         //data_loaded = false;
 
         // Send an AJAX request to the Flask route
-        $.ajax({
-            type: 'POST',
-            url: '/btn_replay_clear_click',
-            error: function (error) {
-                console.error('Error:', error);
-            }
-        });
+        socket.emit('btn_replay_clear_click', (response) => console.log(response))
 
         resetPlot();
         index = 0;
@@ -904,13 +888,7 @@ $(document).ready(function () {
 $(document).ready(function () {
     $('#btnBack').on('click', function () {
         // Send an AJAX request to the Flask route
-        $.ajax({
-            type: 'POST',
-            url: '/btn_replay_back_click',
-            error: function (error) {
-                console.error('Error:', error);
-            }
-        });
+        socket.emit('btn_replay_back_click', (response) => console.log(response))
     });
 });
 
@@ -921,13 +899,7 @@ $(document).ready(function () {
 
 
         // Send an AJAX request to the Flask route
-        $.ajax({
-            type: 'POST',
-            url: '/btn_replay_forward_click',
-            error: function (error) {
-                console.error('Error:', error);
-            }
-        });
+        socket.emit('btn_replay_forward_click', (response) => console.log(response))
     });
 });
 
@@ -938,128 +910,99 @@ $(document).ready(function () {
 window.onload = function() {
 
     data_loaded = false;
-    $.ajax({
-        type: 'POST',
-        url: '/load_replay_page',
-        error: function (error) {
-            console.error('Error:', error);
-        }
-    });
+
+    socket.emit('load_replay_page')
 
     console.log("onload")
 
-    get_plot_settings(axisDataArray);
-    console.log("axis Data array: ",axisDataArray)
+    get_plot_settings(axisDataArray).then(() => {
+        console.log("axis Data array: ",axisDataArray)
+
+        socket.emit('get_channel_info', (data) => {
+            console.log("Replay channel data: ", data)
+            console.log("get channel info")
+            weld_mode = data.weld_mode
 
 
-    fetch('/get_channel_info_replay')
-    .then(response => response.json())
-    .then(data => {
-
-        console.log("get channel info")
-        weld_mode = data.weld_mode
-
-
-        data.channels.forEach(
-            (channel)=>{
-               
-                    channelDataArray.push(
-                        new ChannelData(
-                            channel.channel_index,
-                            channel.name,
-                            channel.fs/channel.resample_factor,
-                            channel.fs/channel.resample_factor*0.05,
-                            channel.fs/channel.resample_factor*duration,
-                            channel.active,
-                            channel.axis
-                        )
+            data.channels.forEach(
+                (channel)=> channelDataArray.push(
+                    new ChannelData(
+                        channel.channel_index,
+                        channel.name,
+                        channel.signal_type,
+                        channel.range_lower,
+                        channel.range_upper,
+                        channel.scale,
+                        channel.offset,
+                        channel.fs,
+                        channel.resample_factor,
+                        channel.active,
+                        channel.axis
                     )
-                
-            }
-        );
+                )
+            );
 
-        channelDataArray.push( // TODO: corresponds to channel 29
-            new SpectrometerData(
-                29,
-                "Spectrometer",
-                5,
-                5,
-                5,
-                1,
-                1
+            channelDataArray.push( // TODO: corresponds to channel 29
+                new SpectrometerData(
+                    29,
+                    "Spectrometer",
+                    5,
+                    5,
+                    5,
+                    1,
+                    1
+                )
             )
-        )
+            
+            // for oxygen channel CH28 set nr_of_receive values per interval to one (HARDCODED)
+            
+            channelDataArray[28].nr_of_values_per_interval=1;
+            // prepare plot according to channel data
+            preparePlot();
+            nr_of_receive_values = 0;
+            channelDataArray.forEach((channel)=> nr_of_receive_values+=channel.nr_of_values_per_interval);
+            if (weld_mode==0){
+                nr_of_receive_values+=4; // 3 values for movement data and 1 value for arc length
+            }
+            console.log("nr_of_receive_values: ", nr_of_receive_values)
+
+            // set switch names
+            // setSwitchNames();
+
+            // check switches
+            checkSwitches(switchStates);
+
+
+
+        })
+
+
+        fetchAvailableFiles();
+        // preparePlot();
         
-        // for oxygen channel CH28 set nr_of_receive values per interval to one (HARDCODED)
+        // prepare visualization Info
+        const visInfoContainer = document.getElementById("visInfo");
+        var fpsContainer = createInfoContainer(100,"fpsOutput","fps","col-12");
+        visInfoContainer.appendChild(fpsContainer);
+    
         
-        channelDataArray[28].nr_of_values_per_interval=1;
-        // prepare plot according to channel data
-        preparePlot();
-        nr_of_receive_values = 0;
-        channelDataArray.forEach((channel)=> nr_of_receive_values+=channel.nr_of_values_per_interval);
-        if (weld_mode==0){
-            nr_of_receive_values+=4; // 3 values for movement data and 1 value for arc length
-        }
-        console.log("nr_of_receive_values: ", nr_of_receive_values)
-
-        // set switch names
-        // setSwitchNames();
-
-        // check switches
-        checkSwitches(switchStates);
-
-
-
+        var avgTimePlotting =  createInfoContainer(101,"avgTimePlotting","Time Elapsed","col-12");
+        visInfoContainer.appendChild(avgTimePlotting);
     })
-    .catch(error => {
-        console.error('Error fetching data:', error);
-    });
-
-
-    fetchAvailableFiles();
-    // preparePlot();
-    
-     // prepare visualization Info
-     const visInfoContainer = document.getElementById("visInfo");
-     var fpsContainer = createInfoContainer(100,"fpsOutput","fps","col-12");
-     visInfoContainer.appendChild(fpsContainer);
- 
-    
-     var avgTimePlotting =  createInfoContainer(101,"avgTimePlotting","Time Elapsed","col-12");
-     visInfoContainer.appendChild(avgTimePlotting);
-
-
 };
 
 window.onunload=function(){
 
-  data_loaded = false;
-
-  $.ajax({
-    type: 'POST',
-    url: '/leave_replay_page',
-    error: function (error) {
-        console.error('Error:', error);
-    }
-});
+    data_loaded = false;
+    socket.emit('leave_replay_page', (response) => console.log(response))
 }
 
 
 
 function speedSelect() {
-    var selectedSpeed = document.getElementById('speedInput').value;
-    replay_speed = selectedSpeed;
+    var replay_speed = document.getElementById('speedInput').value;
     console.log("replay speed: ", replay_speed);
-    $.ajax({
-    type: 'POST',
-    url: '/speed_select',
-    data: { textfield: selectedSpeed },
-    success: function(response) {
-    },
-    error: function(error) {
-        console.error('Error:', error);
-    }
-    });
+    socket.emit('speed_select', replay_speed, (response) => console.log(response))
 }
 
 function selectFile(page_name){

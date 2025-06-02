@@ -10,7 +10,7 @@ from scipy import signal
 
 class OverviewMode():
     # constructor
-    def __init__(self, model,socketio, loggerConfig,namespace='/test'):
+    def __init__(self, model,socketio, loggerConfig,namespace='/'):
         self.model = model          # model object: DWModel
         self.socketio = socketio
         self.namespace = namespace

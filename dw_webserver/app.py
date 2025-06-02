@@ -26,23 +26,22 @@ if __name__ == '__main__':
         channel_config = config_data['channel_configuration']
         specification = config_data['specification']
         upload_folder = config_data['upload_folder']
-        database_uri = config_data['database_string']
 
     if is_database_empty(DataController.engine):
         Base.metadata.create_all(DataController.engine)
 
     # load configuration
     with open(channel_config, 'r') as f:
-        config = toml.load(f)
+        channel_config = toml.load(f)
 
     with open(specification, 'r') as f:
         spec = toml.load(f)
 
     # create model
-    model = DWModel(config, spec)
+    model = DWModel(channel_config, spec)
     
     #create controller
-    controller = DWController(upload_folder,model,config,spec,database_uri)
+    controller = DWController(upload_folder,model,channel_config,spec,config_data)
     
     # run the controller
     controller.run()

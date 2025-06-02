@@ -3,6 +3,8 @@ import eventlet
 import os
 from flask import Flask, render_template, request, jsonify, session
 from flask_socketio import SocketIO, emit
+from socketio import exceptions
+from sqlalchemy.exc import OperationalError
 from sqlalchemy.orm import scoped_session, sessionmaker
 import socket
 from .database.data_controller import DataController
@@ -24,14 +26,15 @@ import re
 class SocketApp:
     users = {}
 
-    def __init__(self, model,upload_folder, config, spec, database_uri):
+    def __init__(self, model,upload_folder, channel_config, spec, config):
         
+        self._config = config
         self.model = model
         
         self.app = Flask(__name__)
         self.app.secret_key = 'BAD_SECRET_KEY'
         self.app.config['SESSION_TYPE'] = 'sqlalchemy'
-        self.app.config['SQLALCHEMY_DATABASE_URI'] = database_uri
+        self.app.config['SQLALCHEMY_DATABASE_URI'] = config['database_string']
         self._db_session = scoped_session(
             sessionmaker(
                 autocommit=False,
@@ -43,6 +46,7 @@ class SocketApp:
         self._roles = {}
 
         self._db_session.query(Session).delete()  # clear out any old sessions from last run
+        self._db_session.commit()
         if self._db_session.query(Role).count() == 0:
             self._populate_roles()
 
@@ -57,7 +61,7 @@ class SocketApp:
         self._last_interaction = None
         
         # get configuration
-        self.loggerConfig = LoggerConfig(config)
+        self.loggerConfig = LoggerConfig(channel_config)
 
         self.loggerSpecification = LoggerSpecification(spec)
         
@@ -98,6 +102,9 @@ class SocketApp:
         # register socket events - overview
         self.register_socket_events_overview()
 
+        # register socket events - maintenance
+        self.register_socket_events_maintenance()
+
         self._check_alive_sessions()
         
         # create object live Thread
@@ -136,12 +143,17 @@ class SocketApp:
 
     def _populate_roles(self):
         roles = [
-            Role('Viewer'),
+            Role('Observer'),
             Role('Controller', control=True)
         ]
 
         self._db_session.add_all(roles)
         self._db_session.commit()
+
+    def _get_session(self, connection_id):
+        session = self._db_session.query(Session).filter(Session.connection_id == connection_id).first()
+        return session
+
         
     def _register_routing(self):
         
@@ -189,93 +201,91 @@ class SocketApp:
                 query_dict[key] = value
 
             sid = query_dict.get('session_id')
-            print("Connect session: ", sid)
+            session = None
             if sid != '':
                 # handle reconnect
                 session = self._db_session.query(Session).filter(Session.session_id == sid).first()
-                if session.active:
-                    # connection already active
-                    print(f"Error connection to session {sid} already exists")
-                else:
-                    #reconnect
-                    session.connection_id = request.sid
-                    session.active = True
-                    self._db_session.commit()
 
-                    session = self._db_session.query(Session).filter(Session.session_id == sid).first()
-                    if session is not None:
-                        print(session.role)
-                        is_controller = session.role.control
+            if session is not None:
+                #reconnect
+                session.connection_id = request.sid
+                self._db_session.commit()
 
-            else:
+                session = self._db_session.query(Session).filter(Session.session_id == sid).first()
+                if session is not None:
+                    print(session.role)
+                    is_controller = session.role.control
+
+            else:  # new session or browser still active from previous session
                 sid = request.sid
 
                 # add session to db
                 session = Session()
                 session.session_id = request.sid
                 session.start_time = datetime.datetime.now()
-                session.role = self._db_session.merge(self._roles['Viewer'])
-                session.active = True
+                session.role = self._db_session.merge(self._roles['Observer'])
                 session.connection_id = request.sid
 
-                self._db_session.add(session)
-                self._db_session.commit()
+                try:
+                    self._db_session.add(session)
+                    self._db_session.commit()
+                except OperationalError:
+                    self._db_session.rollback()
+                    self._db_session.add(session)
+                    self._db_session.commit()
+                finally:
+                    emit('save_sid', {'sid': request.sid}, to=request.sid)  # save sid as cookie in client browser
 
-                emit('save_sid', {'sid': request.sid}, to=request.sid)  # save sid as cookie in client browser
-
-            print(is_controller)
             if is_controller:
                 emit('set_controller', to=session.connection_id)  # notify user of active control state
-
-        @self.socketio.on('disconnect', namespace='/')
-        def handle_disconnect():
-            session = self._db_session.query(Session).filter(Session.connection_id == request.sid).first()
-            if session is not None:  # session already exists
-                session.active=False
-                self._db_session.commit()
-
-                all_sessions = self._db_session.query(Session).filter(Session.active).order_by(Session.start_time.asc()).all()
-                if len(all_sessions) > 0:
-                    emit('set_controller', to=all_sessions[0].session_id)  # notify next user of gained controller state
-            else:
-                print("Unknown session disconnected: ", request.sid)
 
         @self.socketio.on('request_control', namespace='/')
         def request_control(data):
             session = self._db_session.query(Session).filter(Session.session_id == data['sid']).first()
-            controller_session = self._db_session.query(Session).join(Session.role).filter(Session.active).filter(Role.control).first()
+            controller_session = self._db_session.query(Session).join(Session.role).filter(Role.control).first()
+
+            allow_control = False
             if controller_session is None:
-                print("Set controller")
+                allow_control = True
+            else:
+                allow_control = not self._check_alive_session(controller_session)
+
+            if allow_control:
                 session.role = self._db_session.merge(self._roles['Controller'])
                 self._db_session.commit()
                 emit('set_controller', to=session.connection_id)  # notify next user of gained controller state
 
+        @self.socketio.on('relinquish_control', namespace='/')
+        def relinquish_control(data):
+            session = self._db_session.query(Session).filter(Session.session_id == data['sid']).first()
+            session.role = self._db_session.merge(self._roles['Observer'])
+            self._db_session.commit()
+            return
+
     def _check_alive_sessions(self):
         sessions = self._db_session.query(Session).all()
         for session in sessions:
-            active = session.active
-            if session.active:
-                try:
-                    active = self.socketio.call('check_alive', to=session.connection_id, timeout=5)
+            self._check_alive_session(session)
 
-                except TimeoutError as e:
-                    active = False
+    def _check_alive_session(self, session):
+        try:
+            active = self.socketio.call('check_alive', to=session.connection_id, timeout=self._config['technical_data']['check_alive_timeout_s'])
 
-            if not active:
-                self._db_session.delete(session)
+        except exceptions.TimeoutError as e:
+            active = False
 
-        self._db_session.commit()
+        if not active:
+            self._db_session.delete(session)
+            self._db_session.commit()
 
+        return active
     
-            
-     # Home Page
-    def register_socket_events_home(self):
-        
-         # Load Home Page
-        @self.app.route('/load_home_page', methods=['POST'])
-        def button_start_home_page_click():
-            
-            # stop replay if it is running
+    def _handle_page_change(self, session_id):
+
+        session = self._get_session(request.sid)
+        # only change running actions if controller changes page.
+        if session.role.control:
+            # stop replay for this client if it is running
             if self.replayMode.isReplayRunning():
                 self.replayMode.clearReplay()
                 self.replayMode.resetData()
@@ -284,51 +294,52 @@ class SocketApp:
             # stop live measurement if it is running
             if self.liveMode.isMeasurementRunning():
                 self.stop_live_measurement()
+            
+     # Home Page
+    def register_socket_events_home(self):
+        
+         # Load Home Page
+        @self.socketio.on('load_home_page', namespace='/')
+        def load_home_page():
+            self._handle_page_change(request.sid)
                 
             print("Home Page Loaded!")
-            return jsonify({'message': 'Home Page Loaded!'})
+            return {'message': 'Home Page Loaded!'}
+        
+    def register_socket_events_maintenance(self):
+
+         # Load Maintenance Page
+        @self.socketio.on('load_maintenance_page', namespace='/')
+        def load_maintenance_page():
+            self._handle_page_change(request.sid)
+                
+            print("Mainetenance Page Loaded!")
+            return {'message': 'Mainetenance Page Loaded!'}
         
     # Specifications
     def register_socket_events_specifications(self):
 
         # Load Specifications Page
-        @self.app.route('/load_specifications_page', methods=['POST'])
+        @self.socketio.on('load_specifications_page', namespace='/')
         def button_start_specifications_page_click():
-            if self.replayMode.isReplayRunning():
-                self.replayMode.clearReplay()
-                self.replayMode.resetData()
-                self.data_loaded = False
-            
-            if self.liveMode.isMeasurementRunning():
-                self.stop_live_measurement()
+            self._handle_page_change(request.sid)
             
             print("Specifications Page Loaded!")
-            return jsonify({'message': self.weld_mode})
+            return {'message': self.weld_mode}
         
         # Get the list of available files
-        @self.app.route('/get_parameter_info', methods=['GET'])
+        @self.socketio.on('get_parameter_info', namespace='/')
         def get_parameter_data_specifications():
-
             print("get parameter info specifications")
             
-            fs = []
-            
-            
-            # for ch in self.loggerConfig.parameters:
-                # fs.append(ch.fs/ch.resample_factor); 
-                # print(ch.__dict__)   
-                
-
-            
-            return jsonify({"parameters":[ch.__dict__ for ch in self.loggerSpecification.parameters]})
+            return {"parameters":[ch.__dict__ for ch in self.loggerSpecification.parameters]}
         
     
         # Load Settings Page
-        @self.app.route('/set_spec', methods=['POST'])
-        def set_spec():
-            
-            new_spec = request.form.get('spec', '')
-            specName = request.form.get('specName', '')
+        @self.socketio.on('set_spec', namespace='/')
+        def set_spec(data):
+            new_spec = data.get('spec', '')
+            specName = data.get('specName', '')
             
             print("new spec", new_spec)
             print("spec name", specName)   
@@ -352,16 +363,15 @@ class SocketApp:
             
             self.spec_path = save_path
             
-            return jsonify({'message': "spec set"})
+            return {'message': "spec set"}
         
         # Load Settings Page
-        @self.app.route('/load_spec', methods=['POST'])
-        def load_spec():
+        @self.socketio.on('load_spec', namespace='/')
+        def load_spec(spec_file_name):
             
-            specFileName = request.form.get('specFileName', '')
-            print("spec name", specFileName)
+            print("spec name", spec_file_name)
             
-            self.spec_path = os.path.join(self.upload_folder, specFileName)
+            self.spec_path = os.path.join(self.upload_folder, spec_file_name)
             
             with open(self.spec_path, 'r') as f:
                 spec = toml.load(f)
@@ -374,46 +384,30 @@ class SocketApp:
             self.model.setSpec(spec)
             
             
-            return jsonify({'message': "config set"})
+            return {'message': "config set"}
         
            
         # Get the list of available files
-        @self.app.route('/get_toml_spec_files', methods=['GET'])
+        @self.socketio.on('get_toml_spec_files', namespace='/')
         def get_toml_spec_files():
             print("Get Files!")
             # Provide the list of available files as a JSON response
             print(self.get_available_toml_spec_files())
-            return jsonify({'available_files': self.get_available_toml_spec_files()})
+            return {'available_files': self.get_available_toml_spec_files()}
             
     # Settings
     def register_socket_events_settings(self):
         
          # Load Settings Page
-        @self.app.route('/load_settings_page', methods=['POST'])
+        @self.socketio.on('load_settings_page', namespace='/')
         def button_start_settings_page_click():
-            
-            # stop replay if it is running
-            if self.replayMode.isReplayRunning():
-                self.replayMode.clearReplay()
-                self.replayMode.resetData()
-                self.data_loaded = False
-            
-            # stop live measurement if it is running
-            if self.liveMode.isMeasurementRunning():
-                self.stop_live_measurement()
+            self._handle_page_change(request.sid)
                 
             print("Settings Page Loaded!")
-            return jsonify({'message': self.weld_mode})
-        
-        # Get Weld Mode
-        @self.app.route('/get_weld_mode', methods=['POST'])
-        def get_weld_mode():
-            print("get weld mode")
-           
-            return jsonify({'message': self.weld_mode})
+            return {'message': self.weld_mode}
         
         # Get Plot Settings
-        @self.app.route('/get_plot_settings', methods=['GET'])
+        @self.socketio.on('get_plot_settings', namespace='/')
         def get_plot_settings():
             print("get plot settings")
             
@@ -421,22 +415,19 @@ class SocketApp:
             with open("config/plot_config.toml", 'r') as f:
                 plot_settings = toml.load(f)
                 
-            return jsonify({'message': plot_settings})
+            return {'message': plot_settings}
         
         
         
         # Load Settings Page
-        @self.app.route('/set_config', methods=['POST'])
-        def set_config():
-            
-            new_config =request.form.get('config', '')
-            configName = request.form.get('configName', '')
+        @self.socketio.on('set_config', namespace='/')
+        def set_config(new_config, config_name):
             
             print("new config", new_config)
-            print("config name", configName)   
+            print("config name", config_name)   
             
-             # generate save path according to configName and timestamp
-            save_path = os.path.join(self.upload_folder, configName + "_" + time.strftime("%Y%m%d-%H%M%S") + "_config.toml")
+             # generate save path according to config_name and timestamp
+            save_path = os.path.join(self.upload_folder, config_name + "_" + time.strftime("%Y%m%d-%H%M%S") + "_config.toml")
             
             with open(save_path, 'w') as file:
                 file.write(new_config) 
@@ -468,13 +459,12 @@ class SocketApp:
             # with open(save_path, 'w') as f:
             #     toml.dump(new_config, f)
             
-            return jsonify({'message': "config set"})
+            return {'message': "config set"}
         
          # Load Settings Page
-        @self.app.route('/set_config_axes', methods=['POST'])
-        def set_config_axes():
+        @self.socketio.on('set_config_axes', namespace='/')
+        def set_config_axes(new_config):
             print("set config axes")
-            new_config =request.form.get('config', '')
             
              # generate save path according to configName and timestamp
             save_path = os.path.join("config/plot_config.toml")
@@ -483,13 +473,12 @@ class SocketApp:
                 file.write(new_config) 
                 
             
-            return jsonify({'message': "config axes set"})
+            return {'message': "config axes set"}
         
         # Load Settings Page
-        @self.app.route('/load_config', methods=['POST'])
-        def load_config():
+        @self.socketio.on('load_config', namespace='/')
+        def load_config(configFileName):
             
-            configFileName = request.form.get('configFileName', '')
             print("config name", configFileName)
             
             self.config_path = os.path.join(self.upload_folder, configFileName)
@@ -514,19 +503,18 @@ class SocketApp:
             self.model.setConfig(config);
             
             
-            return jsonify({'message': "config set"})
+            return {'message': "config set"}
         
     
            # Load Settings Page
-        @self.app.route('/weld_mode_select', methods=['POST'])
-        def button_weld_mode_select():
-            textfield_value = request.form.get('textfield', '')
+        @self.socketio.on('weld_mode_select', namespace='/')
+        def button_weld_mode_select(weld_mode_name):
             
-            print("textfield_value", textfield_value)
+            print("textfield_value", weld_mode_name)
             
-            if textfield_value=="normal":
+            if weld_mode_name=="normal":
                 self.weld_mode = 0;
-            elif textfield_value=="orbital":
+            elif weld_mode_name=="orbital":
                 self.weld_mode = 1;
                 
             # load default configuration for the weld mode
@@ -552,15 +540,13 @@ class SocketApp:
             self.model.setMode(self.weld_mode)
            
             print("Weld Mode Select!")
-            return jsonify({'message': 'Weld Mode Selected!'})
+            return {'message': 'Weld Mode Selected!'}
         
-        @self.app.route('/spectrometer_settings_select', methods=['POST'])
-        def spectrometer_settings_select():
-            textfield_value = request.form.get('textfield', '')
+        @self.socketio.on('spectrometer_settings_select', namespace='/')
+        def spectrometer_settings_select(spectrometer_setting):
+            print("textfield_value", spectrometer_setting)
             
-            print("textfield_value", textfield_value)
-            
-            self.spectrometer_settings = int(textfield_value)
+            self.spectrometer_settings = spectrometer_setting
             command_str = f"SET|SPECTROMETER,RECIPE,{self.spectrometer_settings}|\n"
             print("Command: ", command_str)
 
@@ -575,9 +561,9 @@ class SocketApp:
             sock.close()  
            
             print("Spectrometer Setting Select!")
-            return jsonify({'message': 'Spectrometer Setting Selected!'})
+            return {'message': 'Spectrometer Setting Selected!'}
 
-        @self.app.route('/get_spectrometer_settings', methods=['GET'])
+        @self.socketio.on('get_spectrometer_settings', namespace='/')
         def get_spectrometer_settings():
             settings_index = 0
             command_str = "GET|SPECTROMETER,RECIPE\n"
@@ -598,10 +584,10 @@ class SocketApp:
                     settings_index = 0
             except Exception as e:
                 print(f"Error when getting Spectrometer settings: {e}")
-            return jsonify({'message': settings_index})
+            return {'message': settings_index}
         
         
-        @self.app.route('/scan_devices', methods=['GET'])
+        @self.socketio.on('scan_devices', namespace='/')
         def scan_devices():
             command_str = "SCAN\n"
 
@@ -615,87 +601,35 @@ class SocketApp:
                 response = sock.recv(1024)
             except Exception as e:
                 print(f"Error when scanning devices: {e}")
-            return jsonify({'message': 0})
+            return {'message': 0}
            
         # Get the list of available files
-        @self.app.route('/get_toml_files', methods=['GET'])
+        @self.socketio.on('get_toml_files', namespace='/')
         def get_toml_files():
             print("Get Files!")
             # Provide the list of available files as a JSON response
-            return jsonify({'available_files': self.get_available_toml_files()})
-        
-         
-        
-        # Get the list of available files
-        @self.app.route('/get_channel_info_settings', methods=['GET'])
-        def get_channel_data_settings():
-
-            print("get channel info settings")
-            
-            fs = []
-            
-            
-            # for ch in self.loggerConfig.channels:
-                # fs.append(ch.fs/ch.resample_factor); 
-                # print(ch.__dict__)   
-                
-
-            
-            return jsonify({"channels":[ch.__dict__ for ch in self.loggerConfig.channels],"weld_mode":self.weld_mode})
+            return{'available_files': self.get_available_toml_files()}
         
     # LIVE MODE
     def register_socket_events_live_view(self):
         
         # Get the list of available files
-        @self.app.route('/get_channel_info', methods=['GET'])
+        @self.socketio.on('get_channel_info', namespace='/')
         def get_channel_data():
-
             print("get channel info")
-            
-            fs = []
-            
-            
-            # for ch in self.loggerConfig.channels:
-                # fs.append(ch.fs/ch.resample_factor); 
-                # print(ch.__dict__)   
-                
- 
-            
-            return jsonify({"channels":[ch.__dict__ for ch in self.loggerConfig.channels],"weld_mode":self.weld_mode})
+            return {"channels":[ch.__dict__ for ch in self.loggerConfig.channels], "weld_mode":self.weld_mode}
         
         # Live Page Loaded
-        @self.app.route('/load_live_page', methods=['POST'])
+        @self.socketio.on('load_live_page', namespace='/')
         def button_start_live_page_click():
-            
-            # stop replay if it is running
-            if self.replayMode.isReplayRunning():
-                self.replayMode.clearReplay()
-                self.replayMode.resetData()
-                self.data_loaded = False
-            
-            # if self.weld_mode==0:
-            #     with open("config.toml", 'r') as f:
-            #         config = toml.load(f)
-            # elif self.weld_mode==1:
-            #     with open("config_orbital.toml", 'r') as f:
-            #         config = toml.load(f)
-            #     print("orbital mode")
-                
-            # # get configuration
-            # self.loggerConfig.reset()
-            # self.loggerConfig.setConfig(config)
-            
-            # # print(self.loggerConfig.channels)
-            # self.liveMode.setLoggerConfig(self.loggerConfig)
-                
-                
-            print("LIve Page Loaded!")
-            return jsonify({'message': 'Replay Page Loaded!'})
+            self._handle_page_change(request.sid)
+            print("Live Page Loaded!")
+            return{'message': 'Replay Page Loaded!'}
 
-        @self.socketio.on('/btn_start_click', namespace="/")
+        @self.socketio.on('btn_start_click', namespace="/")
         def button_start_click(data):
             print('Button Start Measurement Clicked!')
-            session = self._db_session.query(Session).filter(Session.connection_id == request.sid).first()
+            session = self._get_session(request.sid)
             if session is not None and session.role.control:
                 # Notify C-Program to start measurement
                 # get File Name
@@ -732,7 +666,7 @@ class SocketApp:
         
             return {'message': 'Cannot start welding without control privilege!'}
         
-        @self.socketio.on('/btn_stop_click', namespace="/")
+        @self.socketio.on('btn_stop_click', namespace="/")
         def button_stop_click():
             print('Button Stop Measurement Clicked!')
             session = self._db_session.query(Session).filter(Session.connection_id == request.sid).first()
@@ -744,7 +678,7 @@ class SocketApp:
                 return {'message': 'Button Stop Clicked!'}
             return {'message': 'Cannot stop welding without control privilege!'}
         
-        @self.socketio.on('/btn_clear_click', namespace="/")
+        @self.socketio.on('btn_clear_click', namespace="/")
         def button_clear_click():
 
             # This function will be called when the button is clicked
@@ -757,15 +691,9 @@ class SocketApp:
                     self.stop_live_measurement()
                 
                 # You can perform other actions here
-                return jsonify({'message': 'Button Clear Clicked!'})
+                return {'message': 'Button Clear Clicked!'}
             
             return {'message': 'Cannot clear data without control privilege!'}
-        
-        @self.app.route('/get_weld_mode_live', methods=['GET'])
-        def get_weld_mode_live():
-
-    
-            return jsonify({"weld_mode":self.weld_mode})
         
          
     
@@ -773,26 +701,20 @@ class SocketApp:
     def register_socket_events_replay_mode(self):
         
         # Replay Replay Page
-        @self.app.route('/load_replay_page', methods=['POST'])
+        @self.socketio.on('load_replay_page', namespace='/')
         def button_start_replay_page_click():
+            self._handle_page_change(request.sid)
             
             # create object Replay Thread
             if self.replayThread == None:
                  # create object Replay Thread
                 self.replayThread = self.socketio.start_background_task(self.replayMode.run)
                 
-                
-            # stop replay if it is running
-            if self.replayMode.isReplayRunning():
-                self.replayMode.clearReplay()
-                self.replayMode.resetData()
-                self.data_loaded = False
-                
             print("Replay Page Loaded!")
-            return jsonify({'message': 'Replay Page Loaded!'})
+            return {'message': 'Replay Page Loaded!'}
         
         # Replay Replay Page
-        @self.app.route('/leave_replay_page', methods=['POST'])
+        @self.socketio.on('leave_replay_page', namespace='/')
         def button_stop_replay_page_click():
            
              # stop replay if it is running
@@ -804,60 +726,58 @@ class SocketApp:
             
            
             print("Replay Page Left!")
-            return jsonify({'message': 'Replay Page Left!'})
+            return {'message': 'Replay Page Left!'}
 
         # Replay Start/Pause Button
-        @self.app.route('/btn_replay_start_click', methods=['POST'])
+        @self.socketio.on('btn_replay_start_click', namespace='/')
         def button_replay_start_click():
             
             
             if (self.replayMode.isReplayRunning()):
                 self.replayMode.stopReplay()
                 print("Button Replay Pause Clicked!")
-                return jsonify({'message': 'Button Replay Pause Clicked!'})
+                return {'message': 'Button Replay Pause Clicked!'}
             if (not self.replayMode.isReplayRunning()):
                 if self.data_loaded:
                     self.replayMode.startReplay()
                     print("Button Replay Start/Pause Clicked!")
                 else:
                     print("No data loaded")
-                return jsonify({'message': 'Button Replay Start Clicked!'})
+                return {'message': 'Button Replay Start Clicked!'}
             
         # Replay Clear Button
-        @self.app.route('/btn_replay_clear_click', methods=['POST'])
+        @self.socketio.on('btn_replay_clear_click', namespace='/')
         def button_replay_clear_click():
             print('Button Replay Clear Clicked!')
             
             self.replayMode.clearReplay()
             # self.data_loaded = False
-            return jsonify({'message': 'Button Replay Clear Clicked!'})
+            return {'message': 'Button Replay Clear Clicked!'}
         
         # Get the list of available files
-        @self.app.route('/get_files', methods=['GET'])
+        @self.socketio.on('get_files', namespace='/')
         def get_files():
             print("Get Files!")
             # Provide the list of available files as a JSON response
-            return jsonify({'available_files': self.get_available_files()})
+            return {'available_files': self.get_available_files()}
         
         # load file
-        @self.app.route('/load_file', methods=['POST'])
-        def load_file():
+        @self.socketio.on('load_file', namespace='/')
+        def load_file(data):
             print("Load File!")
+            file_name = data.get('file_name', '')
+            page_name = data.get('page_name', '')
            
            # stop replay if it is running
             if self.replayMode.isReplayRunning():
                 self.replayMode.clearReplay() # clearReplay stops and resets the replay
                 self.replayMode.resetData()
                 self.data_loaded = False
-              
-            # get the file name
-            textfield_value = request.form.get('textfield')
-            
-            page_name_value = request.form.get('origin')
-            print("page name", page_name_value)
+
+            print("page name", page_name)
             
             # get file path
-            file_path = os.path.join(self.upload_folder, textfield_value);
+            file_path = os.path.join(self.upload_folder, file_name);
             
             # distinguish file type according to date created
             target_date = '2024-02-28'
@@ -869,7 +789,7 @@ class SocketApp:
                 self.sensor='HKS'
             else:
                 print("File created after ", target_date)
-                if (page_name_value == 'replay'):
+                if (page_name == 'replay'):
                     legal_data, self.loggerConfig = self.replayMode.load_data(file_path)
                 else:
                     
@@ -894,82 +814,33 @@ class SocketApp:
             self.data_loaded = True
             
             # send status and also channel info
-            self.socketio.emit('update_status', {'data': legal_data}, namespace='/test')
+            self.socketio.emit('update_status', {'data': legal_data}, namespace='/')
             # send channel info
-            self.socketio.emit('update_channel_info', {'channels':[ch.__dict__ for ch in self.loggerConfig.channels]}, namespace='/test')
+            self.socketio.emit('update_channel_info', {'channels':[ch.__dict__ for ch in self.loggerConfig.channels]}, namespace='/')
             
-            return jsonify({'message': f'Textfield Value: {textfield_value}'})  
+            return {'message': f'Textfield Value: {file_name}'}
         
         # Speed selected
-        @self.app.route('/speed_select', methods=['POST'])
-        def speed_selected():
-     
-            
-            print('Speed Select:')
-    
-            textfield_value = request.form.get('textfield', '')
-            replay_speed = float(textfield_value)
+        @self.socketio.on('speed_select', namespace='/')
+        def speed_selected(replay_speed):
             print("selected speed", replay_speed)
             self.replayMode.setReplaySpeed(replay_speed)
-            return jsonify({'message': f'Textfield Value: {textfield_value}'})  
-        
-          # Get the list of available files
-        @self.app.route('/get_channel_info_replay', methods=['GET'])
-        def get_channel_data_replay():
-
-            print("get channel info replay at start")
-            
-            fs = []
-            
-            # if self.weld_mode==0:
-            #     with open("config.toml", 'r') as f:
-            #         config = toml.load(f)
-            # elif self.weld_mode==1:
-            #     with open("config_orbital.toml", 'r') as f:
-            #         config = toml.load(f)
-            #     print("orbital mode")
-                
-            # # get configuration
-            # self.loggerConfig.reset()
-            # self.loggerConfig.setConfig(config)
-            
-            # # print(self.loggerConfig.channels)
-            # self.liveMode.setLoggerConfig(self.loggerConfig)
-            
-            # for ch in self.loggerConfig.channels:
-               
-            #     print(ch.__dict__)
-            return jsonify({"channels":[ch.__dict__ for ch in self.loggerConfig.channels], "weld_mode":self.weld_mode})
-        
-        @self.app.route('/get_weld_mode_replay', methods=['GET'])
-        def get_weld_mode_replay():
-
-    
-            return jsonify({"weld_mode":self.weld_mode})
+            return {'message': f'Textfield Value: {replay_speed}'}
                 
                 
      # File Transfer
     def register_socket_events_file_transfer(self):
         
          # Load Settings Page
-        @self.app.route('/load_file_page', methods=['POST'])
+        @self.socketio.on('load_file_page', namespace='/')
         def button_start_file_page_click():
-            
-            # stop replay if it is running
-            if self.replayMode.isReplayRunning():
-                self.replayMode.clearReplay()
-                self.replayMode.resetData()
-                self.data_loaded = False
-            
-            # stop live measurement if it is running
-            if self.liveMode.isMeasurementRunning():
-                self.stop_live_measurement()
+            self._handle_page_change(request.sid)
                 
             print("File Page Loaded!")
-            return jsonify({'message': 'File Page Loaded!'})
+            return {'message': 'File Page Loaded!'}
         
          # Get the list of available files
-        @self.app.route('/get_drives', methods=['GET'])
+        @self.socketio.on('get_drives', namespace='/')
         def get_usb_drives():
   
             print("Get Drives!")
@@ -978,16 +849,16 @@ class SocketApp:
             print(len(list_of_drives))
             
                 
-            return jsonify({'available_drives': self.list_usb_drives()})
+            return {'available_drives': self.list_usb_drives()}
         
         # Get the list of available files
-        @self.app.route('/get_files_file_transfer', methods=['GET'])
+        @self.socketio.on('get_files_file_transfer', namespace='/')
         def get_files_file_transfer():
             print("Get Files for file transfer!")
             # Provide the list of available files as a JSON response
-            return jsonify({'available_files': self.get_available_toml_and_bin_files()})
+            return {'available_files': self.get_available_toml_and_bin_files()}
         
-        @self.app.route('/copy_files', methods=['POST'])
+        @self.socketio.on('copy_files', namespace='/')
         def handle_selected_values():
             data = request.get_json()
             sid = data.get('sid', None)
@@ -996,7 +867,7 @@ class SocketApp:
             
             if self.usb_drive == "":
                 print("No USB Drive selected")
-                return jsonify({'error': 'No USB Drive selected!'})
+                return {'error': 'No USB Drive selected!'}
             else:
                 # copy selected files to USB drive
                 copy_success = 0
@@ -1020,7 +891,7 @@ class SocketApp:
                             '/file_transfer_progress',
                             {'data': msg},
                             to=sid,
-                            namespace='/test'
+                            namespace='/'
                         )
                         eventlet.sleep(0)  # yield control to allow for update to be sent
 
@@ -1028,9 +899,9 @@ class SocketApp:
             # Return a response if necessary
             print("files copied")
             
-            return jsonify({'message': copied_files})
+            return {'message': copied_files}
         
-        @self.app.route('/remove_files', methods=['POST'])
+        @self.socketio.on('remove_files', namespace='/')
         def remove_files():
             data = request.get_json()
             selected_values = data.get('selectedValues', [])
@@ -1045,14 +916,12 @@ class SocketApp:
             # Return a response if necessary
             print("removed files: ", removed_files)
             
-            return jsonify({'message': removed_files})
+            return {'message': removed_files}
         
          # File selected
-        @self.app.route('/select_drive', methods=['POST'])
-        def select_drive():
+        @self.socketio.on('select_drive', namespace='/')
+        def select_drive(textfield_value):
             print('Drive selected!')
-            
-            textfield_value = request.form.get('textfield', '')
             
             print("usb drive ", textfield_value)
             self.usb_drive= textfield_value
@@ -1068,18 +937,19 @@ class SocketApp:
             else:
                 print("USB Drive is not valid")
             
-            return jsonify({'message': usb_files})  
+            return {'message': usb_files}
         
            # Overview Page
     def register_socket_events_overview(self):
         
          # Load Home Page
-        @self.app.route('/load_overview_page', methods=['POST'])
+        @self.socketio.on('load_overview_page', namespace='/')
         def button_start_overview_page_click():
+            self._handle_page_change(request.sid)
             
             print("Overview Page Loaded!")
 
-            return jsonify({'message': 'Overview Page Loaded!'})  
+            return {'message': 'Overview Page Loaded!'}  
                       
     # Get the list of available files in upload folder that have file extension .bin
     def get_available_files(self):

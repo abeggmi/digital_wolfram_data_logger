@@ -15,7 +15,6 @@ class Session(Base):
     session_id: Mapped[str] = mapped_column(String(50))
     role_id: Mapped[int] = mapped_column(Integer, ForeignKey("role.role_id"))
     start_time: Mapped[datetime] = mapped_column(DateTime)
-    active: Mapped[bool] = mapped_column(Boolean)
     connection_id: Mapped[str] = mapped_column(String(50))
 
     role: Mapped["Role"] = relationship(
@@ -32,7 +31,6 @@ class Session(Base):
             f"session_id={self.session_id!r},\n"
             f"role_id={self.role_id!r},\n"
             f"start_time={self.start_time!r},\n"
-            f"active={self.active!r},\n"
             f"connection_id={self.connection_id!r},\n"
             f")"
             )

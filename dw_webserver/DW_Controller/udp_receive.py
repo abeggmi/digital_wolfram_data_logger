@@ -140,7 +140,7 @@ def udp_receiver():
         #data,addr = sock.recvfrom(ARRAY_SIZE*4);
         #float_array = struct.unpack(f'{ARRAY_SIZE}f',data)
       
-        #socketio.emit('update_data', {'data': list(float_array)}, namespace='/test')
+        #socketio.emit('update_data', {'data': list(float_array)}, namespace='/')
 
 
 if __name__ == '__main__':

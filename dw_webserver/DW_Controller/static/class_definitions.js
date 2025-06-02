@@ -22,7 +22,7 @@ class ChannelData{
         this.activated = active
         this.axis = axis
 
-        nr_of_points = self.fs/self.resample_factor*4,
+        let nr_of_points = this.fs/this.resample_factor*4
         this.fifoBuffer = new FifoBuffer(nr_of_points)
 
         this.nr_of_values_per_interval = 0.05*fs;

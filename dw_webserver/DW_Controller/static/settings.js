@@ -11,6 +11,7 @@ socket = socket_connect()
 
 // Function to be called when the page loads
 window.onload = function() {
+    socket.emit('load_settings_page')
 
     console.log("Settings Page Loaded")
     get_channel_info();         // get channel information from server
@@ -22,25 +23,8 @@ window.onload = function() {
     
 };
 
-function get_plot_settings(){
-    fetch('/get_plot_settings')
-    .then(response => response.json())
-    .then(data => {
-        console.log("Plot Settings",data);
-        data.message.axis.forEach((axis)=> axisDataArray.push(new AxisData(axis.index,axis.name,axis.range_lower,axis.range_upper,axis.active)));
-        console.log("Axis Data Array",axisDataArray);
-        createAxesTable();
-        
-    })
-    .catch(error => {
-        console.error('Error fetching data:', error);
-    });
-}
-
 function get_spectrometer_settings(){
-    fetch('/get_spectrometer_settings')
-    .then(response => response.json())
-    .then(data => {
+    socket.emit('get_spectrometer_settings', (data) => {
         console.log("Spectrometer settings update: ", data)
         if (data.message > 0){
             document.getElementById("spectrometer-settings").value = data.message
@@ -56,10 +40,8 @@ function get_spectrometer_settings(){
 
 // get current channel information from server
 function get_channel_info(){
-    fetch('/get_channel_info')
-    .then(response => response.json())
-    .then(data => {
-
+    socket.emit('get_channel_info', (data) => {
+        console.log("Channel Data: ", data)
         weld_mode = data.weld_mode
 
         // set the weld mode select to the current mode
@@ -73,85 +55,67 @@ function get_channel_info(){
 
         // fill table with channel configuration information
         channelDataArray = []; // reset channel data array
-        data.channels.forEach((channel)=> channelDataArray.push(new ChannelData(channel.channel_index,channel.name,channel.signal_type,channel.range_lower,channel.range_upper,channel.scale,channel.offset,channel.fs,channel.resample_factor, channel.active,channel.axis)));
+        data.channels.forEach(
+            (channel)=> channelDataArray.push(
+                new ChannelData(
+                    channel.channel_index,
+                    channel.name,
+                    channel.signal_type,
+                    channel.range_lower,
+                    channel.range_upper,
+                    channel.scale,
+                    channel.offset,
+                    channel.fs,
+                    channel.resample_factor,
+                     channel.active,
+                    channel.axis
+                )
+            )
+        );
         console.log("Channel Data Array",channelDataArray);
 
         loadChannels();
     })
-    .catch(error => {
-        console.error('Error fetching data:', error);
-    });
 }
 
 // callback function for weld mode select
 function weldModeSelect() {
-    var selectedMode = document.getElementById('weldMode').value;
+    var weld_mode = document.getElementById('weldMode').value;
     
-    console.log("Weld Mode Select", selectedMode);
+    console.log("Weld Mode Select", weld_mode);
     
-    $.ajax({
-      type: 'POST',
-      url: '/weld_mode_select',
-      data: { textfield: selectedMode },
-      success: function(response) {
-          console.log(response);
+    socket.emit('weld_mode_select', weld_mode, (response) => {
+        console.log(response);
           get_channel_info();   // update channel configuration information since there are two templates, one for normal mode and one for orbital mode
-
-      },
-      error: function(error) {
-          console.error('Error:', error);
-      }
-    });
+    })
 }
 
 function spectrometerSettingsSelect() {
-    let selectedSetting = document.getElementById('spectrometer-settings').value
+    let spectrometer_setting = document.getElementById('spectrometer-settings').value
 
     console.log("Spectrometer Settings set: ", selectedSetting)
-
-    $.ajax({
-        type: 'POST',
-        url: '/spectrometer_settings_select',
-        data: { textfield: selectedSetting },
-        success: function(response) {
-            console.log(response);
-        },
-        error: function(error) {
-            console.error('Error:', error);
-        }
-      }).then(() => {
+    socket.emit('spectrometer_settings_select', spectrometer_setting, () => {
         new_index = get_spectrometer_settings();
         if(new_index != selectedSetting){
-            console.log("Setting Spectrometer secipe failed!")
+            console.log("Setting Spectrometer recipe failed!")
         } else {
-            console.log("Setting Spectrometer secipe successful!")
+            console.log("Setting Spectrometer recipe successful!")
         }
-      });
+    })
 }
 
 function spectrometerSettingsInput() {
     let settings_input = document.getElementById('spectrometer-settings-debug').value
 
     console.log("Spectrometer Settings set: ", settings_input)
-
-    $.ajax({
-        type: 'POST',
-        url: '/spectrometer_settings_select',
-        data: { textfield: settings_input },
-        success: function(response) {
-            console.log(response);
-        },
-        error: function(error) {
-            console.error('Error:', error);
-        }
-      }).then(() => {
+    socket.emit('spectrometer_settings_select', settings_input, () => {
         new_index = get_spectrometer_settings();
-        if(new_index != settings_input){
-            console.log("Setting Spectrometer secipe failed!")
+        if(new_index != selectedSetting){
+            console.log("Setting Spectrometer recipe failed!")
         } else {
-            console.log("Setting Spectrometer secipe successful!")
+            console.log("Setting Spectrometer recipe successful!")
         }
-      });
+    })
 }
 
 // reset channel configuration information table
@@ -301,18 +265,7 @@ function saveConfigurationAxis() {
     });
 
     // send generated toml string to server where it will be saved as configName.toml
-    $.ajax({
-        type: 'POST',
-        url: '/set_config_axes',
-        data: { config: configLines },
-        success: function(response) {
-            console.log(response);
-
-        },
-        error: function(error) {
-            console.error('Error:', error);
-        }
-    });
+    socket.emit('set_config_axes', configLines, (response) => console.log(response))
 
     // Reset the background colors --> indicates that changes where saved
     resetBackgroundColorsAxes();
@@ -349,18 +302,7 @@ function saveConfiguration() {
     
     // send generated toml string to server where it will be saved as configName.toml
     var configName = $('#configName').val();
-    $.ajax({
-        type: 'POST',
-        url: '/set_config',
-        data: { config: configLines, configName: configName },
-        success: function(response) {
-            console.log(response);
-
-        },
-        error: function(error) {
-            console.error('Error:', error);
-        }
-    });
+    socket.emit('set_config', { config: configLines, configName: configName }, (response) => console.log(response))
 
     // Reset the background colors --> indicates that changes where saved
     resetBackgroundColors();
@@ -375,18 +317,10 @@ function loadConfig(){$
         var selectedConfigFile = document.getElementById('selectConfigFile').value;
         console.log("Selected Config File", selectedConfigFile);
 
-        $.ajax({
-        type: 'POST',
-        url: '/load_config',
-        data: { configFileName: selectedConfigFile },
-        success: function(response) {
+        socket.emit('load_config', (response) => {
             console.log(response);
             get_channel_info();
-        },
-        error: function(error) {
-            console.error('Error:', error);
-        }
-      });
+        })
     }else{
         console.log("No Config File Selected");
         alert("No File selected!");
@@ -397,23 +331,16 @@ function loadConfig(){$
 
 // fetch available toml files (names) from server
 function fetchAvailableTomlFiles() {
-    fetch('/get_toml_files')
-    .then(function(response) {
-        return response.json();
-    })
-    .then(function(data) {
+    socket.emit('get_toml_files', (data) => {
         // Update the options in the file input dropdown
-        var fileInput = document.getElementById('selectConfigFile');
+        var fileInput = document.getElementById('selectConfigFile')
         data.available_files.forEach(function(file) {
-            var option = document.createElement('option');
-            option.value = file;
-            option.text = file;
-            fileInput.add(option);
-        });
+            var option = document.createElement('option')
+            option.value = file
+            option.text = file
+            fileInput.add(option)
+        })
     })
-    .catch(function(error) {
-        console.error('Error fetching available files:', error);
-    });
    
 }
 

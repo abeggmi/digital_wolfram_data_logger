@@ -14,7 +14,7 @@ import eventlet
 
 class ReplayThread():
     # constructor
-    def __init__(self, model,socketio, loggerConfig,namespace='/test'):
+    def __init__(self, model,socketio, loggerConfig,namespace='/'):
         self.model = model          # model object: DWModel
         self._stop_thread = Event()
         self._replay_running = Event()
@@ -103,7 +103,7 @@ class ReplayThread():
                     if (loc!=loc_prev):
                         loc_prev = loc
                         # print("send loc: ", loc)
-                        self.socketio.emit('update_localisation', {'data': loc}, namespace='/test')
+                        self.socketio.emit('update_localisation', {'data': loc}, namespace='/')
 
                 # Write Data To Send Buffer
                 try:
@@ -160,7 +160,7 @@ class ReplayThread():
                             sync_timestamp = self.channelDataContainer.channels[29].sync_timestamps[self._next_spectrometer_index]
                             if sync_timestamp <= self.channelDataContainer.channels[2].timestamps[2*self.index]:
                                 send_data = np.float32(self.channelDataContainer.channels[29].spectra[self._next_spectrometer_index])
-                                self.socketio.emit('update_device_replay', {'data': send_data.tolist(), 'device': "Spectrometer"}, namespace='/test')
+                                self.socketio.emit('update_device_replay', {'data': send_data.tolist(), 'device': "Spectrometer"}, namespace='/')
                                 self._next_spectrometer_index += 1
                         
                      # append movement and arce length data to send buffer
@@ -222,7 +222,7 @@ class ReplayThread():
                     stop = time.time()
                     elapsed_time = stop-start;
                     send_data=np.nan_to_num(send_data)
-                    self.socketio.emit('update_data_replay', {'data': send_data.tolist()}, namespace='/test')
+                    self.socketio.emit('update_data_replay', {'data': send_data.tolist()}, namespace='/')
                     start = time.time()
                       
                 except Exception as error:
@@ -242,7 +242,7 @@ class ReplayThread():
                     
                     # reset dw_aglorithm
                     self.model.dw_algorithm.reset()
-                    self.socketio.emit('replay_finished', {'data': 'success'}, namespace='/test')
+                    self.socketio.emit('replay_finished', {'data': 'success'}, namespace='/')
                 
                 # sleep for defined time that decides the replay speed
                 eventlet.sleep(0.04*1/self.replay_speed)

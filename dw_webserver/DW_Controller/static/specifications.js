@@ -18,6 +18,7 @@ socket = socket_connect()
 
 // Function to be called when the page loads
 window.onload = function() {
+    socket.emit('load_specifications_page')
 
     console.log("Specifications Page Loaded")
     get_parameter_info();         // get parameter information from server
@@ -26,13 +27,11 @@ window.onload = function() {
 
 // get current parameter information from server
 function get_parameter_info(){
-    fetch('/get_parameter_info')
-    .then(response => response.json())
-    .then(data => {
+    socket.emit('get_parameter_info', (data) => {
         console.log("Parameter raw data", data)
 
         // fill table with parameter specification information
-        parameterDataArray = []; // reset parameter data array
+        parameterDataArray = [] // reset parameter data array
         data.parameters.forEach((parameter)=> parameterDataArray.push(
 			new ParameterData(
 				parameter.parameter_index,
@@ -42,13 +41,11 @@ function get_parameter_info(){
 				parameter.required_precision
 			)
 		));
-        console.log("Parameter Data Array",parameterDataArray);
+        console.log("Parameter Data Array",parameterDataArray)
 
-        loadParameters();
+        loadParameters()
+
     })
-    .catch(error => {
-        console.error('Error fetching data:', error);
-    });
 }
 
 // reset parameter configuration information table
@@ -61,38 +58,27 @@ function clearTable() {
 function saveSpecification() {
 	let specLines = '';
 
-parameterDataArray.forEach((parameter, index) => {
-	const name = document.getElementById(`name${index}`).value;
-	const expected_value = document.getElementById(`value${index}`).value;
-	const required_precision = document.getElementById(`precision${index}`).value;
-    activated = document.getElementById(`activated${index}`).checked;
-    if (activated==true){
-        activated = 1;
-    }else{
-        activated = 0;
-    }
-	// Generate the line for TOML format
-	const line = `[[parameter]]\nindex = ${parameter.index}\nactive = ${activated}\nname = "${name}"\nexpected_value = "${expected_value}"\nrequired_precision = ${required_precision}\n\n`;
-	specLines += line;
-});
+    parameterDataArray.forEach((parameter, index) => {
+        const name = document.getElementById(`name${index}`).value;
+        const expected_value = document.getElementById(`value${index}`).value;
+        const required_precision = document.getElementById(`precision${index}`).value;
+        activated = document.getElementById(`activated${index}`).checked;
+        if (activated==true){
+            activated = 1;
+        }else{
+            activated = 0;
+        }
+        // Generate the line for TOML format
+        const line = `[[parameter]]\nindex = ${parameter.index}\nactive = ${activated}\nname = "${name}"\nexpected_value = "${expected_value}"\nrequired_precision = ${required_precision}\n\n`;
+        specLines += line;
+    });
 
-// send generated toml string to server where it will be saved as specName.toml
-var specName = $('#specName').val();
-$.ajax({
-	type: 'POST',
-	url: '/set_spec',
-	data: { spec: specLines, specName: specName },
-	success: function(response) {
-			console.log(response);
+    // send generated toml string to server where it will be saved as specName.toml
+    var specName = $('#specName').val();
+    socket.emit('set_spec', { spec: specLines, specName: specName }, (response) => {console.log(response)})
 
-	},
-	error: function(error) {
-			console.error('Error:', error);
-	}
-});
-
-// Reset the background colors --> indicates that changes where saved
-resetBackgroundColors();
+    // Reset the background colors --> indicates that changes where saved
+    resetBackgroundColors();
 
 }
 
@@ -104,18 +90,10 @@ function loadSpecification(){
 		var selectedSpecFile = document.getElementById('selectSpecFile').value;
 		console.log("Selected Spec File", selectedSpecFile);
 
-		$.ajax({
-		type: 'POST',
-		url: '/load_spec',
-		data: { specFileName: selectedSpecFile },
-		success: function(response) {
-				console.log(response);
-				get_parameter_info();
-		},
-		error: function(error) {
-				console.error('Error:', error);
-		}
-	});
+        socket.emit('load_spec', selectedSpecFile, (response) => {
+            console.log(response)
+            get_parameter_info()
+        })
 	}else{
 		console.log("No Spec File Selected");
 		alert("No File selected!");
@@ -180,11 +158,7 @@ function resetBackgroundColors() {
 
 // fetch available toml files (names) from server
 function fetchAvailableTomlFiles() {
-    fetch('/get_toml_spec_files')
-    .then(function(response) {
-        return response.json();
-    })
-    .then(function(data) {
+    socket.emit('get_toml_spec_files', (data) => {
         // Update the options in the file input dropdown
         var fileInput = document.getElementById('selectSpecFile');
         data.available_files.forEach(function(file) {
@@ -194,8 +168,4 @@ function fetchAvailableTomlFiles() {
             fileInput.add(option);
         });
     })
-    .catch(function(error) {
-        console.error('Error fetching available files:', error);
-    });
-   
 }

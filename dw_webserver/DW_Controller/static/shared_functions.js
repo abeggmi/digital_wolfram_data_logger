@@ -101,43 +101,26 @@ function calculateAverage(array){
 }
 
 function fetchAvailableFiles() {
-  fetch('/get_files')
-  .then(function(response) {
-      return response.json();
-  })
-  .then(function(data) {
+  socket.emit('get_files', (data) => {
       // Update the options in the file input dropdown
-      var fileInput = document.getElementById('fileInput');
-      fileInput.innerHTML = '<option value="">Select a file from the server</option>';
+      var fileInput = document.getElementById('fileInput')
+      fileInput.innerHTML = '<option value="">Select a file from the server</option>'
       data.available_files.forEach(function(file) {
-          var option = document.createElement('option');
-          option.value = file;
-          option.text = file;
-          fileInput.add(option);
-      });
+          var option = document.createElement('option')
+          option.value = file
+          option.text = file
+          fileInput.add(option)
+      })
   })
-  .catch(function(error) {
-      console.error('Error fetching available files:', error);
-  });
 }
 
 function loadFile(page_name) {
-  var selectedFile = document.getElementById('fileInput').value;
+  var file_name = document.getElementById('fileInput').value;
 
   console.log("page name: ", page_name)
-  $.ajax({
-    type: 'POST',
-    url: '/load_file',
-    data: { textfield: selectedFile, origin: page_name },
-    success: function(response) {
-   
-        data_loaded = true;
-    },
-    error: function(error) {
-        console.error('Error:', error);
-        data_loaded = false;
-        }
-    });
+  socket.emit('load_file', { file_name: file_name, page_name: page_name }, () => {
+    data_loaded = true
+  })
 
   //   resetAll();
   //   resetPlot();
@@ -159,6 +142,7 @@ class AxisData{
 }
 
 function createYAxisConfig(axisData) {
+  console.log(axisData)
   console.log("Axis Data",axisData.index);
   // const isLeftSide = axisData.index <= 3;
   // const position = !isLeftSide ? (axisData.index === 2 ? 0.94 : 0.99) : (axisData.index === 1 ? 0.04 : 0.0);
@@ -203,18 +187,13 @@ function createYAxisConfig(axisData) {
   };
 }
 
-function get_plot_settings(axisDataArray){
-  fetch('/get_plot_settings')
-  .then(response => response.json())
-  .then(data => {
-      console.log("Plot Settings",data);
-      data.message.axis.forEach((axis)=> axisDataArray.push(new AxisData(axis.index,axis.name,axis.range_lower,axis.range_upper,axis.active)));
-      console.log("Axis Data Array",axisDataArray);
-
+async function get_plot_settings(axisDataArray){
+  socket.emit('get_plot_settings', (data) => {
+      console.log("Plot Settings",data)
+      data.message.axis.forEach((axis)=> axisDataArray.push(new AxisData(axis.index,axis.name,axis.range_lower,axis.range_upper,axis.active)))
+      console.log("Axis Data Array",axisDataArray)
   })
-  .catch(error => {
-      console.error('Error fetching data:', error);
-  });
+  return await axisDataArray
 }
 
 function setCookie(cname, cvalue) {
@@ -248,8 +227,8 @@ function socket_connect() {
       }
   )
 
-  socket.on('check_alive', function() {
-    return true
+  socket.on('check_alive', function(callback) {
+    callback()
   })
 
   socket.on('save_sid', function(msg) {
@@ -267,4 +246,11 @@ function socket_connect() {
 function request_control() {
   sid = getCookie('sid')
   socket.emit('request_control', {sid: sid})
+}
+
+function relinquish_control() {
+  sid = getCookie('sid')
+  socket.emit('relinquish_control', {sid: sid}).then(() => {
+    document.getElementById('role-indicator').textContent = 'Observer'
+  })
 }
