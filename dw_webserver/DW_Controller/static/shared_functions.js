@@ -226,6 +226,7 @@ function socket_connect() {
           }
       }
   )
+  on_control_state_change(false)  // disable all elements that should not be available per default
 
   socket.on('check_alive', function(callback) {
     callback()
@@ -238,6 +239,9 @@ function socket_connect() {
 
   socket.on('set_controller', function() {
     document.getElementById('role-indicator').textContent = 'Controller'
+    document.getElementById('btn-control-request').style.display = 'none'
+    document.getElementById('btn-control-relinquish').style.display = 'inline-block'
+    on_control_state_change(true)
   })
 
   return socket
@@ -250,7 +254,17 @@ function request_control() {
 
 function relinquish_control() {
   sid = getCookie('sid')
-  socket.emit('relinquish_control', {sid: sid}).then(() => {
+  socket.emit('relinquish_control', {sid: sid}, () => {
     document.getElementById('role-indicator').textContent = 'Observer'
+    document.getElementById('btn-control-request').style.display = 'inline-block'
+    document.getElementById('btn-control-relinquish').style.display = 'none'
+    on_control_state_change(false)
   })
+}
+
+function on_control_state_change(new_state) {
+  const controller_elements = document.getElementsByClassName('contoller-only')
+  for (const element of controller_elements) {
+    element.disabled = !new_state
+  }
 }

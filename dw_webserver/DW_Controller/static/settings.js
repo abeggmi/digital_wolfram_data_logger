@@ -317,7 +317,7 @@ function loadConfig(){$
         var selectedConfigFile = document.getElementById('selectConfigFile').value;
         console.log("Selected Config File", selectedConfigFile);
 
-        socket.emit('load_config', (response) => {
+        socket.emit('load_config', { configFileName: selectedConfigFile}, (response) => {
             console.log(response);
             get_channel_info();
         })

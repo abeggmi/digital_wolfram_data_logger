@@ -1,4 +1,5 @@
 import eventlet
+import functools
 
 import os
 from flask import Flask, render_template, request, jsonify, session
@@ -153,41 +154,53 @@ class SocketApp:
     def _get_session(self, connection_id):
         session = self._db_session.query(Session).filter(Session.connection_id == connection_id).first()
         return session
-
+    
+    def control_auth(self, func):
+        """
+        Decorator to execute decorated fuction only if the requesting session is registered on the server with controller permissions
+        """
+        @functools.wraps(func)
+        def decorated_function(*args, **kwargs):
+            session = self._get_session(request.sid)
+            if session is not None and session.role.control:
+                return func(*args, **kwargs)
+            else:
+                return {'error': '403: Insufficient permissions for the requested action'}
+        return decorated_function
         
     def _register_routing(self):
         
         @self.app.route('/')
         def index():
-            return render_template('index.html', is_controller = session.get('is_controller'))
+            return render_template('index.html')
 
         @self.app.route('/plot')
         def plot():
-            return render_template('plot.html', is_controller = session.get('is_controller'))
+            return render_template('plot.html')
 
         @self.app.route('/overview')
         def overview():
-            return render_template('overview.html', is_controller = session.get('is_controller'))
+            return render_template('overview.html')
         
         @self.app.route('/specifications')
         def specifications():
-            return render_template('specifications.html', is_controller = session.get('is_controller'))
+            return render_template('specifications.html')
 
         @self.app.route('/settings')
         def settings():
-            return render_template('settings.html', is_controller = session.get('is_controller'))
+            return render_template('settings.html')
 
         @self.app.route('/replay')
         def replay():
-            return render_template('replay.html', is_controller = session.get('is_controller'))
+            return render_template('replay.html')
 
         @self.app.route('/file_transfer')
         def file_transfer():
-            return render_template('file_transfer.html', is_controller = session.get('is_controller'))
+            return render_template('file_transfer.html')
         
         @self.app.route('/maintenance')
         def maintenance():
-            return render_template('maintenance.html', is_controller = session.get('is_controller'))
+            return render_template('maintenance.html')
         
     def _register_session_events(self):
         @self.socketio.on('connect', namespace='/')
@@ -256,6 +269,7 @@ class SocketApp:
                 emit('set_controller', to=session.connection_id)  # notify next user of gained controller state
 
         @self.socketio.on('relinquish_control', namespace='/')
+        @self.control_auth
         def relinquish_control(data):
             session = self._db_session.query(Session).filter(Session.session_id == data['sid']).first()
             session.role = self._db_session.merge(self._roles['Observer'])
@@ -272,19 +286,21 @@ class SocketApp:
             active = self.socketio.call('check_alive', to=session.connection_id, timeout=self._config['technical_data']['check_alive_timeout_s'])
 
         except exceptions.TimeoutError as e:
+            print("Old controller not responding, taking control")
             active = False
+        finally:
 
-        if not active:
-            self._db_session.delete(session)
-            self._db_session.commit()
+            if not active:
+                self._db_session.delete(session)
+                self._db_session.commit()
 
-        return active
+            return active
     
     def _handle_page_change(self, session_id):
 
         session = self._get_session(request.sid)
         # only change running actions if controller changes page.
-        if session.role.control:
+        if session is not None and session.role.control:
             # stop replay for this client if it is running
             if self.replayMode.isReplayRunning():
                 self.replayMode.clearReplay()
@@ -337,6 +353,7 @@ class SocketApp:
     
         # Load Settings Page
         @self.socketio.on('set_spec', namespace='/')
+        @self.control_auth
         def set_spec(data):
             new_spec = data.get('spec', '')
             specName = data.get('specName', '')
@@ -367,6 +384,7 @@ class SocketApp:
         
         # Load Settings Page
         @self.socketio.on('load_spec', namespace='/')
+        @self.control_auth
         def load_spec(spec_file_name):
             
             print("spec name", spec_file_name)
@@ -421,6 +439,7 @@ class SocketApp:
         
         # Load Settings Page
         @self.socketio.on('set_config', namespace='/')
+        @self.control_auth
         def set_config(new_config, config_name):
             
             print("new config", new_config)
@@ -463,6 +482,7 @@ class SocketApp:
         
          # Load Settings Page
         @self.socketio.on('set_config_axes', namespace='/')
+        @self.control_auth
         def set_config_axes(new_config):
             print("set config axes")
             
@@ -477,7 +497,9 @@ class SocketApp:
         
         # Load Settings Page
         @self.socketio.on('load_config', namespace='/')
-        def load_config(configFileName):
+        @self.control_auth
+        def load_config(message):
+            configFileName = message['configFileName']
             
             print("config name", configFileName)
             
@@ -508,6 +530,7 @@ class SocketApp:
     
            # Load Settings Page
         @self.socketio.on('weld_mode_select', namespace='/')
+        @self.control_auth
         def button_weld_mode_select(weld_mode_name):
             
             print("textfield_value", weld_mode_name)
@@ -543,6 +566,7 @@ class SocketApp:
             return {'message': 'Weld Mode Selected!'}
         
         @self.socketio.on('spectrometer_settings_select', namespace='/')
+        @self.control_auth
         def spectrometer_settings_select(spectrometer_setting):
             print("textfield_value", spectrometer_setting)
             
@@ -627,6 +651,7 @@ class SocketApp:
             return{'message': 'Replay Page Loaded!'}
 
         @self.socketio.on('btn_start_click', namespace="/")
+        @self.control_auth
         def button_start_click(data):
             print('Button Start Measurement Clicked!')
             session = self._get_session(request.sid)
@@ -667,6 +692,7 @@ class SocketApp:
             return {'message': 'Cannot start welding without control privilege!'}
         
         @self.socketio.on('btn_stop_click', namespace="/")
+        @self.control_auth
         def button_stop_click():
             print('Button Stop Measurement Clicked!')
             session = self._db_session.query(Session).filter(Session.connection_id == request.sid).first()
@@ -679,6 +705,7 @@ class SocketApp:
             return {'message': 'Cannot stop welding without control privilege!'}
         
         @self.socketio.on('btn_clear_click', namespace="/")
+        @self.control_auth
         def button_clear_click():
 
             # This function will be called when the button is clicked
@@ -902,6 +929,7 @@ class SocketApp:
             return {'message': copied_files}
         
         @self.socketio.on('remove_files', namespace='/')
+        @self.control_auth
         def remove_files():
             data = request.get_json()
             selected_values = data.get('selectedValues', [])
