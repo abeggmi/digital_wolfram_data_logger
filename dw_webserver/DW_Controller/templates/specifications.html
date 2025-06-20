@@ -18,16 +18,16 @@
     <div class="navigation-header">
       <div class="button-line">
         <label for="specName" class="no-wrap-text">Specification Name</label>
-        <input type="text" style="padding:0px;" id="specName" name="specName">
-        <button type="button" class="btn btn-light no-wrap-button" id="btnSaveSpec">Save Specification</button>
+        <input type="text" style="padding:0px;" id="specName" class="controller-only" name="specName">
+        <button type="button" class="btn btn-light no-wrap-button controller-only" id="btnSaveSpec">Save Specification</button>
         <form id="uploadForm" enctype="multipart/form-data">
 
-          <select id="selectSpecFile" name="selectSpecFile">
+          <select id="selectSpecFile" name="selectSpecFile", class="controller-only">
 
             <option value="">select specification file from server</option>
           </select>
         </form>
-        <button type="button" class="btn btn-light no-wrap-button" id="btnLoadSpec">Load Specification</button>
+        <button type="button" class="btn btn-light no-wrap-button controller-only" id="btnLoadSpec">Load Specification</button>
       </div>
     </div>
   </div>

@@ -263,7 +263,7 @@ function relinquish_control() {
 }
 
 function on_control_state_change(new_state) {
-  const controller_elements = document.getElementsByClassName('contoller-only')
+  const controller_elements = document.getElementsByClassName('controller-only')
   for (const element of controller_elements) {
     element.disabled = !new_state
   }

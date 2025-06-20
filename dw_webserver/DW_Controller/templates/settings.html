@@ -26,17 +26,17 @@
   <div class="col-9 organizer">
     <div class="navigation-header">
       <div class="button-line">
-        <label for="configName" class="no-wrap-text">Config Name</label>
-        <input type="text" style="padding:0px;" id="configName" name="configName">
-        <button type="button" class="btn btn-light no-wrap-button" id="btnSaveConfig">Save Config</button>
+        <label for="configName" class="no-wrap-text controller-only">Config Name</label>
+        <input type="text" style="padding:0px;" id="configName" name="configName" class="controller-only">
+        <button type="button" class="btn btn-light no-wrap-button controller-only" id="btnSaveConfig">Save Config</button>
         <form id="uploadForm" enctype="multipart/form-data">
 
-          <select id="selectConfigFile" name="selectConfigFile">
+          <select id="selectConfigFile" name="selectConfigFile" class="controller-only">
 
             <option value="">select config file from server</option>
           </select>
         </form>
-        <button type="button" class="btn btn-light no-wrap-button" id="btnLoadConfig">Load Config</button>
+        <button type="button" class="btn btn-light no-wrap-button controller-only" id="btnLoadConfig">Load Config</button>
       </div>
     </div>
   </div>
@@ -73,7 +73,7 @@
     <div class="navigation-header">
       <div class="button-line">
 
-        <button type="button" class="btn btn-light no-wrap-button" id="btnSaveConfigAxis">Save Config</button>
+        <button type="button" class="btn btn-light no-wrap-button controller-only" id="btnSaveConfigAxis">Save Config</button>
 
       </div>
     </div>

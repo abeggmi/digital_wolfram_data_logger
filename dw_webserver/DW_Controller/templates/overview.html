@@ -16,43 +16,6 @@
 </div>
 
 <div class="row">
-
-  <div class="col-2 organizer">
-    <h1 style="padding: 0px;margin: 4px;">Overview</h1>
-  </div>
-
-  <div class="col-9 organizer">
-    <div class="navigation-header ">
-
-      <div class="button-line">
-        <button type="button" class="btn btn-light" id="btnClear">Clear</button>
-        <button type="button" class="btn btn-light" id="btnBack">
-          <i class="fa fa-angle-double-left"></i>
-        </button>
-        <button type="button" class="btn btn-light" id="btnForward">
-          <i class="fa fa-angle-double-right"></i>
-        </button>
-      </div>
-
-      <form id="uploadForm" enctype="multipart/form-data">
-        <label for="fileInput">Select a file:</label>
-        <select id="fileInput" name="fileInput" onchange="loadFile(page_name)">
-
-          <option value="">Select a file from the server</option>
-        </select>
-      </form>
-
-      <div class="status-label" style="margin:0px 5px 0px 5px">
-        <label for="status">Status:</label>
-        <div class="lamp" id="statusLamp"></div>
-      </div>
-
-    </div>
-  </div>
-
-</div>
-
-<div class="row">
   <div class="col-11 organizer">
     <div id="overview-chart"></div>
   </div>
