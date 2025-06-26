@@ -255,6 +255,7 @@ class SocketApp:
         @self.socketio.on('request_control', namespace='/')
         def request_control(data):
             session = self._db_session.query(Session).filter(Session.session_id == data['sid']).first()
+            print("Control requested by: ", session.session_id)
             controller_session = self._db_session.query(Session).join(Session.role).filter(Role.control).first()
 
             allow_control = False
@@ -282,12 +283,22 @@ class SocketApp:
             self._check_alive_session(session)
 
     def _check_alive_session(self, session):
+        old_connection_id = session.connection_id
         try:
             active = self.socketio.call('check_alive', to=session.connection_id, timeout=self._config['technical_data']['check_alive_timeout_s'])
+            print("Check session active:", active)
 
         except exceptions.TimeoutError as e:
-            print("Old controller not responding, taking control")
-            active = False
+            print("Old controller not responding, checking if controller changed")
+            self._db_session.expire(session)  # without this line, sqlalchemy reuses the result from the query calling for the check, doesn't check if controller changed since request was made.
+            controller_session = self._db_session.query(Session).join(Session.role).filter(Role.control).first()
+            
+            if old_connection_id == controller_session.connection_id:
+                print("Controller inactive, taking control")
+                active = False
+            else:
+                print("Controller changed during request, control denied.")
+                active = True
         finally:
 
             if not active:

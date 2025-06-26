@@ -3,5 +3,10 @@
     "specification": "config/specification.toml",
     "upload_folder": "/home/isc/temp",
     "database_string": "sqlite+pysqlite:///DW_Controller/database/database.db",
-    "database_connection_pool": 30
+    "database_connection_pool": 30,
+
+    "technical_data": {
+        "check_alive_timeout_s": 5,
+        "regain_control_timeout_s": 0.5
+    }
 }

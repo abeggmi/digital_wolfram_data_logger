@@ -196,29 +196,18 @@ async function get_plot_settings(axisDataArray){
   return await axisDataArray
 }
 
-function setCookie(cname, cvalue) {
-  const d = new Date();
-  document.cookie = cname + "=" + cvalue + ";path=/";
+function store_value(key, value) {
+  window.sessionStorage.setItem(key, value)
 }
 
-function getCookie(cname) {
-  let name = cname + "=";
-  let ca = document.cookie.split(';');
-  for(let i = 0; i < ca.length; i++) {
-    let c = ca[i];
-    while (c.charAt(0) == ' ') {
-      c = c.substring(1);
-    }
-    if (c.indexOf(name) == 0) {
-      return c.substring(name.length, c.length);
-    }
-  }
-  return "";
+function get_value(key) {
+  var value = window.sessionStorage.getItem(key)
+  return value
 }
 
 function socket_connect() {
-  sid = getCookie('sid')
-  signature = getCookie("signature")
+  sid = get_value('sid')
+  signature = get_value("signature")
   var socket = io.connect(
       'http://' + document.domain + ':' + location.port + '/',{
           query: {
@@ -226,14 +215,13 @@ function socket_connect() {
           }
       }
   )
-  on_control_state_change(false)  // disable all elements that should not be available per default
 
   socket.on('check_alive', function(callback) {
-    callback()
+    callback(true)  // return true: "session is still active"
   })
 
   socket.on('save_sid', function(msg) {
-      setCookie('sid', msg.sid)
+      store_value('sid', msg.sid)
       sid = msg.sid
   })
 
@@ -243,17 +231,18 @@ function socket_connect() {
     document.getElementById('btn-control-relinquish').style.display = 'inline-block'
     on_control_state_change(true)
   })
-
+  
+  on_control_state_change(false)  // disable all elements that should not be available per default
   return socket
 }
 
 function request_control() {
-  sid = getCookie('sid')
+  sid = get_value('sid')
   socket.emit('request_control', {sid: sid})
 }
 
 function relinquish_control() {
-  sid = getCookie('sid')
+  sid = get_value('sid')
   socket.emit('relinquish_control', {sid: sid}, () => {
     document.getElementById('role-indicator').textContent = 'Observer'
     document.getElementById('btn-control-request').style.display = 'inline-block'
