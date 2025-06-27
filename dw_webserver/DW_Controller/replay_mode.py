@@ -152,8 +152,7 @@ class ReplayThread():
                                 data_tmp = np.float32(self.channelDataContainer.channels[ch_index].data[self.index*nr_of_values_ch*ch.resample_factor:self.index*nr_of_values_ch*ch.resample_factor+nr_of_values_ch*ch.resample_factor])*ch.scale+ch.offset
                                 
                             # append tmp data to send_buffer
-                            for i in range(len(data_tmp)):
-                                send_buffer.append(data_tmp[i])
+                            send_buffer.extend(data_tmp)
                         # print(f"channel {ch_index}, len send data {len(send_buffer)}")
 
                         if self._next_spectrometer_index < len(self.channelDataContainer.channels[29].sync_timestamps):
@@ -163,7 +162,7 @@ class ReplayThread():
                                 self.socketio.emit('update_device_replay', {'data': send_data.tolist(), 'device': "Spectrometer"}, namespace='/')
                                 self._next_spectrometer_index += 1
                         
-                     # append movement and arce length data to send buffer
+                     # append movement and arc length data to send buffer
                     if self.model.mode == 0:
                         # add position status
                         send_buffer.append(self.model.dw_algorithm.position_status)
@@ -282,7 +281,7 @@ class ReplayThread():
         self.reset() # reset all buffers and all information
         
     def setReplaySpeed(self, speed):
-        self.replay_speed = speed
+        self.replay_speed = float(speed)
         
     def load_data(self, file_path):
         

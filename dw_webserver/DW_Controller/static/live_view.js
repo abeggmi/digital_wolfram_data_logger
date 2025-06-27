@@ -286,7 +286,7 @@ window.onload = function() {
 
     console.log("Live Page Loaded")
 
-    get_plot_settings(axisDataArray).then((axis_data) => {
+    get_plot_settings().then((axis_data) => {
         console.log("axis Data array: ",axis_data)
         axisDataArray = axis_data
 

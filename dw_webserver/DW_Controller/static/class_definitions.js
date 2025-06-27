@@ -17,15 +17,26 @@ class ChannelData{
         this.range_upper = range_upper
         this.scale = scale
         this.offset = offset
-        this.fs = fs
+        this.fs = fs / resample_factor
         this.resample_factor = resample_factor
-        this.activated = active
+        this.active = active
         this.axis = axis
 
-        let nr_of_points = this.fs/this.resample_factor*4
-        this.fifoBuffer = new FifoBuffer(nr_of_points)
+        if (active) {
+            this.nr_of_points = this.fs * 4
+        } else {
+            this.nr_of_points = 0
+        }
+        this.fifoBuffer = new FifoBuffer(this.nr_of_points)
 
-        this.nr_of_values_per_interval = 0.05*fs;
+        this.nr_of_values_per_interval = 0.05 * this.fs;
+
+        this.timeVector = []
+        this.active = active
+        for (let i = 0; i < this.nr_of_points; i++) {
+            const time = i / this.fs; // time in seconds
+            this.timeVector.push(time);
+        }
         
         if (axis ==0){
             this.yaxis ='y1';

@@ -161,10 +161,8 @@ function preparePlot(){
             plotData.push({x:channel.timeVector,y:channel.fifoBuffer.toArray(),type:'scattergl',name:channel.name,yaxis:channel.yaxis})
         }
     })
-
     var counter = 0;
     for (let i = 0;i<nr_of_analog_channels-1;i++){ // TODO: i<nr_of_analog_channels-1 because last channel si spectrometer
-
 
         if (channelDataArray[i].active==1){
             switchContainerArray.push(createSwitchContainer(i, colormap[i],channelDataArray[i].name));
@@ -276,9 +274,7 @@ socket.on('update_device_replay', function(msg) {
     const dataForDataSet = msg.data
     spectrumData[0].y = dataForDataSet
 
-    console.log(switchStates)
     if (spectrumData[0].y.length > 0 ){
-        console.log(spectrumData)
         Plotly.react(spectrum, spectrumData, layout_spectrum, {staticPlot:true});
     }
 })
@@ -341,7 +337,7 @@ socket.on('update_data_replay', function(msg) {
     if (msg == null || msg.data.length != nr_of_receive_values) {
         // If the length is not as expected, do not update the chart
         console.warn('no valid message');
-        console.warn("message length: ", msg.data.length)
+        console.warn("message length: ", msg.data.length, " expected: ", nr_of_receive_values)
         return;
     }
 
@@ -400,8 +396,6 @@ socket.on('update_data_replay', function(msg) {
         console.log("averate time elapsed: ", average_time_elapsed, " fps: ", (20*replay_speed)/plot_limit, "plot limnit: ", plot_limit)
         
     }
-    
-    
   
     // Update shaded Region
     for (var i = 0; i < shadedRegions.length; i++){
@@ -421,10 +415,6 @@ socket.on('update_data_replay', function(msg) {
             shadedRegions[i].x1 = shadedRegions[i].x1 - 500/resample_factor/samplingRate1;
         }
     }
-
-
-   
-    
 
     const halfLength = msg.data.length / 2;
    
@@ -473,9 +463,6 @@ socket.on('update_data_replay', function(msg) {
                 }
                
              }
- 
-            
- 
          }
  
          // increment index for msg parsing
@@ -595,9 +582,13 @@ socket.on('update_channel_info', function(msg) {
                     new ChannelData(
                         channel.channel_index,
                         channel.name,
-                        channel.fs/channel.resample_factor,
-                        channel.fs/channel.resample_factor*0.05,
-                        channel.fs/channel.resample_factor*duration,
+                        channel.signal_type,
+                        channel.range_lower,
+                        channel.range_upper,
+                        channel.scale,
+                        channel.offset,
+                        channel.fs,
+                        channel.resample_factor,
                         channel.active,
                         channel.axis
                     )
@@ -635,7 +626,7 @@ socket.on('update_channel_info', function(msg) {
         nr_of_receive_values+=14; // 3 values for movement data and 1 value for arc length, 1 value for heat input, 1 value for avc touch and 6 vbalues for pulsed, position_status and velocity status
     }
 
-    console.log("nr_of_reeive_values: ", nr_of_receive_values)
+    console.log("nr_of_receive_values: ", nr_of_receive_values)
     // console.log(channelDataArray)
     // check switches
     checkSwitches(switchStates);
@@ -915,8 +906,9 @@ window.onload = function() {
 
     console.log("onload")
 
-    get_plot_settings(axisDataArray).then(() => {
-        console.log("axis Data array: ",axisDataArray)
+    get_plot_settings().then((axis_data) => {
+        console.log("axis Data array: ",axis_data)
+        axisDataArray = axis_data
 
         socket.emit('get_channel_info', (data) => {
             console.log("Replay channel data: ", data)

@@ -142,7 +142,6 @@ class AxisData{
 }
 
 function createYAxisConfig(axisData) {
-  console.log(axisData)
   console.log("Axis Data",axisData.index);
   // const isLeftSide = axisData.index <= 3;
   // const position = !isLeftSide ? (axisData.index === 2 ? 0.94 : 0.99) : (axisData.index === 1 ? 0.04 : 0.0);
@@ -187,13 +186,20 @@ function createYAxisConfig(axisData) {
   };
 }
 
-async function get_plot_settings(axisDataArray){
-  socket.emit('get_plot_settings', (data) => {
+async function get_plot_settings(){
+  const axisDataArray = []
+  return new Promise((resolve, reject) => {
+    socket.emit('get_plot_settings', (data) => {
       console.log("Plot Settings",data)
       data.message.axis.forEach((axis)=> axisDataArray.push(new AxisData(axis.index,axis.name,axis.range_lower,axis.range_upper,axis.active)))
       console.log("Axis Data Array",axisDataArray)
+      if (data.error) {
+        reject([])
+      } else {
+        resolve(axisDataArray)
+      }
+    })
   })
-  return await axisDataArray
 }
 
 function store_value(key, value) {

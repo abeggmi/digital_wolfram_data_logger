@@ -16,7 +16,10 @@ window.onload = function() {
     console.log("Settings Page Loaded")
     get_channel_info();         // get channel information from server
     fetchAvailableTomlFiles(); // fetch available toml files from server
-    get_plot_settings();        // get plot settings from server
+    get_plot_settings().then(axis_data => {        // get plot settings from server
+        axisDataArray = axis_data
+        createAxesTable()
+    });
     get_spectrometer_settings();
  
 
@@ -127,6 +130,8 @@ function clearTable() {
 function createAxesTable(){
     console.log("Creating Axes Table")
     const channelsTbody = document.querySelector('#axes tbody');
+
+    console.log("Expected contents: ",axisDataArray)
 
     axisDataArray.forEach((axis,index) => {
         const row = document.createElement('tr');
