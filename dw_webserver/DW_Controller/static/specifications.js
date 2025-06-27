@@ -18,7 +18,12 @@ socket = socket_connect()
 
 // Function to be called when the page loads
 window.onload = function() {
-    socket.emit('load_specifications_page')
+    socket.emit('load_specifications_page', (response) => {
+        if (response.error) {
+            console.error('Error from server:', response.error);
+            alert(response.error);
+        }
+    })
 
     console.log("Specifications Page Loaded")
     get_parameter_info();         // get parameter information from server
@@ -27,23 +32,28 @@ window.onload = function() {
 
 // get current parameter information from server
 function get_parameter_info(){
-    socket.emit('get_parameter_info', (data) => {
-        console.log("Parameter raw data", data)
+    socket.emit('get_parameter_info', (response) => {
+        if (response.error) {
+            console.error('Error from server:', response.error);
+            alert(response.error);
+        } else {
+            console.log("Parameter raw data", response)
 
-        // fill table with parameter specification information
-        parameterDataArray = [] // reset parameter data array
-        data.parameters.forEach((parameter)=> parameterDataArray.push(
-			new ParameterData(
-				parameter.parameter_index,
-                parameter.active,
-				parameter.name,
-				parameter.expected_value,
-				parameter.required_precision
-			)
-		));
-        console.log("Parameter Data Array",parameterDataArray)
+            // fill table with parameter specification information
+            parameterDataArray = [] // reset parameter data array
+            response.parameters.forEach((parameter)=> parameterDataArray.push(
+                new ParameterData(
+                    parameter.parameter_index,
+                    parameter.active,
+                    parameter.name,
+                    parameter.expected_value,
+                    parameter.required_precision
+                )
+            ));
+            console.log("Parameter Data Array",parameterDataArray)
 
-        loadParameters()
+            loadParameters()
+        }
 
     })
 }
@@ -75,7 +85,14 @@ function saveSpecification() {
 
     // send generated toml string to server where it will be saved as specName.toml
     var specName = $('#specName').val();
-    socket.emit('set_spec', { spec: specLines, specName: specName }, (response) => {console.log(response)})
+    socket.emit('set_spec', { spec: specLines, specName: specName }, (response) => {
+        if (response.error) {
+            console.error('Error from server:', response.error);
+            alert(response.error);
+        } else {
+            console.log(response)
+        }
+    })
 
     // Reset the background colors --> indicates that changes where saved
     resetBackgroundColors();
@@ -91,8 +108,13 @@ function loadSpecification(){
 		console.log("Selected Spec File", selectedSpecFile);
 
         socket.emit('load_spec', selectedSpecFile, (response) => {
-            console.log(response)
-            get_parameter_info()
+            if (response.error) {
+                console.error('Error from server:', response.error);
+                alert(response.error);
+            } else {
+                console.log(response)
+                get_parameter_info()
+            }
         })
 	}else{
 		console.log("No Spec File Selected");
@@ -158,14 +180,19 @@ function resetBackgroundColors() {
 
 // fetch available toml files (names) from server
 function fetchAvailableTomlFiles() {
-    socket.emit('get_toml_spec_files', (data) => {
-        // Update the options in the file input dropdown
-        var fileInput = document.getElementById('selectSpecFile');
-        data.available_files.forEach(function(file) {
-            var option = document.createElement('option');
-            option.value = file;
-            option.text = file;
-            fileInput.add(option);
-        });
+    socket.emit('get_toml_spec_files', (response) => {
+        if (response.error) {
+            console.error('Error from server:', response.error);
+            alert(response.error);
+        } else {
+            // Update the options in the file input dropdown
+            var fileInput = document.getElementById('selectSpecFile');
+            response.available_files.forEach(function(file) {
+                var option = document.createElement('option');
+                option.value = file;
+                option.text = file;
+                fileInput.add(option);
+            });
+        }
     })
 }

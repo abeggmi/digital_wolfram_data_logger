@@ -282,7 +282,12 @@ function changeResampleFactor(){
 
 // Function to be called when the page loads
 window.onload = function() {
-    socket.emit('load_live_page')
+    socket.emit('load_live_page', (response) => {
+        if (response.error) {
+            console.error('Error from server:', response.error);
+            alert(response.error);
+        }
+    })
 
     console.log("Live Page Loaded")
 
@@ -290,54 +295,59 @@ window.onload = function() {
         console.log("axis Data array: ",axis_data)
         axisDataArray = axis_data
 
-        socket.emit('get_channel_info', (data) => {
-            weld_mode = data.weld_mode
-            // Handle the received data here
+        socket.emit('get_channel_info', (response) => {
+            if (response.error) {
+                console.error('Error from server:', response.error);
+                alert(response.error);
+            } else {
+                weld_mode = response.weld_mode
+                // Handle the received data here
 
-            data.channels.forEach(
-                (channel)=> channelDataArray.push(
-                    new ChannelData(
-                        channel.channel_index,
-                        channel.name,
-                        channel.signal_type,
-                        channel.range_lower,
-                        channel.range_upper,
-                        channel.scale,
-                        channel.offset,
-                        channel.fs,
-                        channel.resample_factor,
-                        channel.active,
-                        channel.axis
+                response.channels.forEach(
+                    (channel)=> channelDataArray.push(
+                        new ChannelData(
+                            channel.channel_index,
+                            channel.name,
+                            channel.signal_type,
+                            channel.range_lower,
+                            channel.range_upper,
+                            channel.scale,
+                            channel.offset,
+                            channel.fs,
+                            channel.resample_factor,
+                            channel.active,
+                            channel.axis
+                        )
+                    )
+                );
+
+                channelDataArray.push( // TODO: corresponds to channel 29
+                    new SpectrometerData(
+                        29,
+                        "Spectrometer",
+                        5,
+                        5,
+                        5,
+                        1,
+                        1
                     )
                 )
-            );
 
-            channelDataArray.push( // TODO: corresponds to channel 29
-                new SpectrometerData(
-                    29,
-                    "Spectrometer",
-                    5,
-                    5,
-                    5,
-                    1,
-                    1
-                )
-            )
-
-            // for oxygen channel CH28 set nr_of_receive values per interval to one (HARDCODED)
-            
-            channelDataArray[28].nr_of_values_per_interval=1;
-            // prepare plot according to channel data
-            preparePlot();
-            nr_of_receive_values = 0;
-            channelDataArray.forEach((channel)=> nr_of_receive_values+=channel.nr_of_values_per_interval);
-            if (weld_mode==0){
-                nr_of_receive_values+=14; // 3 values for movement data and 1 value for arc length, 1 value for heat input, 1 value for avc touch and 6 vbalues for pulsed
+                // for oxygen channel CH28 set nr_of_receive values per interval to one (HARDCODED)
+                
+                channelDataArray[28].nr_of_values_per_interval=1;
+                // prepare plot according to channel data
+                preparePlot();
+                nr_of_receive_values = 0;
+                channelDataArray.forEach((channel)=> nr_of_receive_values+=channel.nr_of_values_per_interval);
+                if (weld_mode==0){
+                    nr_of_receive_values+=14; // 3 values for movement data and 1 value for arc length, 1 value for heat input, 1 value for avc touch and 6 vbalues for pulsed
+                }
+                // nr_of_receive_values = 2255;
+                console.log("nr_of_receive_values: ", nr_of_receive_values)
+                // check switches
+                checkSwitches(switchStates);
             }
-            // nr_of_receive_values = 2255;
-            console.log("nr_of_receive_values: ", nr_of_receive_values)
-            // check switches
-            checkSwitches(switchStates);
         })
 
         // prepare visualization Info
@@ -733,7 +743,12 @@ $(document).ready(function () {
         console.log("start measurement");
         var textfieldValue = $('#measurementName').val();
         socket.emit('btn_start_click', {measurement_name: textfieldValue}, (response) => {
-            console.log(response.message)
+            if (response.error) {
+                console.error('Error from server:', response.error);
+                alert(response.error);
+            } else {
+                console.log(response.message)
+            }
         });
 
         clearAll();
@@ -752,7 +767,12 @@ $(document).ready(function () {
         Plotly.react('live-chart',plotData,layout, {staticPlot:false});
         // Send an AJAX request to the Flask route
         socket.emit('btn_stop_click', (response) => {
-            console.log(response.message)
+            if (response.error) {
+                console.error('Error from server:', response.error);
+                alert(response.error);
+            } else {
+                console.log(response.message)
+            }
         });
     });
 });
@@ -764,7 +784,14 @@ $(document).ready(function () {
         running = 0;
         var textfieldValue = $('#measurementName').val();
         // Send an async request to the Flask route
-        socket.emit('btn_auto_trig_click', (response) => console.log(response))
+        socket.emit('btn_auto_trig_click', (response) => {
+            if (response.error) {
+                console.error('Error from server:', response.error);
+                alert(response.error);
+            } else {
+                console.log(response.message)
+            }
+        })
 
         resetPlot();
     });
@@ -776,7 +803,12 @@ $(document).ready(function () {
 
         // Send an AJAX request to the Flask route
         socket.emit('btn_clear_click', (response) => {
-            console.log(response.message)
+            if (response.error) {
+                console.error('Error from server:', response.error);
+                alert(response.error);
+            } else {
+                console.log(response.message)
+            }
         });
 
         clearAll()

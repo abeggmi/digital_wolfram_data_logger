@@ -129,7 +129,7 @@ timeVector2.push(time2);
 var tur_ongoing = 0;                                    // 0: no turbulence, 1: turbulence ongoing
 var measurement_running = 0;
 var measurement_restart = 0;
-var nr_of_points = numSamples;                               // 4 seconds of data at 10 kHz
+var nr_of_points = numSamples;                          // 4 seconds of data at 10 kHz
 var nr_of_points2 = 1600;                               // 4 seconds of data at 400 Hz
 var lastUpdateTimestamp = performance.now();            // to calculate the time elapsed since the last update
 var index = 0;                                          // index for time calculation
@@ -792,7 +792,14 @@ $(document).ready(function () {
 
         
         // var textfieldValue = $('#measurementName').val();
-        socket.emit('btn_replay_start_click', (response) => console.log(response))
+        socket.emit('btn_replay_start_click', (response) => {
+            if (response.error) {
+                console.error('Error from server:', response.error);
+                alert(response.error);
+            } else {
+                console.log(response)
+            }
+        })
     
     });
 });
@@ -868,7 +875,14 @@ $(document).ready(function () {
         //data_loaded = false;
 
         // Send an AJAX request to the Flask route
-        socket.emit('btn_replay_clear_click', (response) => console.log(response))
+        socket.emit('btn_replay_clear_click', (response) => {
+            if (response.error) {
+                console.error('Error from server:', response.error);
+                alert(response.error);
+            } else {
+                console.log(response)
+            }
+        })
 
         resetPlot();
         index = 0;
@@ -879,7 +893,14 @@ $(document).ready(function () {
 $(document).ready(function () {
     $('#btnBack').on('click', function () {
         // Send an AJAX request to the Flask route
-        socket.emit('btn_replay_back_click', (response) => console.log(response))
+        socket.emit('btn_replay_back_click', (response) => {
+            if (response.error) {
+                console.error('Error from server:', response.error);
+                alert(response.error);
+            } else {
+                console.log(response)
+            }
+        })
     });
 });
 
@@ -890,7 +911,14 @@ $(document).ready(function () {
 
 
         // Send an AJAX request to the Flask route
-        socket.emit('btn_replay_forward_click', (response) => console.log(response))
+        socket.emit('btn_replay_forward_click', (response) => {
+            if (response.error) {
+                console.error('Error from server:', response.error);
+                alert(response.error);
+            } else {
+                console.log(response)
+            }
+        })
     });
 });
 
@@ -902,7 +930,12 @@ window.onload = function() {
 
     data_loaded = false;
 
-    socket.emit('load_replay_page')
+    socket.emit('load_replay_page', (response) => {
+        if (response.error) {
+            console.error('Error from server:', response.error);
+            alert(response.error);
+        }
+    })
 
     console.log("onload")
 
@@ -910,62 +943,64 @@ window.onload = function() {
         console.log("axis Data array: ",axis_data)
         axisDataArray = axis_data
 
-        socket.emit('get_channel_info', (data) => {
-            console.log("Replay channel data: ", data)
-            console.log("get channel info")
-            weld_mode = data.weld_mode
+        socket.emit('get_channel_info', (response) => {
+            if (response.error) {
+                console.error('Error from server:', response.error);
+                alert(response.error);
+            } else {
+                console.log("Replay channel data: ", response)
+                console.log("get channel info")
+                weld_mode = response.weld_mode
 
 
-            data.channels.forEach(
-                (channel)=> channelDataArray.push(
-                    new ChannelData(
-                        channel.channel_index,
-                        channel.name,
-                        channel.signal_type,
-                        channel.range_lower,
-                        channel.range_upper,
-                        channel.scale,
-                        channel.offset,
-                        channel.fs,
-                        channel.resample_factor,
-                        channel.active,
-                        channel.axis
+                response.channels.forEach(
+                    (channel)=> channelDataArray.push(
+                        new ChannelData(
+                            channel.channel_index,
+                            channel.name,
+                            channel.signal_type,
+                            channel.range_lower,
+                            channel.range_upper,
+                            channel.scale,
+                            channel.offset,
+                            channel.fs,
+                            channel.resample_factor,
+                            channel.active,
+                            channel.axis
+                        )
+                    )
+                );
+
+                channelDataArray.push( // TODO: corresponds to channel 29
+                    new SpectrometerData(
+                        29,
+                        "Spectrometer",
+                        5,
+                        5,
+                        5,
+                        1,
+                        1
                     )
                 )
-            );
+                
+                // for oxygen channel CH28 set nr_of_receive values per interval to one (HARDCODED)
+                
+                channelDataArray[28].nr_of_values_per_interval=1;
+                // prepare plot according to channel data
+                preparePlot();
+                nr_of_receive_values = 0;
+                channelDataArray.forEach((channel)=> nr_of_receive_values+=channel.nr_of_values_per_interval);
+                if (weld_mode==0){
+                    nr_of_receive_values+=4; // 3 values for movement data and 1 value for arc length
+                }
+                console.log("nr_of_receive_values: ", nr_of_receive_values)
 
-            channelDataArray.push( // TODO: corresponds to channel 29
-                new SpectrometerData(
-                    29,
-                    "Spectrometer",
-                    5,
-                    5,
-                    5,
-                    1,
-                    1
-                )
-            )
-            
-            // for oxygen channel CH28 set nr_of_receive values per interval to one (HARDCODED)
-            
-            channelDataArray[28].nr_of_values_per_interval=1;
-            // prepare plot according to channel data
-            preparePlot();
-            nr_of_receive_values = 0;
-            channelDataArray.forEach((channel)=> nr_of_receive_values+=channel.nr_of_values_per_interval);
-            if (weld_mode==0){
-                nr_of_receive_values+=4; // 3 values for movement data and 1 value for arc length
+                // set switch names
+                // setSwitchNames();
+
+                // check switches
+                checkSwitches(switchStates);
             }
-            console.log("nr_of_receive_values: ", nr_of_receive_values)
-
-            // set switch names
-            // setSwitchNames();
-
-            // check switches
-            checkSwitches(switchStates);
-
-
-
         })
 
 
@@ -986,7 +1021,14 @@ window.onload = function() {
 window.onunload=function(){
 
     data_loaded = false;
-    socket.emit('leave_replay_page', (response) => console.log(response))
+    socket.emit('leave_replay_page', (response) => {
+        if (response.error) {
+            console.error('Error from server:', response.error);
+            alert(response.error);
+        } else {
+            console.log(response)
+        }
+    })
 }
 
 
@@ -994,7 +1036,14 @@ window.onunload=function(){
 function speedSelect() {
     var replay_speed = document.getElementById('speedInput').value;
     console.log("replay speed: ", replay_speed);
-    socket.emit('speed_select', replay_speed, (response) => console.log(response))
+    socket.emit('speed_select', replay_speed, (response) => {
+        if (response.error) {
+            console.error('Error from server:', response.error);
+            alert(response.error);
+        } else {
+            console.log(response)
+        }
+    })
 }
 
 function selectFile(page_name){

@@ -11,7 +11,12 @@ socket = socket_connect()
 
 // Function to be called when the page loads
 window.onload = function() {
-    socket.emit('load_settings_page')
+    socket.emit('load_settings_page', (response) => {
+        if (response.error) {
+            console.error('Error from server:', response.error);
+            alert(response.error);
+        }
+    })
 
     console.log("Settings Page Loaded")
     get_channel_info();         // get channel information from server
@@ -27,14 +32,19 @@ window.onload = function() {
 };
 
 function get_spectrometer_settings(){
-    socket.emit('get_spectrometer_settings', (data) => {
-        console.log("Spectrometer settings update: ", data)
-        if (data.message > 0){
-            document.getElementById("spectrometer-settings").value = data.message
-            document.getElementById("spectrometer-settings-debug").value = data.message
-            return data.message
-        } else {
-            console.log("Invalid Spectrometer index: ", data.message)
+    socket.emit('get_spectrometer_settings', (response) => {
+            if (response.error) {
+                console.error('Error from server:', response.error);
+                alert(response.error);
+            } else {
+            console.log("Spectrometer settings update: ", response)
+            if (response.message > 0){
+                document.getElementById("spectrometer-settings").value = response.message
+                document.getElementById("spectrometer-settings-debug").value = response.message
+                return response.message
+            } else {
+                console.log("Invalid Spectrometer index: ", response.message)
+            }
         }
     })
     return 0
@@ -43,41 +53,46 @@ function get_spectrometer_settings(){
 
 // get current channel information from server
 function get_channel_info(){
-    socket.emit('get_channel_info', (data) => {
-        console.log("Channel Data: ", data)
-        weld_mode = data.weld_mode
+    socket.emit('get_channel_info', (response) => {
+        if (response.error) {
+            console.error('Error from server:', response.error);
+            alert(response.error);
+        } else {
+            console.log("Channel Data: ", response)
+            weld_mode = response.weld_mode
 
-        // set the weld mode select to the current mode
-        // write weld mode
-        if (weld_mode == '0'){
-            console.log("normal mode");
-        }else if (weld_mode =='1'){
-            console.log("orbital mode");
-        }
-        document.getElementById("weldMode").selectedIndex =weld_mode;
+            // set the weld mode select to the current mode
+            // write weld mode
+            if (weld_mode == '0'){
+                console.log("normal mode");
+            }else if (weld_mode =='1'){
+                console.log("orbital mode");
+            }
+            document.getElementById("weldMode").selectedIndex =weld_mode;
 
-        // fill table with channel configuration information
-        channelDataArray = []; // reset channel data array
-        data.channels.forEach(
-            (channel)=> channelDataArray.push(
-                new ChannelData(
-                    channel.channel_index,
-                    channel.name,
-                    channel.signal_type,
-                    channel.range_lower,
-                    channel.range_upper,
-                    channel.scale,
-                    channel.offset,
-                    channel.fs,
-                    channel.resample_factor,
-                     channel.active,
-                    channel.axis
+            // fill table with channel configuration information
+            channelDataArray = []; // reset channel response array
+            response.channels.forEach(
+                (channel)=> channelDataArray.push(
+                    new ChannelData(
+                        channel.channel_index,
+                        channel.name,
+                        channel.signal_type,
+                        channel.range_lower,
+                        channel.range_upper,
+                        channel.scale,
+                        channel.offset,
+                        channel.fs,
+                        channel.resample_factor,
+                        channel.active,
+                        channel.axis
+                    )
                 )
-            )
-        );
-        console.log("Channel Data Array",channelDataArray);
+            );
+            console.log("Channel Data Array",channelDataArray);
 
-        loadChannels();
+            loadChannels();
+        }
     })
 }
 
@@ -88,8 +103,13 @@ function weldModeSelect() {
     console.log("Weld Mode Select", weld_mode);
     
     socket.emit('weld_mode_select', weld_mode, (response) => {
-        console.log(response);
-          get_channel_info();   // update channel configuration information since there are two templates, one for normal mode and one for orbital mode
+        if (response.error) {
+            console.error('Error from server:', response.error);
+            alert(response.error);
+        } else {
+            console.log(response)
+            get_channel_info();   // update channel configuration information since there are two templates, one for normal mode and one for orbital mode
+        }
     })
 }
 
@@ -97,12 +117,17 @@ function spectrometerSettingsSelect() {
     let spectrometer_setting = document.getElementById('spectrometer-settings').value
 
     console.log("Spectrometer Settings set: ", selectedSetting)
-    socket.emit('spectrometer_settings_select', spectrometer_setting, () => {
-        new_index = get_spectrometer_settings();
-        if(new_index != selectedSetting){
-            console.log("Setting Spectrometer recipe failed!")
+    socket.emit('spectrometer_settings_select', spectrometer_setting, (response) => {
+        if (response.error) {
+            console.error('Error from server:', response.error);
+            alert(response.error);
         } else {
-            console.log("Setting Spectrometer recipe successful!")
+            new_index = get_spectrometer_settings();
+            if(new_index != selectedSetting){
+                console.log("Setting Spectrometer recipe failed!")
+            } else {
+                console.log("Setting Spectrometer recipe successful!")
+            }
         }
     })
 }
@@ -111,12 +136,17 @@ function spectrometerSettingsInput() {
     let settings_input = document.getElementById('spectrometer-settings-debug').value
 
     console.log("Spectrometer Settings set: ", settings_input)
-    socket.emit('spectrometer_settings_select', settings_input, () => {
-        new_index = get_spectrometer_settings();
-        if(new_index != selectedSetting){
-            console.log("Setting Spectrometer recipe failed!")
+    socket.emit('spectrometer_settings_select', settings_input, (response) => {
+        if (response.error) {
+            console.error('Error from server:', response.error);
+            alert(response.error);
         } else {
-            console.log("Setting Spectrometer recipe successful!")
+            new_index = get_spectrometer_settings();
+            if(new_index != selectedSetting){
+                console.log("Setting Spectrometer recipe failed!")
+            } else {
+                console.log("Setting Spectrometer recipe successful!")
+            }
         }
     })
 }
@@ -270,7 +300,14 @@ function saveConfigurationAxis() {
     });
 
     // send generated toml string to server where it will be saved as configName.toml
-    socket.emit('set_config_axes', configLines, (response) => console.log(response))
+    socket.emit('set_config_axes', configLines, (response) => {
+        if (response.error) {
+            console.error('Error from server:', response.error);
+            alert(response.error);
+        } else {
+            console.log(response)
+        }
+    })
 
     // Reset the background colors --> indicates that changes where saved
     resetBackgroundColorsAxes();
@@ -307,7 +344,14 @@ function saveConfiguration() {
     
     // send generated toml string to server where it will be saved as configName.toml
     var configName = $('#configName').val();
-    socket.emit('set_config', { config: configLines, configName: configName }, (response) => console.log(response))
+    socket.emit('set_config', { config: configLines, configName: configName }, (response) => {
+        if (response.error) {
+            console.error('Error from server:', response.error);
+            alert(response.error);
+        } else {
+            console.log(response)
+        }
+    })
 
     // Reset the background colors --> indicates that changes where saved
     resetBackgroundColors();
@@ -323,8 +367,13 @@ function loadConfig(){$
         console.log("Selected Config File", selectedConfigFile);
 
         socket.emit('load_config', { configFileName: selectedConfigFile}, (response) => {
-            console.log(response);
-            get_channel_info();
+            if (response.error) {
+                console.error('Error from server:', response.error);
+                alert(response.error);
+            } else {
+                console.log(response)
+                get_channel_info();
+            }
         })
     }else{
         console.log("No Config File Selected");
@@ -336,15 +385,21 @@ function loadConfig(){$
 
 // fetch available toml files (names) from server
 function fetchAvailableTomlFiles() {
-    socket.emit('get_toml_files', (data) => {
-        // Update the options in the file input dropdown
-        var fileInput = document.getElementById('selectConfigFile')
-        data.available_files.forEach(function(file) {
-            var option = document.createElement('option')
-            option.value = file
-            option.text = file
-            fileInput.add(option)
-        })
+    socket.emit('get_toml_files', (response) => {
+        if (response.error) {
+            console.error('Error from server:', response.error);
+            alert(response.error);
+        } else {
+            console.log(response)
+            // Update the options in the file input dropdown
+            var fileInput = document.getElementById('selectConfigFile')
+            response.available_files.forEach(function(file) {
+                var option = document.createElement('option')
+                option.value = file
+                option.text = file
+                fileInput.add(option)
+            })
+        }
     })
    
 }

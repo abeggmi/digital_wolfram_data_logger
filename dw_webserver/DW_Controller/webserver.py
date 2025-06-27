@@ -165,7 +165,7 @@ class SocketApp:
             if session is not None and session.role.control:
                 return func(*args, **kwargs)
             else:
-                return {'error': '403: Insufficient permissions for the requested action'}
+                return {'error': 'Insufficient permissions for the requested action'}
         return decorated_function
         
     def _register_routing(self):
@@ -251,6 +251,7 @@ class SocketApp:
 
             if is_controller:
                 emit('set_controller', to=session.connection_id)  # notify user of active control state
+            return {'message': 'Connection handling done!'}
 
         @self.socketio.on('request_control', namespace='/')
         def request_control(data):
@@ -268,6 +269,8 @@ class SocketApp:
                 session.role = self._db_session.merge(self._roles['Controller'])
                 self._db_session.commit()
                 emit('set_controller', to=session.connection_id)  # notify next user of gained controller state
+            
+            return {'message': 'Control request handled!'}
 
         @self.socketio.on('relinquish_control', namespace='/')
         @self.control_auth
@@ -275,7 +278,7 @@ class SocketApp:
             session = self._db_session.query(Session).filter(Session.session_id == data['sid']).first()
             session.role = self._db_session.merge(self._roles['Observer'])
             self._db_session.commit()
-            return
+            return {'message': 'Control release handled!'}
 
     def _check_alive_sessions(self):
         sessions = self._db_session.query(Session).all()

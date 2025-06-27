@@ -6,5 +6,10 @@ socket.on('update_data', function(msg) {
 
 // Function to be called when the page loads
 window.onload = function() {
-    socket.emit('load_maintenance_page')
+    socket.emit('load_maintenance_page', (response) => {
+        if (response.error) {
+            console.error('Error from server:', response.error);
+            alert(response.error);
+        }
+    })
 };

@@ -25,21 +25,20 @@ var add = function (source, destination, sort, input) {
     };
 
     // async call to allow progress updates
-    socket.emit('copy_files', postData, (data) => {
+    socket.emit('copy_files', postData, (response) => {
             // Handle the response from the server if needed
-            //console.log('Server response:', data);
-            if (data.error) {
-                console.error('Error from server:', data.error);
-                alert(data.error);
+            if (response.error) {
+                console.error('Error from server:', response.error);
+                alert(response.error);
 
             }
 
-            if (data.message) {
-                console.log('Message from server:', data.message);
+            if (response.message) {
+                console.log('Message from server:', response.message);
                 // console log
-                console.log("data.message", data.message)
-                //update options with data.message of destination 
-                var optionData = data.message;
+                console.log("response.message", response.message)
+                //update options with response.message of destination 
+                var optionData = response.message;
 
                 console.log('OpitionData:', optionData);
 
@@ -100,20 +99,16 @@ var remove = function (source, destination, sort, input) {
         };
     
         // Make a POST request to your Flask server
-        socket.emit('remove_files', (data) => {
+        socket.emit('remove_files', (response) => {
             // Handle the response from the server if needed
-            //console.log('Server response:', data);
-            if (data.error) {
-                console.error('Error from server:', data.error);
-                alert(data.error);
+            if (response.error) {
+                console.error('Error from server:', response.error);
+                alert(response.error);
+            } else if (response.message) {
+                console.log('Message from server:', response.message);
     
-            }
-    
-            if (data.message) {
-                console.log('Message from server:', data.message);
-    
-                //update options with data.message of destination 
-                var optionData = data.message;
+                //update options with response.message of destination 
+                var optionData = response.message;
     
                 console.log('OpitionData:', optionData);
     
@@ -133,8 +128,6 @@ var remove = function (source, destination, sort, input) {
                         sourceSelect.remove(i);
                     }
                 }
-            
-                
             }
             
         })

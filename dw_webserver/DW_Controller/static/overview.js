@@ -50,52 +50,60 @@ socket = socket_connect()
 window.onload = function() {
 
     data_loaded = false;
-    socket.emit('load_overview_page')
+    socket.emit('load_overview_page', (response) => {
+        if (response.error) {
+            console.error('Error from server:', response.error);
+            alert(response.error);
+        }
+    })
 
     get_plot_settings().then((axis_data) => {
         console.log("axis Data array: ",axis_data)
         axisDataArray = axis_data
 
-        socket.emit('get_channel_info', (data) => {
-
-            weld_mode = data.weld_mode
-            
-            // // for each active channel create a channel data object
-            data.channels.forEach(
-                (channel)=> channelDataArray.push(
-                    new ChannelData(
-                        channel.channel_index,
-                        channel.name,
-                        channel.signal_type,
-                        channel.range_lower,
-                        channel.range_upper,
-                        channel.scale,
-                        channel.offset,
-                        channel.fs,
-                        channel.resample_factor,
-                        channel.active,
-                        channel.axis
+        socket.emit('get_channel_info', (response) => {
+            if (response.error) {
+                console.error('Error from server:', response.error);
+                alert(response.error);
+            } else {
+                weld_mode = response.weld_mode
+                
+                // // for each active channel create a channel data object
+                response.channels.forEach(
+                    (channel)=> channelDataArray.push(
+                        new ChannelData(
+                            channel.channel_index,
+                            channel.name,
+                            channel.signal_type,
+                            channel.range_lower,
+                            channel.range_upper,
+                            channel.scale,
+                            channel.offset,
+                            channel.fs,
+                            channel.resample_factor,
+                            channel.active,
+                            channel.axis
+                        )
                     )
-                )
-            );
+                );
 
-            // prepare data container
-            channelDataArray.forEach((channel)=> plotData.push({x:channel.timeVector,y:channel.fifoBuffer.toArray(),type:'scattergl',name:channel.name,yaxis:channel.yaxis}))
+                // prepare data container
+                channelDataArray.forEach((channel)=> plotData.push({x:channel.timeVector,y:channel.fifoBuffer.toArray(),type:'scattergl',name:channel.name,yaxis:channel.yaxis}))
 
-            // for oxygen channel CH28 set nr_of_receive values per interval to one (HARDCODED)
-            channelDataArray[28].nr_of_values_per_interval=1;
+                // for oxygen channel CH28 set nr_of_receive values per interval to one (HARDCODED)
+                channelDataArray[28].nr_of_values_per_interval=1;
 
-            // prepare plot according to channel data
-            preparePlot();
+                // prepare plot according to channel data
+                preparePlot();
 
-            channelDataArray.forEach((channel)=> nr_of_receive_values+=channel.nr_of_values_per_interval);
-            
-            console.log(channelDataArray)
-            console.log(switchContainerArray)
-            // check switches
-            checkSwitches(switchStates);
+                channelDataArray.forEach((channel)=> nr_of_receive_values+=channel.nr_of_values_per_interval);
+                
+                console.log(channelDataArray)
+                console.log(switchContainerArray)
+                // check switches
+                checkSwitches(switchStates);
 
-
+            }
         })
     
         fetchAvailableFiles();

@@ -79,60 +79,61 @@ socket.on('connect', function() {
 var lastUpdateTimestamp = performance.now();
 
 socket.on('update_data', function(msg) {
-    //console.log('Received data:', msg.data);
-
-    
     if (msg == null) {
         // If the length is not as expected, do not update the chart
         console.warn('no valid message');
         return;
+    } else if (msg.error) {
+        console.error('Error from server:', msg.error);
+        alert(msg.error);
+    } else {
+        console.log("received data: ",msg.data.length, "bytes");
+        // Calculate the time elapsed since the last update
+        const currentTime = performance.now();
+        const timeElapsed = currentTime - lastUpdateTimestamp;
+
+        console.log('Time elapsed:', timeElapsed);
+        lastUpdateTimestamp = currentTime;
+
+        // Log the update rate (updates per second)
+        //const updateRate = 1000 / timeElapsed; // Convert to updates per second
+        //console.log('Update rate:', updateRate.toFixed(2), 'updates per second');
+
+        const halfLength = msg.data.length / 2;
+
+        const dataForDataset1 = msg.data.slice(0, halfLength);
+        const dataForDataset2 = msg.data.slice(halfLength);
+
+        // Update the fifoBuffer with the new data
+        fifoBuffer1.push(dataForDataset1);
+        fifoBuffer2.push(dataForDataset2);
+
+        // Get the data arrays from the fifoBuffer
+        const dataArray1 = fifoBuffer1.toArray();
+        const dataArray2 = fifoBuffer2.toArray();
+
+        // Update the Plotly plot with the new data
+
+        
+        var randomLineData = [];
+        for (let i = 0; i < nr_of_points; i++) {
+            randomLineData.push(Math.random());
+        }
+        
+        plot.data = [{
+            x: Array.from({length: nr_of_points}, (_, i) => i), 
+            y: dataArray1, 
+            type: 'scattergl'
+        },
+        {
+            x: Array.from({length: nr_of_points}, (_, i) => i), 
+            y: dataArray2, 
+            type: 'scattergl'
+        }]; 
+        
+        Plotly.redraw(plot);
+        console.log(dataArray1.length);
     }
-    console.log("received data: ",msg.data.length, "bytes");
-    // Calculate the time elapsed since the last update
-    const currentTime = performance.now();
-    const timeElapsed = currentTime - lastUpdateTimestamp;
-
-    console.log('Time elapsed:', timeElapsed);
-    lastUpdateTimestamp = currentTime;
-
-    // Log the update rate (updates per second)
-    //const updateRate = 1000 / timeElapsed; // Convert to updates per second
-    //console.log('Update rate:', updateRate.toFixed(2), 'updates per second');
-
-    const halfLength = msg.data.length / 2;
-
-    const dataForDataset1 = msg.data.slice(0, halfLength);
-    const dataForDataset2 = msg.data.slice(halfLength);
-
-    // Update the fifoBuffer with the new data
-    fifoBuffer1.push(dataForDataset1);
-    fifoBuffer2.push(dataForDataset2);
-
-    // Get the data arrays from the fifoBuffer
-    const dataArray1 = fifoBuffer1.toArray();
-    const dataArray2 = fifoBuffer2.toArray();
-
-    // Update the Plotly plot with the new data
-
-    
-    var randomLineData = [];
-    for (let i = 0; i < nr_of_points; i++) {
-        randomLineData.push(Math.random());
-    }
-    
-    plot.data = [{
-        x: Array.from({length: nr_of_points}, (_, i) => i), 
-        y: dataArray1, 
-        type: 'scattergl'
-    },
-    {
-        x: Array.from({length: nr_of_points}, (_, i) => i), 
-        y: dataArray2, 
-        type: 'scattergl'
-    }]; 
-    
-    Plotly.redraw(plot);
-    console.log(dataArray1.length);
 
 });
 // JavaScript code to handle button click
@@ -142,7 +143,13 @@ $(document).ready(function () {
         running = 1;
         
         var textfieldValue = $('#measurementName').val();
-        socket.emit('btn_start_click', (response) => console.log(response))
+        socket.emit('btn_start_click', (response) => {
+            if (response.error) {
+                console.error('Error from server:', response.error);
+                alert(response.error);
+            }
+            console.log(response)
+        })
     
     });
 });
@@ -150,10 +157,16 @@ $(document).ready(function () {
     // JavaScript code to handle button click
     $(document).ready(function () {
     $('#btnStop').on('click', function () {
-
         running = 0;
         // Send an AJAX request to the Flask route
-        socket.emit('btn_stop_click', (response) => console.log(response))
+        socket.emit('btn_stop_click', (response) => {
+            if (response.error) {
+                console.error('Error from server:', response.error);
+                alert(response.error);
+            } else {
+                console.log(response)
+            }
+        })
     });
 });
 
@@ -162,6 +175,13 @@ $(document).ready(function () {
     $('#btnClear').on('click', function () {
 
         
-        socket.emit('btn_clear_click', (response) => console.log(response))
+        socket.emit('btn_clear_click', (response) => {
+            if (response.error) {
+                console.error('Error from server:', response.error);
+                alert(response.error);
+            } else {
+                console.log(response)
+            }
+        })
     });
 });

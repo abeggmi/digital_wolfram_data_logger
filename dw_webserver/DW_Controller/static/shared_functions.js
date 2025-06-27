@@ -101,16 +101,21 @@ function calculateAverage(array){
 }
 
 function fetchAvailableFiles() {
-  socket.emit('get_files', (data) => {
+  socket.emit('get_files', (response) => {
+    if (response.error) {
+        console.error('Error from server:', response.error);
+        alert(response.error);
+    } else {
       // Update the options in the file input dropdown
       var fileInput = document.getElementById('fileInput')
       fileInput.innerHTML = '<option value="">Select a file from the server</option>'
-      data.available_files.forEach(function(file) {
+      response.available_files.forEach(function(file) {
           var option = document.createElement('option')
           option.value = file
           option.text = file
           fileInput.add(option)
       })
+    }
   })
 }
 
@@ -118,8 +123,13 @@ function loadFile(page_name) {
   var file_name = document.getElementById('fileInput').value;
 
   console.log("page name: ", page_name)
-  socket.emit('load_file', { file_name: file_name, page_name: page_name }, () => {
-    data_loaded = true
+  socket.emit('load_file', { file_name: file_name, page_name: page_name }, (response) => {
+    if (response.error) {
+      console.error('Error from server:', response.error);
+      alert(response.error);
+    } else {
+      data_loaded = true
+    }
   })
 
   //   resetAll();
@@ -189,11 +199,11 @@ function createYAxisConfig(axisData) {
 async function get_plot_settings(){
   const axisDataArray = []
   return new Promise((resolve, reject) => {
-    socket.emit('get_plot_settings', (data) => {
-      console.log("Plot Settings",data)
-      data.message.axis.forEach((axis)=> axisDataArray.push(new AxisData(axis.index,axis.name,axis.range_lower,axis.range_upper,axis.active)))
+    socket.emit('get_plot_settings', (response) => {
+      console.log("Plot Settings",response)
+      response.message.axis.forEach((axis)=> axisDataArray.push(new AxisData(axis.index,axis.name,axis.range_lower,axis.range_upper,axis.active)))
       console.log("Axis Data Array",axisDataArray)
-      if (data.error) {
+      if (response.error) {
         reject([])
       } else {
         resolve(axisDataArray)
@@ -244,16 +254,28 @@ function socket_connect() {
 
 function request_control() {
   sid = get_value('sid')
-  socket.emit('request_control', {sid: sid})
+  socket.emit('request_control', {sid: sid}, (response) => {
+    if (response.error) {
+        console.error('Error from server:', response.error);
+        alert(response.error);
+    } else {
+        console.log(response)
+    }
+  })
 }
 
 function relinquish_control() {
   sid = get_value('sid')
-  socket.emit('relinquish_control', {sid: sid}, () => {
-    document.getElementById('role-indicator').textContent = 'Observer'
-    document.getElementById('btn-control-request').style.display = 'inline-block'
-    document.getElementById('btn-control-relinquish').style.display = 'none'
-    on_control_state_change(false)
+  socket.emit('relinquish_control', {sid: sid}, (response) => {
+    if (response.error) {
+        console.error('Error from server:', response.error);
+        alert(response.error);
+    } else {
+      document.getElementById('role-indicator').textContent = 'Observer'
+      document.getElementById('btn-control-request').style.display = 'inline-block'
+      document.getElementById('btn-control-relinquish').style.display = 'none'
+      on_control_state_change(false)
+    }
   })
 }
 
