@@ -39,27 +39,12 @@ window.onload = function() {
     console.log("Settings Page Loaded")
     get_channel_info();         // get channel information from server
     fetchAvailableTomlFiles(); // fetch available toml files from server
-    get_plot_settings();        // get plot settings from server
+    axisDataArray = get_plot_settings();        // get plot settings from server
     get_spectrometer_settings();
  
 
     
 };
-
-function get_plot_settings(){
-    fetch('/get_plot_settings')
-    .then(response => response.json())
-    .then(data => {
-        console.log("Plot Settings",data);
-        data.message.axis.forEach((axis)=> axisDataArray.push(new AxisData(axis.index,axis.name,axis.range_lower,axis.range_upper,axis.active)));
-        console.log("Axis Data Array",axisDataArray);
-        createAxesTable();
-        
-    })
-    .catch(error => {
-        console.error('Error fetching data:', error);
-    });
-}
 
 function get_spectrometer_settings(){
     fetch('/get_spectrometer_settings')

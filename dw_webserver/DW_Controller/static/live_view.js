@@ -291,67 +291,70 @@ window.onload = function() {
         }
     });
 
-    get_plot_settings(axisDataArray);
-    console.log("axis Data array: ",axisDataArray)
+    get_plot_settings().then((axis_data) => {
+        axisDataArray = axis_data
+        console.log("axis Data array: ",axisDataArray)
 
-    fetch('/get_channel_info')
-    .then(response => response.json())
-    .then(data => {
+        fetch('/get_channel_info')
+        .then(response => response.json())
+        .then(data => {
 
-        weld_mode = data.weld_mode
-        // Handle the received data here
+            weld_mode = data.weld_mode
+            // Handle the received data here
 
-        data.channels.forEach(
-            (channel)=>{
-               
-                    channelDataArray.push(
-                        new ChannelData(
-                            channel.channel_index,
-                            channel.name,
-                            channel.fs/channel.resample_factor,
-                            channel.fs/channel.resample_factor*0.05,
-                            channel.fs/channel.resample_factor*duration,
-                            channel.active,
-                            channel.axis
-                        )
-                    )
+            data.channels.forEach(
+                (channel)=>{
                 
-            }
-        );
+                        channelDataArray.push(
+                            new ChannelData(
+                                channel.channel_index,
+                                channel.name,
+                                channel.fs/channel.resample_factor,
+                                channel.fs/channel.resample_factor*0.05,
+                                channel.fs/channel.resample_factor*duration,
+                                channel.active,
+                                channel.axis
+                            )
+                        )
+                    
+                }
+            );
 
-        channelDataArray.push( // TODO: corresponds to channel 29
-            new SpectrometerData(
-                29,
-                "Spectrometer",
-                5,
-                5,
-                5,
-                1,
-                1
+            channelDataArray.push( // TODO: corresponds to channel 29
+                new SpectrometerData(
+                    29,
+                    "Spectrometer",
+                    5,
+                    5,
+                    5,
+                    1,
+                    1
+                )
             )
-        )
 
-        // for oxygen channel CH28 set nr_of_receive values per interval to one (HARDCODED)
+            // for oxygen channel CH28 set nr_of_receive values per interval to one (HARDCODED)
+            
+            channelDataArray[28].nr_of_values_per_interval=1;
+            // prepare plot according to channel data
+            preparePlot();
+            nr_of_receive_values = 0;
+            channelDataArray.forEach((channel)=> nr_of_receive_values+=channel.nr_of_values_per_interval);
+            if (weld_mode==0){
+                nr_of_receive_values+=14; // 3 values for movement data and 1 value for arc length, 1 value for heat input, 1 value for avc touch and 6 vbalues for pulsed
+            }
+            // nr_of_receive_values = 2255;
+            console.log("nr_of_receive_values: ", nr_of_receive_values)
+            // check switches
+            checkSwitches(switchStates);
+
+
+
+        })
+        .catch(error => {
+            console.error('Error fetching data:', error);
+        });
         
-        channelDataArray[28].nr_of_values_per_interval=1;
-        // prepare plot according to channel data
-        preparePlot();
-        nr_of_receive_values = 0;
-        channelDataArray.forEach((channel)=> nr_of_receive_values+=channel.nr_of_values_per_interval);
-        if (weld_mode==0){
-            nr_of_receive_values+=14; // 3 values for movement data and 1 value for arc length, 1 value for heat input, 1 value for avc touch and 6 vbalues for pulsed
-        }
-        // nr_of_receive_values = 2255;
-        console.log("nr_of_receive_values: ", nr_of_receive_values)
-        // check switches
-        checkSwitches(switchStates);
-
-
-
     })
-    .catch(error => {
-        console.error('Error fetching data:', error);
-    });
 
     // prepare visualization Info
     const visInfoContainer = document.getElementById("visInfo");

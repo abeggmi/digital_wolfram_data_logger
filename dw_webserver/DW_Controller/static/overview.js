@@ -58,52 +58,54 @@ window.onload = function() {
         }
     });
 
-    get_plot_settings(axisDataArray);
-    console.log("axis Data array: ",axisDataArray)
+    get_plot_settings().then((axis_data) => {
+        axisDataArray = axis_data
+        console.log("axis Data array: ",axisDataArray)
 
-    fetch('/get_channel_info')
-    .then(response => response.json())
-    .then(data => {
+        fetch('/get_channel_info')
+        .then(response => response.json())
+        .then(data => {
 
-        weld_mode = data.weld_mode
-        
-        // // for each active channel create a channel data object
-        data.channels.forEach((channel) => {
-                const resampledFs = channel.fs / channel.resample_factor;
-                channelDataArray.push(
-                    new ChannelData(
-                        channel.channel_index,
-                        channel.name,
-                        resampledFs,
-                        resampledFs * 0.05,
-                        0,
-                        channel.active,
-                        channel.axis
-                    )
-                );
-           
+            weld_mode = data.weld_mode
+            
+            // // for each active channel create a channel data object
+            data.channels.forEach((channel) => {
+                    const resampledFs = channel.fs / channel.resample_factor;
+                    channelDataArray.push(
+                        new ChannelData(
+                            channel.channel_index,
+                            channel.name,
+                            resampledFs,
+                            resampledFs * 0.05,
+                            0,
+                            channel.active,
+                            channel.axis
+                        )
+                    );
+            
+            });
+
+            // prepare data container
+            channelDataArray.forEach((channel)=> plotData.push({x:channel.timeVector,y:channel.fifoBuffer.toArray(),type:'scattergl',name:channel.name,yaxis:channel.yaxis}))
+
+            // for oxygen channel CH28 set nr_of_receive values per interval to one (HARDCODED)
+            channelDataArray[28].nr_of_values_per_interval=1;
+
+            // prepare plot according to channel data
+            preparePlot();
+
+            channelDataArray.forEach((channel)=> nr_of_receive_values+=channel.nr_of_values_per_interval);
+            
+            console.log(channelDataArray)
+            console.log(switchContainerArray)
+            // check switches
+            checkSwitches(switchStates);
+
+
+        })
+        .catch(error => {
+            console.error('Error fetching data:', error);
         });
-
-        // prepare data container
-        channelDataArray.forEach((channel)=> plotData.push({x:channel.timeVector,y:channel.fifoBuffer.toArray(),type:'scattergl',name:channel.name,yaxis:channel.yaxis}))
-
-        // for oxygen channel CH28 set nr_of_receive values per interval to one (HARDCODED)
-        channelDataArray[28].nr_of_values_per_interval=1;
-
-        // prepare plot according to channel data
-        preparePlot();
-
-        channelDataArray.forEach((channel)=> nr_of_receive_values+=channel.nr_of_values_per_interval);
-        
-        console.log(channelDataArray)
-        console.log(switchContainerArray)
-        // check switches
-        checkSwitches(switchStates);
-
-
-    })
-    .catch(error => {
-        console.error('Error fetching data:', error);
     });
    
     fetchAvailableFiles();

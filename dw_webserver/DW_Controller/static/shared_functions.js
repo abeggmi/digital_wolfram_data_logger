@@ -203,16 +203,20 @@ function createYAxisConfig(axisData) {
   };
 }
 
-function get_plot_settings(axisDataArray){
-  fetch('/get_plot_settings')
-  .then(response => response.json())
-  .then(data => {
-      console.log("Plot Settings",data);
-      data.message.axis.forEach((axis)=> axisDataArray.push(new AxisData(axis.index,axis.name,axis.range_lower,axis.range_upper,axis.active)));
-      console.log("Axis Data Array",axisDataArray);
-
+async function get_plot_settings(){
+  axisDataArray = []
+  return new Promise((resolve, reject) => {
+    fetch('/get_plot_settings')
+    .then(response => response.json())
+    .then(data => {
+        console.log("Plot Settings",data);
+        data.message.axis.forEach((axis)=> axisDataArray.push(new AxisData(axis.index,axis.name,axis.range_lower,axis.range_upper,axis.active)));
+        console.log("Axis Data Array",axisDataArray);
+        resolve(axisDataArray)
+    })
+    .catch(error => {
+        console.error('Error fetching data:', error);
+        reject(axisDataArray)
+    });
   })
-  .catch(error => {
-      console.error('Error fetching data:', error);
-  });
 }

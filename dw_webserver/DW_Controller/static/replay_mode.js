@@ -939,71 +939,74 @@ window.onload = function() {
 
     console.log("onload")
 
-    get_plot_settings(axisDataArray);
-    console.log("axis Data array: ",axisDataArray)
+    get_plot_settings().then((axis_data) => {
+
+        axisDataArray = axis_data
+        console.log("axis Data array: ",axisDataArray)
 
 
-    fetch('/get_channel_info_replay')
-    .then(response => response.json())
-    .then(data => {
+        fetch('/get_channel_info_replay')
+        .then(response => response.json())
+        .then(data => {
 
-        console.log("get channel info")
-        weld_mode = data.weld_mode
+            console.log("get channel info")
+            weld_mode = data.weld_mode
 
 
-        data.channels.forEach(
-            (channel)=>{
-               
-                    channelDataArray.push(
-                        new ChannelData(
-                            channel.channel_index,
-                            channel.name,
-                            channel.fs/channel.resample_factor,
-                            channel.fs/channel.resample_factor*0.05,
-                            channel.fs/channel.resample_factor*duration,
-                            channel.active,
-                            channel.axis
-                        )
-                    )
+            data.channels.forEach(
+                (channel)=>{
                 
-            }
-        );
+                        channelDataArray.push(
+                            new ChannelData(
+                                channel.channel_index,
+                                channel.name,
+                                channel.fs/channel.resample_factor,
+                                channel.fs/channel.resample_factor*0.05,
+                                channel.fs/channel.resample_factor*duration,
+                                channel.active,
+                                channel.axis
+                            )
+                        )
+                    
+                }
+            );
 
-        channelDataArray.push( // TODO: corresponds to channel 29
-            new SpectrometerData(
-                29,
-                "Spectrometer",
-                5,
-                5,
-                5,
-                1,
-                1
+            channelDataArray.push( // TODO: corresponds to channel 29
+                new SpectrometerData(
+                    29,
+                    "Spectrometer",
+                    5,
+                    5,
+                    5,
+                    1,
+                    1
+                )
             )
-        )
-        
-        // for oxygen channel CH28 set nr_of_receive values per interval to one (HARDCODED)
-        
-        channelDataArray[28].nr_of_values_per_interval=1;
-        // prepare plot according to channel data
-        preparePlot();
-        nr_of_receive_values = 0;
-        channelDataArray.forEach((channel)=> nr_of_receive_values+=channel.nr_of_values_per_interval);
-        if (weld_mode==0){
-            nr_of_receive_values+=4; // 3 values for movement data and 1 value for arc length
-        }
-        console.log("nr_of_receive_values: ", nr_of_receive_values)
+            
+            // for oxygen channel CH28 set nr_of_receive values per interval to one (HARDCODED)
+            
+            channelDataArray[28].nr_of_values_per_interval=1;
+            // prepare plot according to channel data
+            preparePlot();
+            nr_of_receive_values = 0;
+            channelDataArray.forEach((channel)=> nr_of_receive_values+=channel.nr_of_values_per_interval);
+            if (weld_mode==0){
+                nr_of_receive_values+=4; // 3 values for movement data and 1 value for arc length
+            }
+            console.log("nr_of_receive_values: ", nr_of_receive_values)
 
-        // set switch names
-        // setSwitchNames();
+            // set switch names
+            // setSwitchNames();
 
-        // check switches
-        checkSwitches(switchStates);
-
+            // check switches
+            checkSwitches(switchStates);
 
 
-    })
-    .catch(error => {
-        console.error('Error fetching data:', error);
+
+        })
+        .catch(error => {
+            console.error('Error fetching data:', error);
+        });
     });
 
 
