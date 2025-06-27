@@ -58,8 +58,8 @@ window.onload = function() {
     })
 
     get_plot_settings().then((axis_data) => {
-        console.log("axis Data array: ",axis_data)
         axisDataArray = axis_data
+        console.log("axis Data array: ",axisDataArray)
 
         socket.emit('get_channel_info', (response) => {
             if (response.error) {

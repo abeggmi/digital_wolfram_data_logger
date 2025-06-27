@@ -33,6 +33,7 @@ class OverviewMode():
         self.tacho_data = None
         self.toothrack_data = None
         self.z_axis_data = None
+        self.ground_data = None
         
     
         # parameters
@@ -112,7 +113,7 @@ class OverviewMode():
                 if (self.model.mode==0):
                     condition = self.model.evaluateData(self.channelDataContainer.channels[2].data[i*1000:i*1000+1000],self.channelDataContainer.channels[3].data[i*1000:i*1000+1000],self.channelDataContainer.channels[4].data[i*10:i*10+10],self.channelDataContainer.channels[7].data[i*10:i*10+10])
                 else:
-                    condition = self.model.evaluateData(self.channelDataContainer.channels[2].data[i*1000:i*1000+1000],self.channelDataContainer.channels[3].data[i*1000:i*1000+1000],toothrack_data=None, z_axis_data=None, motor_voltage=self.channelDataContainer.channels[11].data[i*1000:i*1000+1000],endswitch=self.channelDataContainer.channels[9].data[i*10:i*10+1000],tacho_data=self.channelDataContainer.channels[15].data[i*10:i*10+1000])
+                    condition = self.model.evaluateData(self.channelDataContainer.channels[2].data[i*1000:i*1000+1000],self.channelDataContainer.channels[3].data[i*1000:i*1000+1000],toothrack_data=None, z_axis_data=None, ground_data=None, motor_voltage=self.channelDataContainer.channels[11].data[i*1000:i*1000+1000],endswitch=self.channelDataContainer.channels[9].data[i*10:i*10+1000],tacho_data=self.channelDataContainer.channels[15].data[i*10:i*10+1000])
 
                 self.conditionTracker.add_condition(condition)
                 flag =self. conditionTracker.check_condition_changed()

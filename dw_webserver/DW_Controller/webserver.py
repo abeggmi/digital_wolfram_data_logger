@@ -17,7 +17,7 @@ from DW_Controller.overview_mode import OverviewMode
 from DW_Controller.database.base import Base
 import os
 import time, datetime
-from DW_Controller.load_data import file_created_before
+from DW_Controller.load_data import file_created_before, is_legal_data
 import psutil, shutil
 import toml
 from DW_Controller.logger_config import LoggerConfig
@@ -819,41 +819,52 @@ class SocketApp:
             
             # get file path
             file_path = os.path.join(self.upload_folder, file_name);
-            
+            file_size = os.path.getsize(file_path)
+            print(f"File has size: {file_size} B")
+            if file_size <= 3e8:  # empirical value determined for loaded data requiring ~6GB of Memory
+                can_load_file = True
+            else:
+                can_load_file = False
+                self.socketio.emit('update_dashboard', {'data': "File too large to load for replay",'color':'#f1807e'}, namespace='/test')
+                
             # distinguish file type according to date created
             target_date = '2024-02-28'
-            
-            # check date of file
-            if (file_created_before(file_path, target_date)):
-                print("File created before ", target_date)
-                legal_data = self.replayMode.load_data_old(file_path)
-                self.sensor='HKS'
-            else:
-                print("File created after ", target_date)
-                if (page_name == 'replay'):
-                    legal_data, self.loggerConfig = self.replayMode.load_data(file_path)
+            if can_load_file:
+                # check date of file
+                if (file_created_before(file_path, target_date)):
+                    print("File created before ", target_date)
+                    if can_load_file:
+                        legal_data = self.replayMode.load_data_old(file_path)
+                    self.sensor='HKS'
                 else:
+                    print("File created after ", target_date)
+                    if (page_name == 'replay'):
+                        legal_data, self.loggerConfig = self.replayMode.load_data(file_path)
+                    else:
+                        
+                        # 
+                        legal_data, self.loggerConfig = self.overviewMode.load_data(file_path)
+                        
+                        # # send data to client
+                        self.overviewMode.sendData()
+                        
+                        # run algo
+                        self.overviewMode.runAlgo()
+                        
                     
-                    # 
-                    legal_data, self.loggerConfig = self.overviewMode.load_data(file_path)
-                    
-                    # # send data to client
-                    self.overviewMode.sendData()
-                    
-                    # run algo
-                    self.overviewMode.runAlgo()
-                    
+                # notify legality of data
+                if legal_data:
+                    status = "Data is legal"
+                    print("Data is legal")
+                else:
+                    status = "Data is not legal"
+                    print("Data is not legal")
                 
-            # notify legality of data
-            if legal_data:
-                status = "Data is legal"
-                print("Data is legal")
+                # send channel info
+                self.socketio.emit('update_channel_info', {'channels':[ch.__dict__ for ch in self.loggerConfig.channels]}, namespace='/test')
+                self.data_loaded = True
             else:
-                status = "Data is not legal"
-                print("Data is not legal")
-                
-            self.data_loaded = True
-            
+                legal_data = is_legal_data(file_path, old_file=file_created_before(file_path, target_date))
             # send status and also channel info
             self.socketio.emit('update_status', {'data': legal_data}, namespace='/')
             # send channel info
@@ -897,7 +908,7 @@ class SocketApp:
         def get_files_file_transfer():
             print("Get Files for file transfer!")
             # Provide the list of available files as a JSON response
-            return {'available_files': self.get_available_toml_and_bin_files()}
+            return {'available_files': self.get_available_transfer_files()}
         
         @self.socketio.on('copy_files', namespace='/')
         def handle_selected_values():
@@ -1008,6 +1019,9 @@ class SocketApp:
     def get_available_toml_and_bin_files(self):
         return sorted([f for f in os.listdir(self.upload_folder) if os.path.isfile(os.path.join(self.upload_folder, f)) and (f.endswith('.toml') or f.endswith('.bin')) ])
     
+    def get_available_transfer_files(self):
+        return sorted([f for f in os.listdir(self.upload_folder) if os.path.isfile(os.path.join(self.upload_folder, f)) and (f.endswith('.toml') or f.endswith('.bin') or f.endswith('.txt')) ])
+    
     
     #======================================================================
     # FILE TRANSFER
@@ -1020,9 +1034,6 @@ class SocketApp:
                 usb_drives.append(partition.device)
             if partition.mountpoint.startswith('/media'):
                 usb_drives.append(partition.mountpoint)
-
-        
-        usb_drives.append("C:/Users/with/Documents/DigitalWolfram/Test Data/copy")
 
         return usb_drives
     

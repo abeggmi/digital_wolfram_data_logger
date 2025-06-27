@@ -127,7 +127,6 @@ timeVector2.push(time2);
 
 // global variables
 var tur_ongoing = 0;                                    // 0: no turbulence, 1: turbulence ongoing
-var measurement_running = 0;
 var measurement_restart = 0;
 var nr_of_points = numSamples;                          // 4 seconds of data at 10 kHz
 var nr_of_points2 = 1600;                               // 4 seconds of data at 400 Hz
@@ -284,7 +283,6 @@ socket.on('replay_finished',function(msg){
 
     var button = document.getElementById("btnStartPause");
     button.textContent = "Start";
-    measurement_running = 0;
     measurement_restart = 1;
 
     //reset plot data
@@ -325,11 +323,6 @@ socket.on('update_localisation',function(msg){
 
 
 socket.on('update_data_replay', function(msg) {
-
-    if (measurement_running == 0){
-        console.log("meaurement not running")
-        return;
-    }
 
     var plot = document.getElementById('replay-chart');
     var spectrum = document.getElementById('replay-spectrum-chart');
@@ -773,10 +766,8 @@ $(document).ready(function () {
                 resetPlot();
                 index = 0;
             }
-            measurement_running = 1;
         } else if (button.textContent === "Pause") {
             button.textContent = "Start";
-            measurement_running = 0;
 
             // make plot interactive
             
@@ -882,10 +873,10 @@ $(document).ready(function () {
             } else {
                 console.log(response)
             }
-        })
-
-        resetPlot();
-        index = 0;
+        }).then(() => {
+            resetPlot();
+            index = 0;
+        });
     });
 });
 
@@ -1000,6 +991,9 @@ window.onload = function() {
 
                 // check switches
                 checkSwitches(switchStates);
+
+
+
             }
         })
 
@@ -1015,7 +1009,7 @@ window.onload = function() {
         
         var avgTimePlotting =  createInfoContainer(101,"avgTimePlotting","Time Elapsed","col-12");
         visInfoContainer.appendChild(avgTimePlotting);
-    })
+    });
 };
 
 window.onunload=function(){

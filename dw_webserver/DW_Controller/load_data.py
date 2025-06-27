@@ -448,7 +448,7 @@ def load_data(file_path):
 def load_data_old(file_path):
 
     with open(file_path,"rb") as file:
-     binary_data = file.read()
+        binary_data = file.read()
 
     num_elements = len(binary_data)//8
 
@@ -513,3 +513,51 @@ def file_created_before(file_path, target_date):
     except Exception as e:
         print(f"Error: {e}")
         return False
+    
+def is_legal_data(file_path, old_file=False):
+    is_legal = True
+    reading = True
+    with open(file_path,"rb") as file:
+        if old_file:
+            previous_timestamp = None
+            while reading:
+                binary_data = file.read(8)
+                timestamp = struct.unpack("I",binary_data[:4])[0]
+                _ = struct.unpack("h",binary_data[4:6])[0]  # ignore voltage data
+                _ = struct.unpack("h",binary_data[6:])[0]  # ignore current data
+
+                if previous_timestamp:
+                    diff = previous_timestamp - timestamp
+                    if not (((diff >= 245) & (diff <= 255))|(diff==0)):
+                        is_legal = False
+                        reading = False
+        else:
+            previous_timestamps = {}
+            while reading:
+                channel = file.read(1)
+                if channel == b'':  # EOF
+                    reading = False
+                else:
+                    channel = int.from_bytes(channel, byteorder='little', signed=False)
+                    nr_of_values = bytes_to_int(file.read(2), 0)
+                    if channel < 16 or channel == 28:
+                        nr_of_values *= 2
+                    timestamp = int.from_bytes(file.read(4), byteorder='little', signed=False)
+                    _ = file.read(nr_of_values)  # channel data, ignored
+                    
+                    prev = previous_timestamps.get(channel, -1)
+                    if prev >= 0:
+                        if channel == 28:
+                            lower_bound = 1900
+                            upper_bound = 2100
+                        else:
+                            lower_bound = 150
+                            upper_bound = 350
+                        diff = timestamp - prev
+                        if not (lower_bound <= diff <= upper_bound):
+                            is_legal = False
+                            reading = False
+    return is_legal
+                
+
+    

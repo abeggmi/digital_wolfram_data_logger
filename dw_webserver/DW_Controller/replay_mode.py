@@ -20,6 +20,7 @@ class ReplayThread():
         self._replay_running = Event()
         self._stop_thread.clear()
         self._replay_running.clear()
+        self._flag_reset = False
         self.socketio = socketio
         self.namespace = namespace
         self.loggerConfig = loggerConfig
@@ -37,6 +38,7 @@ class ReplayThread():
         self.tacho_data = None
         self.toothrack_data = None
         self.z_axis_data = None
+        self.ground_data = None
 
         self.spectrometer_data = None
         
@@ -80,14 +82,14 @@ class ReplayThread():
                         
                             
                             # run algo
-                            condition = self.model.evaluateData(self.voltage_data[offset:offset+1000],self.current_data[offset:offset+1000],toothrack_data=None,z_axis_data=None,motor_voltage=self.motor_voltage[offset:offset+1000],endswitch=self.endswitch[offset_400hz:offset_400hz+10],tacho_data=self.tacho_data[offset_400hz:offset_400hz+10])
+                            condition = self.model.evaluateData(self.voltage_data[offset:offset+1000],self.current_data[offset:offset+1000],toothrack_data=None,z_axis_data=None,ground_data=None,motor_voltage=self.motor_voltage[offset:offset+1000],endswitch=self.endswitch[offset_400hz:offset_400hz+10],tacho_data=self.tacho_data[offset_400hz:offset_400hz+10])
                         
                             # get localisation
                             loc = self.model.dw_algorithm.getLoc()
                             
                         else:
                             
-                            condition = self.model.evaluateData(self.voltage_data[offset:offset+1000],self.current_data[offset:offset+1000], self.toothrack_data[offset_400hz:offset_400hz+10],self.z_axis_data[offset_400hz:offset_400hz+10])                
+                            condition = self.model.evaluateData(self.voltage_data[offset:offset+1000],self.current_data[offset:offset+1000], self.toothrack_data[offset_400hz:offset_400hz+10],self.z_axis_data[offset_400hz:offset_400hz+10], self.ground_data[offset_400hz:offset_400hz+10])                
                         
                         
                         self.conditionTracker.add_condition(condition)
@@ -99,7 +101,7 @@ class ReplayThread():
                         print("Error in replay algorithm: ", error)
                         
                 # send localisation to frontend
-                if (self.model.mode==1): # orbital mode
+                if not self._flag_reset and (self.model.mode==1): # orbital mode
                     if (loc!=loc_prev):
                         loc_prev = loc
                         # print("send loc: ", loc)
@@ -155,7 +157,7 @@ class ReplayThread():
                             send_buffer.extend(data_tmp)
                         # print(f"channel {ch_index}, len send data {len(send_buffer)}")
 
-                        if self._next_spectrometer_index < len(self.channelDataContainer.channels[29].sync_timestamps):
+                        if not self._flag_reset and self._next_spectrometer_index < len(self.channelDataContainer.channels[29].sync_timestamps):
                             sync_timestamp = self.channelDataContainer.channels[29].sync_timestamps[self._next_spectrometer_index]
                             if sync_timestamp <= self.channelDataContainer.channels[2].timestamps[2*self.index]:
                                 send_data = np.float32(self.channelDataContainer.channels[29].spectra[self._next_spectrometer_index])
@@ -221,7 +223,8 @@ class ReplayThread():
                     stop = time.time()
                     elapsed_time = stop-start;
                     send_data=np.nan_to_num(send_data)
-                    self.socketio.emit('update_data_replay', {'data': send_data.tolist()}, namespace='/')
+                    if not self._flag_reset:
+                        self.socketio.emit('update_data_replay', {'data': send_data.tolist()}, namespace='/')
                     start = time.time()
                       
                 except Exception as error:
@@ -248,6 +251,9 @@ class ReplayThread():
  
                 
             eventlet.sleep(0.1) # to ensure yielding of the thread
+            if self._flag_reset:
+                self._flag_reset = False
+                self.reset()
                 
     def startReplay(self):
         print("Replay Thread: start replay")
@@ -277,8 +283,13 @@ class ReplayThread():
         
     def clearReplay(self):
         print("Replay Thread: clear replay")
-        self._replay_running.clear()
-        self.reset() # reset all buffers and all information
+        if self._replay_running:
+            self._replay_running.clear()
+            self._flag_reset = True
+            while self._flag_reset:
+                eventlet.sleep(0.01)
+        else:
+            self.reset() # reset all buffers and all information
         
     def setReplaySpeed(self, speed):
         self.replay_speed = float(speed)
@@ -323,6 +334,8 @@ class ReplayThread():
             self.toothrack_data =np.abs(np.float32(self.channelDataContainer.channels[4].data))
             ch = self.loggerConfig.channels[7]
             self.z_axis_data =np.abs(np.float32(self.channelDataContainer.channels[7].data)*ch.scale+ch.offset)
+            ch = self.loggerConfig.channels[8]
+            self.ground_data =np.abs(np.float32(self.channelDataContainer.channels[8].data)*ch.scale+ch.offset)
 
         self.spectrometer_data = self.channelDataContainer.channels[29]
                 

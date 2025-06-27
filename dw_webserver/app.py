@@ -26,6 +26,7 @@ if __name__ == '__main__':
         channel_config = config_data['channel_configuration']
         specification = config_data['specification']
         upload_folder = config_data['upload_folder']
+        technical_config = config_data['technical_configuration']
 
     if is_database_empty(DataController.engine):
         Base.metadata.create_all(DataController.engine)
@@ -37,8 +38,11 @@ if __name__ == '__main__':
     with open(specification, 'r') as f:
         spec = toml.load(f)
 
+    with open(technical_config, 'r') as f:
+        tech = toml.load(f)
+
     # create model
-    model = DWModel(channel_config, spec)
+    model = DWModel(channel_config, spec, tech)
     
     #create controller
     controller = DWController(upload_folder,model,channel_config,spec,config_data)
