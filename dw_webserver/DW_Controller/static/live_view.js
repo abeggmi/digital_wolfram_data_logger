@@ -195,7 +195,7 @@ function preparePlot(){
 
     console.log("layout: ", layout)
     // generate Plot
-    Plotly.newPlot("live-chart", plotData, layout, {staticPlot:true});
+    Plotly.newPlot("plot-chart", plotData, layout, {staticPlot:true});
 
     // Render the plot
     if (weld_mode==1){
@@ -412,7 +412,7 @@ socket.on('update_device', function(msg) {
 socket.on('update_data', function(msg) {
 
     
-    var plot = document.getElementById('live-chart');
+    var plot = document.getElementById('plot-chart');
     
     if (msg == null || msg.data.length != nr_of_receive_values) {
         // If the length is not as expected, do not update the chart
@@ -626,7 +626,7 @@ function resetPlot(){
     shadedRegions = [];
     layout.shapes = shadedRegions;
 
-    Plotly.react('live-chart',plotData,layout, {staticPlot:true});
+    Plotly.react('plot-chart',plotData,layout, {staticPlot:true});
     Plotly.react('plot-spectrum-chart',spectrumData,layout_spectrum, {staticPlot:true});
 }
 
@@ -760,7 +760,7 @@ $(document).ready(function () {
 
         // make plot resposive
 
-        Plotly.react('live-chart',plotData,layout, {staticPlot:false});
+        Plotly.react('plot-chart',plotData,layout, {staticPlot:false});
         // Send an AJAX request to the Flask route
         socket.emit('btn_stop_click', (response) => {
             if (response.error) {

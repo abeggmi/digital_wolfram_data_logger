@@ -200,7 +200,7 @@ function preparePlot(){
     console.log("layout: ", layout)
     
     // generate Plot
-    Plotly.newPlot("replay-chart", plotData, layout, {staticPlot:true});
+    Plotly.newPlot("plot-chart", plotData, layout, {staticPlot:true});
 
 
     // Render the plot
@@ -239,7 +239,7 @@ function preparePlot(){
     console.log("Spectrum layout: ", layout_spectrum)
 
     // generate Plot
-    Plotly.newPlot("replay-spectrum-chart", spectrumData, layout_spectrum, {staticPlot:true});
+    Plotly.newPlot("plot-spectrum-chart", spectrumData, layout_spectrum, {staticPlot:true});
 
 
 }
@@ -269,7 +269,7 @@ socket.on('update_dashboard',function(msg){
 });
 
 socket.on('update_device_replay', function(msg) {
-    var spectrum = document.getElementById('replay-spectrum-chart');
+    var spectrum = document.getElementById('plot-spectrum-chart');
     const dataForDataSet = msg.data
     spectrumData[0].y = dataForDataSet
 
@@ -281,7 +281,7 @@ socket.on('update_device_replay', function(msg) {
 socket.on('replay_finished',function(msg){
 
 
-    var button = document.getElementById("btnStartPause");
+    var button = document.getElementById("btnStartPauseReplay");
     button.textContent = "Start";
     measurement_restart = 1;
 
@@ -301,7 +301,7 @@ socket.on('replay_finished',function(msg){
     }
     );
 
-    Plotly.react('replay-chart', plotData, layout, {static:false})
+    Plotly.react('plot-chart', plotData, layout, {static:false})
    
 });
 
@@ -324,8 +324,8 @@ socket.on('update_localisation',function(msg){
 
 socket.on('update_data_replay', function(msg) {
 
-    var plot = document.getElementById('replay-chart');
-    var spectrum = document.getElementById('replay-spectrum-chart');
+    var plot = document.getElementById('plot-chart');
+    var spectrum = document.getElementById('plot-spectrum-chart');
 
     if (msg == null || msg.data.length != nr_of_receive_values) {
         // If the length is not as expected, do not update the chart
@@ -438,6 +438,7 @@ socket.on('update_data_replay', function(msg) {
                     }
                     // console.log("channel: ", channel.index)
                 }else if (channel.index == spectrometer_channel){
+                    console.log("Spectrum amplitudes: ", channel.spectra.lastValue())
                     spectrumData[0].x = channel.wavelenghts
                     spectrumData[0].y = channel.spectra.lastValue()
                 }else{
@@ -548,8 +549,8 @@ function resetPlot(){
     shadedRegions = [];
     layout.shapes = shadedRegions;
 
-    Plotly.react('replay-chart',plotData,layout, {staticPlot:true});
-    Plotly.react('replay-spectrum-chart',spectrumData,layout_spectrum, {staticPlot:true});
+    Plotly.react('plot-chart',plotData,layout, {staticPlot:true});
+    Plotly.react('plot-spectrum-chart',spectrumData,layout_spectrum, {staticPlot:true});
 }
 
 
@@ -607,9 +608,9 @@ socket.on('update_channel_info', function(msg) {
     // for oxygen channel CH28 set nr_of_receive values per interval to one (HARDCODED)
      channelDataArray[28].nr_of_values_per_interval=1;
     // react plot
-    Plotly.react("replay-chart", plotData, layout, {staticPlot:true});
+    Plotly.react("plot-chart", plotData, layout, {staticPlot:true});
 
-    Plotly.react("replay-spectrum-chart", spectrumData, layout_spectrum, {staticPlot:true})
+    Plotly.react("plot-spectrum-chart", spectrumData, layout_spectrum, {staticPlot:true})
 
     // obtain nr of values that are reception for each interval
     nr_of_receive_values = 0;
@@ -745,10 +746,10 @@ socket.on('update_status_TUR', function(msg) {
 
 // JavaScript code to handle button click start
 $(document).ready(function () {
-    $('#btnStartPause').on('click', function () {
+    $('#btnStartPauseReplay').on('click', function () {
 
         // Get the button element
-        var button = document.getElementById("btnStartPause");
+        var button = document.getElementById("btnStartPauseReplay");
 
         
 
@@ -772,16 +773,13 @@ $(document).ready(function () {
             // make plot interactive
             
 
-            Plotly.react('replay-chart',plotData,layout, {staticPlot:false});
+            Plotly.react('plot-chart',plotData,layout, {staticPlot:false});
         }
 
 
         // Retrieve and display the label (text content) of the button
         var buttonLabel = button.textContent || button.innerText;
 
-
-
-        
         // var textfieldValue = $('#measurementName').val();
         socket.emit('btn_replay_start_click', (response) => {
             if (response.error) {
@@ -793,6 +791,57 @@ $(document).ready(function () {
         })
     
     });
+
+    $('#btnClearReplay').on('click', function () {
+
+       
+        resetAll();
+        // clear file selection
+        
+        // var fileInput = document.getElementById('fileInput');
+        // fileInput.value = '';
+        
+        // reset data loaded
+        //data_loaded = false;
+
+        socket.emit('btn_replay_clear_click', (response) => {
+            if (response.error) {
+                console.error('Error from server:', response.error)
+                alert(response.error)
+            } else {
+                console.log(response)
+            }
+            resetPlot()
+            index = 0
+        })
+    })
+    
+    $('#btnForward').on('click', function () {
+
+
+        // Send an AJAX request to the Flask route
+        socket.emit('btn_replay_forward_click', (response) => {
+            if (response.error) {
+                console.error('Error from server:', response.error);
+                alert(response.error);
+            } else {
+                console.log(response)
+            }
+        })
+    });
+    
+    $('#btnBack').on('click', function () {
+        // Send an AJAX request to the Flask route
+        socket.emit('btn_replay_back_click', (response) => {
+            if (response.error) {
+                console.error('Error from server:', response.error);
+                alert(response.error);
+            } else {
+                console.log(response)
+            }
+        })
+    });
+
 });
 
 function resetAll(){
@@ -822,7 +871,7 @@ function resetAll(){
 
     }
      // set button label to "Start"
-     var button = document.getElementById("btnStartPause");
+     var button = document.getElementById("btnStartPauseReplay");
      button.textContent = "Start";
      
      // clear dashboard
@@ -850,68 +899,6 @@ function resetAll(){
      lamp = document.getElementById("statusLampSPC");
      updateLampColor(lamp,0);
 }
-
-// Clear Button
-$(document).ready(function () {
-    $('#btnClear').on('click', function () {
-
-       
-        resetAll();
-        // clear file selection
-        
-        // var fileInput = document.getElementById('fileInput');
-        // fileInput.value = '';
-        
-        // reset data loaded
-        //data_loaded = false;
-
-        // Send an AJAX request to the Flask route
-        socket.emit('btn_replay_clear_click', (response) => {
-            if (response.error) {
-                console.error('Error from server:', response.error);
-                alert(response.error);
-            } else {
-                console.log(response)
-            }
-        }).then(() => {
-            resetPlot();
-            index = 0;
-        });
-    });
-});
-
-// Back Button
-$(document).ready(function () {
-    $('#btnBack').on('click', function () {
-        // Send an AJAX request to the Flask route
-        socket.emit('btn_replay_back_click', (response) => {
-            if (response.error) {
-                console.error('Error from server:', response.error);
-                alert(response.error);
-            } else {
-                console.log(response)
-            }
-        })
-    });
-});
-
-
-// Forward Button
-$(document).ready(function () {
-    $('#btnForward').on('click', function () {
-
-
-        // Send an AJAX request to the Flask route
-        socket.emit('btn_replay_forward_click', (response) => {
-            if (response.error) {
-                console.error('Error from server:', response.error);
-                alert(response.error);
-            } else {
-                console.log(response)
-            }
-        })
-    });
-});
 
 
 
@@ -991,8 +978,6 @@ window.onload = function() {
 
                 // check switches
                 checkSwitches(switchStates);
-
-
 
             }
         })

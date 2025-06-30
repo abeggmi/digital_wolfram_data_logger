@@ -1,6 +1,7 @@
 {% extends 'base.html' %}
 
 {% block header %}
+<link rel="stylesheet" href="{{ url_for('static', filename='spinner.css') }}">
 <link rel="stylesheet" href="{{ url_for('static', filename='switches.css') }}">
 <link rel="stylesheet" href="{{ url_for('static', filename='position_container.css') }}">
 <script src="{{ url_for('static', filename='plotly-latest.min.js') }}"></script>
@@ -10,39 +11,87 @@
 {% block title %}Live{% endblock %}
 
 {% block body %}
+
+<div id="spinner-container">
+  <div class="spinner"></div>
+</div>
+
 <div class="row">
+  {% if control_mode == "replay" %}
+    <div class="col-2 organizer">
+      <h1 style="padding: 0px;margin: 4px;">Replay</h1>
+    </div>
+    <div class="col-9 organizer">
+      <div class="navigation-header ">
+        <div class="button-line">
+          <button type="button" class="btn btn-light" id="btnStartPauseReplay">Start</button>
+          <button type="button" class="btn btn-light" id="btnClearReplay">Clear</button>
+          <button type="button" class="btn btn-light" id="btnBack">
+            <i class="fa fa-angle-double-left"></i>
+          </button>
+          <button type="button" class="btn btn-light" id="btnForward">
+            <i class="fa fa-angle-double-right"></i>
+          </button>
+        </div>
 
-  <div class="col-2 organizer">
-    <h1 style="padding: 0px;margin: 4px;">Live View</h1>
-  </div>
+        <!-- File Select Form -->
+        <form id="uploadForm" enctype="multipart/form-data">
+          <label for="fileInput">Select a file:</label>
+          <select id="fileInput" name="fileInput" onchange="selectFile(page_name)">
 
-  <div class="col-9 organizer">
-    <div class="navigation-header">
-      <div class="button-line">
-        <button type="button" class="btn btn-light controller-only" id="btnStart">Start</button>
-        <button type="button" class="btn btn-light controller-only" id="btnStop">Stop</button>
-        <button type="button" class="btn btn-light controller-only" id="btnClear">Clear</button>
-        <label for="measurementName" style="padding:0px;" class="no-wrap-text">Measurement Name:</label>
-        <input type="text" id="measurementName" name="measurementName" class="controller-only">
+            <option value="">Select a file from the server</option>
+          </select>
+        </form>
+        <!-- Select Speed Form -->
+        <form id="speedForm" enctype="multipart/form-data">
+          <label for="speedInput">Speed:</label>
+          <select id="speedInput" name="speedInput" onchange="speedSelect()">
+            <option value="0.25">0.25</option>
+            <option value="0.5">0.5</option>
+            <option value="0.75">0.75</option>
+            <option value="1">1</option>
+          </select>
+        </form>
+
+        <div class="status-label" style="margin:0px 5px 0px 5px">
+          <label for="status">Status:</label>
+          <div class="lamp" id="statusLamp"></div>
+        </div>
       </div>
     </div>
-  </div>
+  {% elif control_mode == "live" %}
+    <div class="col-2 organizer">
+      <h1 style="padding: 0px;margin: 4px;">Live View</h1>
+    </div>
+
+    <div class="col-9 organizer">
+      <div class="navigation-header">
+        <div class="button-line">
+          <button type="button" class="btn btn-light controller-only" id="btnStart">Start</button>
+          <button type="button" class="btn btn-light controller-only" id="btnStop">Stop</button>
+          <button type="button" class="btn btn-light controller-only" id="btnClear">Clear</button>
+          <label for="measurementName" style="padding:0px;" class="no-wrap-text">Measurement Name:</label>
+          <input type="text" id="measurementName" name="measurementName" class="controller-only">
+        </div>
+      </div>
+    </div>
+  {% endif %}
 
 </div>
 
 <!-- Plot and Plot Settings Line-->
-<div class="row">
+<div class="row col-12">
 
-  <div class="col-9 organizer">
-    <div id="live-chart"></div>
+  <div class="col-9">
+    <div id="plot-chart"></div>
   </div>
-  <div class="col-2 organizer">
-    <p style="margin: 0px;font-weight: bold">Plot Settings</p>
-    <div class="col-12" style="display: flex;flex-wrap:wrap; padding:0px; margin: 0px;" id="plotSettings"></div>
-    <div class="col-12" style="display: flex;flex-wrap:wrap; padding:0px; margin: 0px;" id="orbitalChart"></div>
-    <div class="col-12 position-container" id="positionContainer"></div>
-    <div class="col-12 organizer">
-      <p style="font-weight: bold;font-size:18px;margin:0px">Dashboard</p>
+  <div class="col-3">
+    <h4>Plot Settings</h4>
+    <div style="display: flex;flex-wrap:wrap;" id="plotSettings"></div>
+    <div style="display: flex;flex-wrap:wrap;" id="orbitalChart"></div>
+    <div class="position-container" id="positionContainer"></div>
+    <div>
+      <h4>Dashboard</h4>
       <div class="output-text" id="dashboardOut" style="height:180px"></div>
     </div>
   </div>
@@ -55,7 +104,7 @@
   </div>
   <!--Weld Status-->
   <div class="col-1 organizer">
-    <p style="font-weight: bold;font-size:18px;margin:0px">Weld Status</p>
+    <h4>Weld Status</h4>
     <div class="status-label">
       <div class="lamp" id="statusLampASL"></div>
       <label for="status">Arc On</label>
@@ -76,12 +125,12 @@
 
   <!--Weld Info-->
   <div class="col-1 organizer" style="height:400px">
-    <p style="font-weight: bold;font-size:18px;margin:0px">Weld Info</p>
+    <h4>Weld Info</h4>
     <div class="col-12" style="display: flex;flex-wrap:wrap; padding:0px; margin: 0px;">
       <!--ASM-->
       <div class="col-12 info-container">
         <center>
-          <p style="color: #474747;font-weight:bold;margin-bottom: 1px;">Arc Start Method</p>
+          <h6>Arc Start Method</h6>
           <output type="text" id="textASM"> </output>
         </center>
       </div>
@@ -89,7 +138,7 @@
       <!--IMO-->
       <div class="col-12 info-container">
         <center>
-          <p style="color: #474747;font-weight:bold;margin-bottom: 1px;">Current Mode</p>
+          <h6>Current Mode</h6>
           <output type="text" id="textIMO"> </output>
         </center>
       </div>
@@ -98,7 +147,7 @@
       <!--POL-->
       <div class="col-12 info-container">
         <center>
-          <p style="color: #474747;font-weight:bold;margin-bottom: 1px;">Polarity</p>
+          <h6>Polarity</h6>
           <output type="text" id="textPOL"> </output>
         </center>
       </div>
@@ -106,7 +155,7 @@
       <!--Arc Length-->
       <div class="col-12 info-container">
         <center>
-          <p style="color: #474747;font-weight:bold;margin-bottom: 1px;">Arc Length [mm]</p>
+          <h6>Arc Length [mm]</h6>
           <output type="text" id="textArcLength"> </output>
         </center>
       </div>
@@ -114,7 +163,7 @@
       <!--AVC Touch -->
       <div class="col-12 info-container">
         <center>
-          <p style="color: #474747;font-weight:bold;margin-bottom: 1px;">AVC Touch [mm]</p>
+          <h6>AVC Touch [mm]</h6>
           <output type="text" id="textAVCTouch"> </output>
         </center>
       </div>
@@ -122,7 +171,7 @@
       <!--Heat Input-->
       <div class="col-12 info-container">
         <center>
-          <p style="color: #474747;font-weight:bold;margin-bottom: 1px;">Heat Input [J/mm] </p>
+          <h6>Heat Input [J/mm] </h6>
           <output type="text" id="textHeatInput"> </output>
         </center>
 
@@ -133,12 +182,12 @@
 
   <!--Pulsed Info-->
   <div class="col-1 organizer" style="height:400px">
-    <p style="font-weight: bold;font-size:18px;margin:0px">Pulsed Info</p>
+    <h4>Pulsed Info</h4>
     <div class="col-12" style="display: flex;flex-wrap:wrap; padding:0px; margin: 0px;">
       <!--ASM-->
       <div class="col-12 info-container">
         <center>
-          <p style="color: #474747;font-weight:bold;margin-bottom: 1px;">Low Pulse Voltage</p>
+          <h6>Low Pulse Voltage</h6>
           <output type="text" id="textLowPulseVoltage"> </output>
         </center>
 
@@ -147,7 +196,7 @@
       <!--IMO-->
       <div class="col-12 info-container">
         <center>
-          <p style="color: #474747;font-weight:bold;margin-bottom: 1px;">High Pulse Voltage</p>
+          <h6>High Pulse Voltage</h6>
           <output type="text" id="textHighPulseVoltage"> </output>
         </center>
 
@@ -157,7 +206,7 @@
       <!--POL-->
       <div class="col-12 info-container">
         <center>
-          <p style="color: #474747;font-weight:bold;margin-bottom: 1px;">Low Pulse Current</p>
+          <h6>Low Pulse Current</h6>
           <output type="text" id="textLowPulseCurrent"> </output>
         </center>
 
@@ -166,7 +215,7 @@
       <!--Arc Length-->
       <div class="col-12 info-container">
         <center>
-          <p style="color: #474747;font-weight:bold;margin-bottom: 1px;">High Pulse Current</p>
+          <h6>High Pulse Current</h6>
           <output type="text" id="textHighPulseCurrent"> </output>
         </center>
 
@@ -175,7 +224,7 @@
       <!--AVC Touch -->
       <div class="col-12 info-container">
         <center>
-          <p style="color: #474747;font-weight:bold;margin-bottom: 1px;">Low Pulse Time</p>
+          <h6>Low Pulse Time</h6>
           <output type="text" id="textLowPulseTime"> </output>
         </center>
 
@@ -184,7 +233,7 @@
       <!--Heat Input-->
       <div class="col-12 info-container">
         <center>
-          <p style="color: #474747;font-weight:bold;margin-bottom: 1px;">High Pulse Time </p>
+          <h6>High Pulse Time </h6>
           <output type="text" id="textHighPulseTime"> </output>
         </center>
 
@@ -194,7 +243,7 @@
 
   <!--Sensor Monitoring-->
   <div class="col-1 organizer" style="height:400px">
-    <p style="font-weight: bold;font-size:18px;margin:0px">Sensor Monitoring</p>
+    <h4>Sensor Monitoring</h4>
     <div class="col-12" style="display: flex;flex-wrap:wrap; padding:0px; margin: 0px;" id="sensorMonitoring">
     </div>
   </div>
@@ -202,7 +251,7 @@
 
   <!--User Settings-->
   <div class="col-1 organizer" style="height:400px">
-    <p style="font-weight: bold;font-size:18px;margin:0px">General Info</p>
+    <h4>General Info</h4>
     <div class="col-12" style="display: flex;flex-wrap:wrap; padding:0px; margin: 0px;" id="visInfo"></div>
 
   </div>
@@ -210,5 +259,9 @@
 {% endblock %}
 
 {% block footer %}
-<script src="{{ url_for('static', filename='live_view.js') }}"></script>
+{% if control_mode == "replay" %}
+  <script src="{{ url_for('static', filename='replay_mode.js') }}"></script>  
+{% elif control_mode == "live" %}
+  <script src="{{ url_for('static', filename='live_view.js') }}"></script>
+{% endif %}
 {% endblock %}

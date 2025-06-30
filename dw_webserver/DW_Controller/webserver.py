@@ -176,7 +176,7 @@ class SocketApp:
 
         @self.app.route('/plot')
         def plot():
-            return render_template('plot.html')
+            return render_template('plot.html', control_mode="live")
 
         @self.app.route('/overview')
         def overview():
@@ -192,7 +192,7 @@ class SocketApp:
 
         @self.app.route('/replay')
         def replay():
-            return render_template('replay.html')
+            return render_template('plot.html', control_mode="replay")
 
         @self.app.route('/file_transfer')
         def file_transfer():
