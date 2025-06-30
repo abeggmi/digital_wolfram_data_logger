@@ -97,11 +97,8 @@ function createInfoContainer(id, idElement,labelText, nrOfCols) {
     var centerElement = document.createElement("center");
   
     // Create paragraph for label
-    var labelParagraph = document.createElement("p");
+    var labelParagraph = document.createElement("h6");
     labelParagraph.textContent = labelText;
-    labelParagraph.style.color = "#474747";
-    labelParagraph.style.fontWeight = "bold";
-    labelParagraph.style.marginBottom = "1px";
   
     // Create output element
     var outputElement = document.createElement("output");

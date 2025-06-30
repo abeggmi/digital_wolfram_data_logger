@@ -214,9 +214,12 @@ function preparePlot(){
     // If weld mode ==0 show Position Container
     if (weld_mode==0){
         const container = document.getElementById('positionContainer');
-        container.style.visibility = 'visible';
-        console.log("make visible")
-
+        container.style.display = 'flex';
+        console.log("show position")
+    } else {
+        const container = document.getElementById('positionContainer');
+        container.style.display = 'none';
+        console.log("hide position")
     }
 
     // create layout for spectrum
