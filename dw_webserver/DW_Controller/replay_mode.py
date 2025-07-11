@@ -57,6 +57,7 @@ class ReplayThread():
         self.index = 0
         self._next_spectrometer_index = 0
         self.index_oxygen=0
+        self._index_condition = 0
         self.replay_speed = 0.25
         
         
@@ -66,6 +67,7 @@ class ReplayThread():
         start = 0
         stop = 0
         condition = None
+        sync_timestamp = None
         # initialize location for orbital mode  
         loc = 0
         # initialize sync index for devices
@@ -91,15 +93,15 @@ class ReplayThread():
                         
                             
                             # run algo
-                            condition = self.model.evaluateData(self.voltage_data[i],self.current_data[i],toothrack_data=None,z_axis_data=None,ground_data=None,motor_voltage=self.motor_voltage[i],endswitch=self.endswitch[i],tacho_data=self.tacho_data[i])
+                            condition = self.model.evaluateData(self.voltage_data[self._index_condition],self.current_data[self._index_condition],toothrack_data=None,z_axis_data=None,ground_data=None,motor_voltage=self.motor_voltage[self._index_condition],endswitch=self.endswitch[self._index_condition],tacho_data=self.tacho_data[self._index_condition])
                         
                             # get localisation
                             loc = self.model.dw_algorithm.getLoc()
                             
                         else:
                             
-                            condition = self.model.evaluateData(self.voltage_data[i],self.current_data[i], self.toothrack_data[i],self.z_axis_data[i], self.ground_data[i])                
-                        
+                            condition = self.model.evaluateData(self.voltage_data[self._index_condition],self.current_data[self._index_condition], self.toothrack_data[self._index_condition],self.z_axis_data[self._index_condition], self.ground_data[self._index_condition])                
+                        self._index_condition += 1
                         
                         self.conditionTracker.add_condition(condition)
                         flag =self. conditionTracker.check_condition_changed()
@@ -171,7 +173,7 @@ class ReplayThread():
                                 send_data = np.float32(self.channelDataContainer.channels[29].spectra.pop(0))
                                 self.socketio.emit('update_device_replay', {'data': send_data.tolist(), 'device': "Spectrometer"}, namespace='/')
                                 self._next_spectrometer_index += 1
-                        if self._buffer_end - self._overstep_buffer < sync_timestamp:  # less than 1 s remaining in buffer
+                        if sync_timestamp is not None and self._buffer_end - self._overstep_buffer < sync_timestamp:  # less than 1 s remaining in buffer
                             self._load_buffering.set()
                         
                      # append movement and arc length data to send buffer
@@ -336,6 +338,8 @@ class ReplayThread():
                 self.ground_data =np.abs(np.float32(self.channelDataContainer.channels[8].data)*ch.scale+ch.offset)
 
             self.spectrometer_data = self.channelDataContainer.channels[29]
+            
+            self._index_condition = 0
 
             print("loaded segment until ", self._buffer_end)
             self._load_buffering.clear()
