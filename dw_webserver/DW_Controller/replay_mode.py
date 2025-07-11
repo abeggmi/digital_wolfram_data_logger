@@ -25,7 +25,7 @@ class ReplayThread():
         self._stop_thread.clear()
         self._replay_running.clear()
         self._overstep_index = 0
-        self._overstep_buffer = 30000  # minimum 30'000, in case of spectrum as first value - requires a full round of all channels to really work.
+        self._overstep_buffer = 50000  # minimum 30'000, in case of spectrum as first value - requires a full round of all channels to really work.
         self._buffer_step_size = 5 * self._overstep_buffer
         self._buffer_end = 0
         self.previous_segment_range = [None, None]
@@ -88,26 +88,27 @@ class ReplayThread():
                     
                     # offset = self.index*self.channelDataContainer.channel_num_values[2]/2*self.resample_factor+i*self.channelDataContainer.channel_num_values[2]
                     try:
+                        if self._index_condition < len(self.voltage_data):
                         
-                        if (self.model.mode==1):
-                        
+                            if (self.model.mode==1):
                             
-                            # run algo
-                            condition = self.model.evaluateData(self.voltage_data[self._index_condition],self.current_data[self._index_condition],toothrack_data=None,z_axis_data=None,ground_data=None,motor_voltage=self.motor_voltage[self._index_condition],endswitch=self.endswitch[self._index_condition],tacho_data=self.tacho_data[self._index_condition])
-                        
-                            # get localisation
-                            loc = self.model.dw_algorithm.getLoc()
+                                
+                                # run algo
+                                condition = self.model.evaluateData(self.voltage_data[self._index_condition],self.current_data[self._index_condition],toothrack_data=None,z_axis_data=None,ground_data=None,motor_voltage=self.motor_voltage[self._index_condition],endswitch=self.endswitch[self._index_condition],tacho_data=self.tacho_data[self._index_condition])
                             
-                        else:
-                            
-                            condition = self.model.evaluateData(self.voltage_data[self._index_condition],self.current_data[self._index_condition], self.toothrack_data[self._index_condition],self.z_axis_data[self._index_condition], self.ground_data[self._index_condition])                
-                        self._index_condition += 1
+                                # get localisation
+                                loc = self.model.dw_algorithm.getLoc()
+                                
+                            else:
+                                
+                                condition = self.model.evaluateData(self.voltage_data[self._index_condition],self.current_data[self._index_condition], self.toothrack_data[self._index_condition],self.z_axis_data[self._index_condition], self.ground_data[self._index_condition])                
+                            self._index_condition += 1
                         
-                        self.conditionTracker.add_condition(condition)
-                        flag =self. conditionTracker.check_condition_changed()
-                        if (flag):
-                            print("condition for time: ", self.index*0.05, " : ", condition)
-                            print("=====================================")
+                            self.conditionTracker.add_condition(condition)
+                            flag =self. conditionTracker.check_condition_changed()
+                            if (flag):
+                                print("condition for time: ", self.index*0.05, " : ", condition)
+                                print("=====================================")
                     except Exception as error:
                         print("Error in replay algorithm: ", error)
                         

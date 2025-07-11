@@ -918,6 +918,8 @@ window.onload = function() {
         }
     })
 
+    speedSelect()  // Update speedselect to value present in the option select in case of page reload.
+
     console.log("onload")
 
     get_plot_settings().then((axis_data) => {
@@ -1016,7 +1018,7 @@ window.onunload=function(){
 
 
 function speedSelect() {
-    var replay_speed = document.getElementById('speedInput').value;
+    replay_speed = document.getElementById('speedInput').value;
     console.log("replay speed: ", replay_speed);
     socket.emit('speed_select', replay_speed, (response) => {
         if (response.error) {
