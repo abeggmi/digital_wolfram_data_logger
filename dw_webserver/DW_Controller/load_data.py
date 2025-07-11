@@ -116,8 +116,11 @@ class ChannelData():
         self.timestamps = []
         
     def appendData(self,item):
-        
+        self.data.append(item)
+
+    def extendData(self, item):
         self.data.extend(item)
+
     def appendDataSingle(self,item):
         self.data.append(item)
     
@@ -125,7 +128,6 @@ class ChannelData():
         self.timestamps.append(timestamp)
         
     def scaleChannel(self,scale,offset):
-        
         self.data = np.float32(self.data)*scale+offset
         
     def checkLegality(self,lower_bound=245,upper_bound=255):
@@ -160,7 +162,6 @@ class ChannelData():
         
         return np.float32(self.data)*scale+offset
         
-      
 
 class ChannelDataContainer():
 
@@ -195,8 +196,6 @@ class ChannelDataContainer():
             self.channel_fs.append(0);
             self.channel_num_values.append(0);
             self.timestamps.append([])
-            
-                  
      
     def checkLegality(self):
         
@@ -216,7 +215,6 @@ class ChannelDataContainer():
             
         return overall_legal;
 
-
     def resetBuffers(self):
 
         for ch in self.channels:
@@ -234,12 +232,6 @@ class ChannelDataContainer():
     def resetChannel(self, index):
         self.channels[index].resetBuffer()
         self.parsing_error = 0;
-        
-    
-        
-
-        
-        
 
     def runParsing(self, data, num_bytes):
         
@@ -308,7 +300,7 @@ class ChannelDataContainer():
                 self.channels[channel].appendSyncTimestamp(self._sync_timestamp)
                 device_flag = 1
 
-                index += nr_of_values  # parse float
+                index += nr_of_values
             
             elif (channel<16): # analog channels
                 if channel == 2: #sync with current channel
@@ -320,7 +312,7 @@ class ChannelDataContainer():
                 self.timestamps[channel].append(np.float32(timestamp/10000))
                 result=self.parseArray(data[index:index+2*nr_of_values],nr_of_values)
                 index+=nr_of_values*2
-                self.channels[channel].appendData(result)
+                self.channels[channel].extendData(result)
                
             elif(channel==16):
                 
@@ -345,7 +337,7 @@ class ChannelDataContainer():
                 self.channels[channel].appendTimestamp(timestamp)
                 self.timestamps[channel].append(np.float32(timestamp/10000))
                 result=self.parseArray(data[index:index+2*nr_of_values],nr_of_values)
-                self.channels[channel].appendData(result)
+                self.channels[channel].extendData(result)
                 index+=nr_of_values*2;          
             else:
                 print("Error: illegal channel number")
@@ -372,13 +364,9 @@ class ChannelDataContainer():
                 while len(self.channels[i].timestamps) > 0 and (self.channels[i].timestamps[0]<(max_timestamp-125)):
                     
                     # pop first timestamp elemnts
-                    self.channels[i].timestamps.pop(0);
-                    
-                    # pop data elements according to number of values
-                    for k in range(self.channel_num_values[i]):
-                        self.channels[i].data.pop(0);
-
-                
+                    self.channels[i].timestamps.pop(0)
+                    # pop data chunk connected to the popped timestamp
+                    self.channels[i].data.pop(0)
    
     @staticmethod
     @njit
@@ -410,6 +398,7 @@ class ChannelDataContainer():
                     self.channel_fs[i] = (np.round(1/np.mean(np.diff(self.timestamps[i]))*self.channel_num_values[i]/100,0)*100)
         
         return self.channel_fs
+    
     @staticmethod
     @njit
     def parseArray(data,nr_of_values):
@@ -424,12 +413,8 @@ class ChannelDataContainer():
             result[i] = value
         
         return result
-                
-        
 
 def load_data(file_path):
-    
-
     with open(file_path,"rb") as file:
      data = file.read()
 
@@ -441,9 +426,7 @@ def load_data(file_path):
     
     legal_data = channelDataContainer.checkLegality()
 
-    
     return channelDataContainer, legal_data
-
 
 def load_data_old(file_path):
 
@@ -495,7 +478,6 @@ def load_data_old(file_path):
     channelDataContainer.legalData3 = legal_data
 
     return channelDataContainer,legal_data
-
 
 def file_created_before(file_path, target_date):
     try:

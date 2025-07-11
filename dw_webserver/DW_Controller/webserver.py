@@ -112,6 +112,7 @@ class SocketApp:
         # self.liveThread = LiveThread(self.socketio)
         self.replayMode = ReplayThread(self.model,self.socketio, self.loggerConfig)
         self.replayThread = None
+        self.replay_buffer_thread = None
         
         
         self.liveMode = LiveThread(self.model,self.socketio,self.loggerConfig)
@@ -818,53 +819,42 @@ class SocketApp:
             print("page name", page_name)
             
             # get file path
-            file_path = os.path.join(self.upload_folder, file_name);
-            file_size = os.path.getsize(file_path)
-            print(f"File has size: {file_size} B")
-            if file_size <= 3e8:  # empirical value determined for loaded data requiring ~6GB of Memory
-                can_load_file = True
-            else:
-                can_load_file = False
-                self.socketio.emit('update_dashboard', {'data': "File too large to load for replay",'color':'#f1807e'}, namespace='/test')
+            file_path = os.path.join(self.upload_folder, file_name)
                 
             # distinguish file type according to date created
             target_date = '2024-02-28'
-            if can_load_file:
-                # check date of file
-                if (file_created_before(file_path, target_date)):
-                    print("File created before ", target_date)
-                    if can_load_file:
-                        legal_data = self.replayMode.load_data_old(file_path)
-                    self.sensor='HKS'
-                else:
-                    print("File created after ", target_date)
-                    if (page_name == 'replay'):
-                        legal_data, self.loggerConfig = self.replayMode.load_data(file_path)
-                    else:
-                        
-                        # 
-                        legal_data, self.loggerConfig = self.overviewMode.load_data(file_path)
-                        
-                        # # send data to client
-                        self.overviewMode.sendData()
-                        
-                        # run algo
-                        self.overviewMode.runAlgo()
-                        
-                    
-                # notify legality of data
-                if legal_data:
-                    status = "Data is legal"
-                    print("Data is legal")
-                else:
-                    status = "Data is not legal"
-                    print("Data is not legal")
-                
-                # send channel info
-                self.socketio.emit('update_channel_info', {'channels':[ch.__dict__ for ch in self.loggerConfig.channels]}, namespace='/test')
-                self.data_loaded = True
+            # check date of file
+            if (file_created_before(file_path, target_date)):
+                print("File created before ", target_date)
+                legal_data = self.replayMode.load_data_old(file_path)
+                self.sensor='HKS'
             else:
-                legal_data = is_legal_data(file_path, old_file=file_created_before(file_path, target_date))
+                print("File created after ", target_date)
+                if (page_name == 'replay'):
+                    # legal_data, self.loggerConfig = self.replayMode.load_data(file_path)
+                    self.replay_buffer_thread = self.socketio.start_background_task(self.replayMode.load_data_buffered, file_path)
+                    legal_data = True
+                else:
+                    
+                    # 
+                    legal_data, self.loggerConfig = self.overviewMode.load_data(file_path)
+                    
+                    # # send data to client
+                    self.overviewMode.sendData()
+                    
+                    # run algo
+                    self.overviewMode.runAlgo()
+                    
+                
+            # notify legality of data
+            if legal_data:
+                print("Data is legal")
+            else:
+                print("Data is not legal")
+            
+            # send channel info
+            self.socketio.emit('update_channel_info', {'channels':[ch.__dict__ for ch in self.loggerConfig.channels]}, namespace='/test')
+            self.data_loaded = True
             # send status and also channel info
             self.socketio.emit('update_status', {'data': legal_data}, namespace='/')
             # send channel info
