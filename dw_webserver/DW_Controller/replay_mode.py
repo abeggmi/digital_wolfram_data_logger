@@ -25,7 +25,7 @@ class ReplayThread():
         self._stop_thread.clear()
         self._replay_running.clear()
         self._overstep_index = 0
-        self._overstep_buffer = 20000
+        self._overstep_buffer = 30000  # minimum 30'000, in case of spectrum as first value - requires a full round of all channels to really work.
         self._buffer_step_size = 5 * self._overstep_buffer
         self._buffer_end = 0
         self.previous_segment_range = [None, None]
