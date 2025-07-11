@@ -832,6 +832,9 @@ class SocketApp:
                 print("File created after ", target_date)
                 if (page_name == 'replay'):
                     # legal_data, self.loggerConfig = self.replayMode.load_data(file_path)
+                    if self.replay_buffer_thread is not None:
+                        self.replayMode.stop_buffered_load()
+                        self.replay_buffer_thread.join()
                     self.replay_buffer_thread = self.socketio.start_background_task(self.replayMode.load_data_buffered, file_path)
                     legal_data = True
                 else:

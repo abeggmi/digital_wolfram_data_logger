@@ -21,6 +21,7 @@ class ReplayThread():
         self._stop_thread = Event()
         self._replay_running = Event()
         self._load_buffering = Event()
+        self._stop_load = Event()
         self._stop_thread.clear()
         self._replay_running.clear()
         self._overstep_index = 0
@@ -57,7 +58,6 @@ class ReplayThread():
         self._next_spectrometer_index = 0
         self.index_oxygen=0
         self.replay_speed = 0.25
-        # self.nr_of_pakets = None
         
         
         
@@ -273,15 +273,6 @@ class ReplayThread():
         else:
             # get nr of pakets for each channel, take smallest number
             print("start Replay")
-            # nr_of_pakets = []
-            # for i in range(self.loggerConfig.nr_of_channels-1):
-                # if (len(self.channelDataContainer.channels[i].data)>0 and self.channelDataContainer.channel_num_values[i]/2>0):
-                    # nr_of_pakets.append(len(self.channelDataContainer.channels[i].data)/ self.channelDataContainer.channel_num_values[i]/2) # intervall is 0.05 and not 0.025 , num values corresponds to 0.025
-            # 
-            #   
-            # self.nr_of_pakets = np.min(nr_of_pakets)
-            # 
-            # print(self.nr_of_pakets)
             self._replay_running.set()
         
     def isReplayRunning(self):
@@ -296,6 +287,7 @@ class ReplayThread():
         self._buffer_end = 0
         self.previous_segment_range = [None, None]
         self.channelDataContainer.resetBuffers()
+        self._load_buffering.set()
         if self._replay_running:
             self._replay_running.clear()
             self._flag_reset = True
@@ -308,12 +300,14 @@ class ReplayThread():
         self.replay_speed = float(speed)
 
     def load_data_buffered(self, file_path):
+        self.clearReplay()
+        self._stop_load.clear()
         self._buffer_end = 0
         self._load_buffering.set()
         self.file_loader.set_file(file_path)
         self.file_loader.set_channel_container(self.channelDataContainer)
         self.previous_segment_range = [None, None]
-        while not self._stop_thread.is_set():
+        while not self._stop_load.is_set():
             self._load_buffering.wait()
             self._buffer_end = self._buffer_end + self._buffer_step_size
             self.previous_segment_range = self.file_loader.load_segment(interval_start=self.previous_segment_range[1], timestamp_end=self._buffer_end)
@@ -343,23 +337,14 @@ class ReplayThread():
 
             self.spectrometer_data = self.channelDataContainer.channels[29]
 
-            # nr_of_pakets = []
-            # for i in range(self.loggerConfig.nr_of_channels-1):
-            #     if (len(self.channelDataContainer.channels[i].data)>0 and self.channelDataContainer.channel_num_values[i]/2>0):
-            #         nr_of_pakets.append(len(self.channelDataContainer.channels[i].data)/ self.channelDataContainer.channel_num_values[i]/2) # intervall is 0.05 and not 0.025 , num values corresponds to 0.025
-            # self.nr_of_pakets = np.min(nr_of_pakets)
-
             print("loaded segment until ", self._buffer_end)
             self._load_buffering.clear()
         
     def load_data(self, file_path):
-        
-        self.channelDataContainer.resetBuffers()
+
         self.index = 0
         self._next_spectrometer_index = 0
         self.index_oxygen = 0
-        self._buffer_end = 0
-        self.previous_segment_range = [None, None]
         
         with open(file_path,"rb") as file:
             data = file.read()
@@ -445,6 +430,10 @@ class ReplayThread():
         self._stop_thread.set()
         # reset everything
         self.reset()
+
+    def stop_buffered_load(self):
+        self._stop_load.set()
+        self._load_buffering.set()
         
     def setLoggerConfig(self, loggerConfig):
         self.loggerConfig = loggerConfig
