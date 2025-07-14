@@ -190,13 +190,13 @@ class FileBuffer():
                         elif channel < 16:
                             self.channel_container.channels[channel].appendData(self.parseArray(channel_data, nr_of_values))
                             self.channel_container.channels[channel].appendTimestamp(timestamp)
-                            self.channel_container.timestamps[channel].append(np.float32(timestamp/10000))
+                            self.channel_container.timestamps[channel].append(timestamp)
                             self.channel_container.channel_num_values[channel] = nr_of_values
 
                         elif channel == 16:
                             for i in range(16,16+12):
                                 self.channel_container.channels[i].appendTimestamp(timestamp)
-                                self.channel_container.timestamps[i].append(np.float32(timestamp/10000))
+                                self.channel_container.timestamps[i].append(timestamp)
                                 self.channel_container.channel_num_values[i]=nr_of_values
                             # parse digital data
                             data_reshaped = np.zeros((12, nr_of_values))
@@ -212,10 +212,9 @@ class FileBuffer():
                                 self.channel_container.channels[j].appendData(data_reshaped[j-16])
                             
                         elif channel == 28:
-                            self.channel_container.channels[channel].appendTimestamp(timestamp)
                             result=self.parseArray(channel_data, nr_of_values)
                             self.channel_container.channels[channel].appendData(result)
-                            self.channel_container.timestamps[channel].append(np.float32(timestamp/10000))
+                            self.channel_container.channels[channel].appendTimestamp(timestamp)
                             self.channel_container.channel_num_values[channel] = nr_of_values
 
                     index += nr_of_bytes

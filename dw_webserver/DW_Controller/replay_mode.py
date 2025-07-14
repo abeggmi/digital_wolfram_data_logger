@@ -109,6 +109,17 @@ class ReplayThread():
                             if (flag):
                                 print("condition for time: ", self.index*0.05, " : ", condition)
                                 print("=====================================")
+                        else:
+                            print("STOP REPLAY !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!")
+                            self.index = 0
+                            self._next_spectrometer_index = 0
+                            self._replay_running.clear()
+                            print("Dataset finished, stopping replay mode")
+                            print("model ocal list: ", self.model.dw_stats.ocal_list)
+                            
+                            # reset dw_aglorithm
+                            self.model.dw_algorithm.reset()
+                            self.socketio.emit('replay_finished', {'data': 'success'}, namespace='/')
                     except Exception as error:
                         print("Error in replay algorithm: ", error)
                         
@@ -145,12 +156,13 @@ class ReplayThread():
                                 # print("timestamp oxygen: ", timestamp_oxygen)
                                 if (abs(np.float32(timestamp_current)-np.float32(timestamp_oxygen))<250):
                                     
-                                    # get oxygen value
-                                    upper = self.channelDataContainer.channels[28].data.pop(0)&0xFFFF
-                                    lower = self.channelDataContainer.channels[28].data.pop(0)&0xFFFF
-    
-                                    combined_uint32 = (upper<<16)|lower
-                                    data_tmp = np.float32(combined_uint32)/10000
+                                    # get oxygen valu
+                                    upper, lower = self.channelDataContainer.channels[28].data.pop(0)
+                                    if upper == -1 or lower == -1 or timestamp_oxygen == 0:
+                                        upper = upper&0xFFFF
+                                        lower = lower&0xFFFF
+                                        combined_uint32 = (upper<<16)|lower
+                                        data_tmp = np.float32(combined_uint32)/10000
                                     # print("oxygen value: ", data_tmp)
                                     self.index_oxygen+=1
                                     
@@ -170,7 +182,7 @@ class ReplayThread():
                         # print(f"channel {ch_index}, len send data {len(send_buffer)}")
                         if not self._flag_reset and self._next_spectrometer_index < len(self.channelDataContainer.channels[29].sync_timestamps):
                             sync_timestamp = self.channelDataContainer.channels[29].sync_timestamps[self._next_spectrometer_index]
-                            if sync_timestamp <= self.channelDataContainer.channels[2].timestamps[2*self.index]:
+                            if len(self.channelDataContainer.channels[29].spectra) > 0 and sync_timestamp <= self.channelDataContainer.channels[2].timestamps[2*self.index]:
                                 send_data = np.float32(self.channelDataContainer.channels[29].spectra.pop(0))
                                 self.socketio.emit('update_device_replay', {'data': send_data.tolist(), 'device': "Spectrometer"}, namespace='/')
                                 self._next_spectrometer_index += 1
@@ -232,33 +244,25 @@ class ReplayThread():
                             send_buffer.append(0)
                             
                     # send data to client
-                    send_data = np.asarray(send_buffer)
-                    stop = time.time()
-                    elapsed_time = stop-start
-                    send_data=np.nan_to_num(send_data)
-                    if not self._flag_reset:
-                        self.socketio.emit('update_data_replay', {'data': send_data.tolist()}, namespace='/')
-                    start = time.time()
+                    try:
+                        send_data = np.asarray(send_buffer)
+                        stop = time.time()
+                        elapsed_time = stop-start
+                        send_data=np.nan_to_num(send_data)
+                        if not self._flag_reset:
+                            self.socketio.emit('update_data_replay', {'data': send_data.tolist()}, namespace='/')
+                        start = time.time()
+                    
+                    except ValueError as e:
+                        print(send_buffer)
+                        print(traceback.format_exc())
                       
                 except Exception as error:
                     print("Error in replay mode", traceback.format_exc())
                
                 # increment index
                 self.index+=1
-                
-                # check if dataset is finished
-                if (len(self.channelDataContainer.channels[2].data) == 0):
-                    print("STOP REPLAY !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!")
-                    self.index = 0
-                    self._next_spectrometer_index = 0
-                    self._replay_running.clear()
-                    print("Dataset finished, stopping replay mode")
-                    print("model ocal list: ", self.model.dw_stats.ocal_list)
-                    
-                    # reset dw_aglorithm
-                    self.model.dw_algorithm.reset()
-                    self.socketio.emit('replay_finished', {'data': 'success'}, namespace='/')
-                
+
                 # sleep for defined time that decides the replay speed
                 eventlet.sleep(0.04*1/self.replay_speed)
  
