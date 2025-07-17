@@ -110,10 +110,7 @@ class SocketApp:
         
         # create object live Thread
         # self.liveThread = LiveThread(self.socketio)
-        self.replayMode = ReplayThread(self.model,self.socketio, self.loggerConfig)
-        self.replayThread = None
-        self.replay_buffer_thread = None
-        
+        self._replay_sessions = {}
         
         self.liveMode = LiveThread(self.model,self.socketio,self.loggerConfig)
         self.liveThread = None
@@ -126,7 +123,6 @@ class SocketApp:
        
 
     def run(self):
-        self.replayThread = self.socketio.start_background_task(self.replayMode.run)
         self.liveThread = self.socketio.start_background_task(self.liveMode.run)
 
         self.socketio.run(self.app, host='0.0.0.0', port=5000)
@@ -135,8 +131,12 @@ class SocketApp:
     def stop(self):
         print("Stopping server...")
         # if self.replayThread.isAlive():
-        self.replayMode.stopThread()
-        self.replayThread.join()
+        for replay_session in self._replay_sessions:
+            replay_mode, replay_thread, replay_buffer_thread = replay_session
+            replay_mode.stop_buffered_load()
+            replay_buffer_thread.join()
+            replay_mode.stopThread()
+            replay_thread.join()
         
         # if self.liveThread.is_alive():
         #     self.liveMode.stopThread()
@@ -253,6 +253,22 @@ class SocketApp:
             if is_controller:
                 emit('set_controller', to=session.connection_id)  # notify user of active control state
             return {'message': 'Connection handling done!'}
+        
+        
+        @self.socketio.on('disconnect', namespace='/')
+        def handle_disconnect():
+            session = self._get_session(request.sid)
+            if session.session_id in self._replay_sessions.keys():
+                replay_mode, replay_thread, replay_buffer_thread = self._replay_sessions.get(session.session_id)
+
+                replay_mode.stop_buffered_load()
+                replay_buffer_thread.join()
+
+                replay_mode.stopThread()
+                replay_thread.join()
+
+                del self._replay_sessions[session.session_id]
+
 
         @self.socketio.on('request_control', namespace='/')
         def request_control(data):
@@ -311,16 +327,18 @@ class SocketApp:
 
             return active
     
-    def _handle_page_change(self, session_id):
+    def _handle_page_change(self):
 
         session = self._get_session(request.sid)
         # only change running actions if controller changes page.
-        if session is not None and session.role.control:
+        if session is not None:
             # stop replay for this client if it is running
-            if self.replayMode.isReplayRunning():
-                self.replayMode.clearReplay()
-                self.replayMode.resetData()
-                self.data_loaded = False
+            if session.session_id in self._replay_sessions.keys():
+                replay_mode, replay_thread, replay_buffer_thread = self._replay_sessions.get(session.session_id)
+                if replay_mode.isReplayRunning():
+                    replay_mode.clearReplay()
+                    replay_mode.resetData()
+                    self.data_loaded = False
             
             # stop live measurement if it is running
             if self.liveMode.isMeasurementRunning():
@@ -332,7 +350,7 @@ class SocketApp:
          # Load Home Page
         @self.socketio.on('load_home_page', namespace='/')
         def load_home_page():
-            self._handle_page_change(request.sid)
+            self._handle_page_change()
                 
             print("Home Page Loaded!")
             return {'message': 'Home Page Loaded!'}
@@ -342,7 +360,7 @@ class SocketApp:
          # Load Maintenance Page
         @self.socketio.on('load_maintenance_page', namespace='/')
         def load_maintenance_page():
-            self._handle_page_change(request.sid)
+            self._handle_page_change()
                 
             print("Mainetenance Page Loaded!")
             return {'message': 'Mainetenance Page Loaded!'}
@@ -353,7 +371,7 @@ class SocketApp:
         # Load Specifications Page
         @self.socketio.on('load_specifications_page', namespace='/')
         def button_start_specifications_page_click():
-            self._handle_page_change(request.sid)
+            self._handle_page_change()
             
             print("Specifications Page Loaded!")
             return {'message': self.weld_mode}
@@ -434,7 +452,7 @@ class SocketApp:
          # Load Settings Page
         @self.socketio.on('load_settings_page', namespace='/')
         def button_start_settings_page_click():
-            self._handle_page_change(request.sid)
+            self._handle_page_change()
                 
             print("Settings Page Loaded!")
             return {'message': self.weld_mode}
@@ -661,7 +679,7 @@ class SocketApp:
         # Live Page Loaded
         @self.socketio.on('load_live_page', namespace='/')
         def button_start_live_page_click():
-            self._handle_page_change(request.sid)
+            self._handle_page_change()
             print("Live Page Loaded!")
             return{'message': 'Replay Page Loaded!'}
 
@@ -745,12 +763,13 @@ class SocketApp:
         # Replay Replay Page
         @self.socketio.on('load_replay_page', namespace='/')
         def button_start_replay_page_click():
-            self._handle_page_change(request.sid)
+            self._handle_page_change()
+            session = self._get_session(request.sid)
             
-            # create object Replay Thread
-            if self.replayThread == None:
-                 # create object Replay Thread
-                self.replayThread = self.socketio.start_background_task(self.replayMode.run)
+            replay_mode = ReplayThread(self.model, self.socketio, self.loggerConfig, session.connection_id)
+            replay_thread = self.socketio.start_background_task(replay_mode.run)
+            replay_buffer_thread = None
+            self._replay_sessions[session.session_id] = [replay_mode, replay_thread, replay_buffer_thread]
                 
             print("Replay Page Loaded!")
             return {'message': 'Replay Page Loaded!'}
@@ -760,10 +779,12 @@ class SocketApp:
         def button_stop_replay_page_click():
            
              # stop replay if it is running
-            if self.replayMode.isReplayRunning():
-                self.replayMode.clearReplay()
-                self.replayMode.resetData()
-                self.data_loaded = False
+            if session.session_id in self._replay_sessions.keys():
+                replay_mode, replay_thread, replay_buffer_thread = self._replay_sessions.get(session.session_id)
+                if replay_mode.isReplayRunning():
+                    replay_mode.clearReplay()
+                    replay_mode.resetData()
+                    self.data_loaded = False
                 print("clear replay on page leave")
             
            
@@ -773,15 +794,16 @@ class SocketApp:
         # Replay Start/Pause Button
         @self.socketio.on('btn_replay_start_click', namespace='/')
         def button_replay_start_click():
+            session = self._get_session(request.sid)
+            replay_mode, replay_thread, replay_buffer_thread = self._replay_sessions.get(session.session_id)
             
-            
-            if (self.replayMode.isReplayRunning()):
-                self.replayMode.stopReplay()
+            if (replay_mode.isReplayRunning()):
+                replay_mode.stopReplay()
                 print("Button Replay Pause Clicked!")
                 return {'message': 'Button Replay Pause Clicked!'}
-            if (not self.replayMode.isReplayRunning()):
+            if (not replay_mode.isReplayRunning()):
                 if self.data_loaded:
-                    self.replayMode.startReplay()
+                    replay_mode.startReplay()
                     print("Button Replay Start/Pause Clicked!")
                 else:
                     print("No data loaded")
@@ -791,8 +813,11 @@ class SocketApp:
         @self.socketio.on('btn_replay_clear_click', namespace='/')
         def button_replay_clear_click():
             print('Button Replay Clear Clicked!')
-            
-            self.replayMode.clearReplay()
+            session = self._get_session(request.sid)
+            if session.session_id in self._replay_sessions.keys():
+                replay_mode, replay_thread, replay_buffer_thread = self._replay_sessions.get(session.session_id)
+                if replay_mode.isReplayRunning():
+                    replay_mode.clearReplay()
             # self.data_loaded = False
             return {'message': 'Button Replay Clear Clicked!'}
         
@@ -809,12 +834,15 @@ class SocketApp:
             print("Load File!")
             file_name = data.get('file_name', '')
             page_name = data.get('page_name', '')
-           
-           # stop replay if it is running
-            if self.replayMode.isReplayRunning():
-                self.replayMode.clearReplay() # clearReplay stops and resets the replay
-                self.replayMode.resetData()
-                self.data_loaded = False
+
+            session = self._get_session(request.sid)
+            replay_instances = self._replay_sessions.get(session.session_id)
+            if replay_instances is not None:
+                replay_mode, replay_thread, replay_buffer_thread = replay_instances
+                if replay_mode.isReplayRunning():
+                    replay_mode.clearReplay()
+                    replay_mode.resetData()
+                    self.data_loaded = False
 
             print("page name", page_name)
             
@@ -826,16 +854,18 @@ class SocketApp:
             # check date of file
             if (file_created_before(file_path, target_date)):
                 print("File created before ", target_date)
-                legal_data = self.replayMode.load_data_old(file_path)
+                legal_data = replay_mode.load_data_old(file_path)
                 self.sensor='HKS'
             else:
                 print("File created after ", target_date)
                 if (page_name == 'replay'):
                     # legal_data, self.loggerConfig = self.replayMode.load_data(file_path)
-                    if self.replay_buffer_thread is not None:
-                        self.replayMode.stop_buffered_load()
-                        self.replay_buffer_thread.join()
-                    self.replay_buffer_thread = self.socketio.start_background_task(self.replayMode.load_data_buffered, file_path)
+                    if replay_buffer_thread is not None:
+                        replay_mode.stop_buffered_load()
+                        replay_buffer_thread.join()
+                    replay_buffer_thread = self.socketio.start_background_task(replay_mode.load_data_buffered, file_path)
+                    self._replay_sessions[session.session_id] = [replay_mode, replay_thread, replay_buffer_thread]
+                    
                     legal_data = True
                 else:
                     
@@ -855,13 +885,11 @@ class SocketApp:
             else:
                 print("Data is not legal")
             
-            # send channel info
-            self.socketio.emit('update_channel_info', {'channels':[ch.__dict__ for ch in self.loggerConfig.channels]}, namespace='/test')
             self.data_loaded = True
             # send status and also channel info
-            self.socketio.emit('update_status', {'data': legal_data}, namespace='/')
+            self.socketio.emit('update_status', {'data': legal_data}, namespace='/', to=session.connection_id)
             # send channel info
-            self.socketio.emit('update_channel_info', {'channels':[ch.__dict__ for ch in self.loggerConfig.channels]}, namespace='/')
+            self.socketio.emit('update_channel_info', {'channels':[ch.__dict__ for ch in self.loggerConfig.channels]}, namespace='/', to=session.connection_id)
             
             return {'message': f'Textfield Value: {file_name}'}
         
@@ -869,7 +897,10 @@ class SocketApp:
         @self.socketio.on('speed_select', namespace='/')
         def speed_selected(replay_speed):
             print("selected speed", replay_speed)
-            self.replayMode.setReplaySpeed(replay_speed)
+            session = self._get_session(request.sid)
+            if session.session_id in self._replay_sessions.keys():
+                replay_mode, replay_thread, replay_buffer_thread = self._replay_sessions.get(session.session_id)
+                replay_mode.setReplaySpeed(replay_speed)
             return {'message': f'Textfield Value: {replay_speed}'}
                 
                 
@@ -879,7 +910,7 @@ class SocketApp:
          # Load Settings Page
         @self.socketio.on('load_file_page', namespace='/')
         def button_start_file_page_click():
-            self._handle_page_change(request.sid)
+            self._handle_page_change()
                 
             print("File Page Loaded!")
             return {'message': 'File Page Loaded!'}
@@ -991,7 +1022,7 @@ class SocketApp:
          # Load Home Page
         @self.socketio.on('load_overview_page', namespace='/')
         def button_start_overview_page_click():
-            self._handle_page_change(request.sid)
+            self._handle_page_change()
             
             print("Overview Page Loaded!")
 

@@ -72,7 +72,6 @@ class SpectrumData():
         self.sync_timestamps = []
 
     def appendData(self,item):
-        
         self.spectra.append(item)
 
     def appendTimestamp (self,timestamp):
@@ -173,14 +172,13 @@ class ChannelDataContainer():
     #     2: 16,
     # }
     
-    channels = []
-    timestamps = []
-    channel_fs = []
-    channel_num_values = []
-    
-    
     def __init__(self, nr_of_channels):
         # print("nr of channels for Channel Data Container", nr_of_channels)
+        self.channels = []
+        self.timestamps = []
+        self.channel_fs = []
+        self.channel_num_values = []
+
         self._sync_timestamp = 0
         self.nr_of_channels = nr_of_channels
         self.parsing_error = 0;

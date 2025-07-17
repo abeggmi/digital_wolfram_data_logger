@@ -16,7 +16,7 @@ import eventlet
 
 class ReplayThread():
     # constructor
-    def __init__(self, model,socketio, loggerConfig,namespace='/'):
+    def __init__(self, model, socketio, loggerConfig, connection_id, namespace='/'):
         self.model = model          # model object: DWModel
         self._stop_thread = Event()
         self._replay_running = Event()
@@ -33,13 +33,15 @@ class ReplayThread():
         self.socketio = socketio
         self.namespace = namespace
         self.loggerConfig = loggerConfig
+        self._target_connection = connection_id
         
         # condition tracker --> used to update client when conditions changeds
-        self.conditionTracker = ConditionTracker(model,self.socketio)
+        self.conditionTracker = ConditionTracker(model,self.socketio, connection_id)
         
         # channel data container
         self.file_loader = FileBuffer()
         self.channelDataContainer = ChannelDataContainer(30)          # TODO will be replcaed as soon as channel data and device is streamed seperately. self.loggerConfig.nr_of_channels) #self.loggerConfig.nr_of_channels
+        self.file_loader.set_channel_container(self.channelDataContainer)
         self.voltage_data = []
         self.current_data = []
         self.motor_voltage = []
@@ -119,7 +121,7 @@ class ReplayThread():
                             
                             # reset dw_aglorithm
                             self.model.dw_algorithm.reset()
-                            self.socketio.emit('replay_finished', {'data': 'success'}, namespace='/')
+                            self.socketio.emit('replay_finished', {'data': 'success'}, namespace='/', to=self._target_connection)
                     except Exception as error:
                         print("Error in replay algorithm: ", error)
                         
@@ -128,7 +130,7 @@ class ReplayThread():
                     if (loc!=loc_prev):
                         loc_prev = loc
                         # print("send loc: ", loc)
-                        self.socketio.emit('update_localisation', {'data': loc}, namespace='/')
+                        self.socketio.emit('update_localisation', {'data': loc}, namespace='/', to=self._target_connection)
 
                 # Write Data To Send Buffer
                 try:
@@ -184,7 +186,7 @@ class ReplayThread():
                             sync_timestamp = self.channelDataContainer.channels[29].sync_timestamps[self._next_spectrometer_index]
                             if len(self.channelDataContainer.channels[29].spectra) > 0 and sync_timestamp <= self.channelDataContainer.channels[2].timestamps[2*self.index]:
                                 send_data = np.float32(self.channelDataContainer.channels[29].spectra.pop(0))
-                                self.socketio.emit('update_device_replay', {'data': send_data.tolist(), 'device': "Spectrometer"}, namespace='/')
+                                self.socketio.emit('update_device_replay', {'data': send_data.tolist(), 'device': "Spectrometer"}, namespace='/', to=self._target_connection)
                                 self._next_spectrometer_index += 1
                         if sync_timestamp is not None and self._buffer_end - self._overstep_buffer < sync_timestamp:  # less than 1 s remaining in buffer
                             self._load_buffering.set()
@@ -250,7 +252,7 @@ class ReplayThread():
                         elapsed_time = stop-start
                         send_data=np.nan_to_num(send_data)
                         if not self._flag_reset:
-                            self.socketio.emit('update_data_replay', {'data': send_data.tolist()}, namespace='/')
+                            self.socketio.emit('update_data_replay', {'data': send_data.tolist()}, namespace='/', to=self._target_connection)
                         start = time.time()
                     
                     except ValueError as e:
@@ -312,7 +314,6 @@ class ReplayThread():
         self._buffer_end = 0
         self._load_buffering.set()
         self.file_loader.set_file(file_path)
-        self.file_loader.set_channel_container(self.channelDataContainer)
         self.previous_segment_range = [None, None]
         while not self._stop_load.is_set():
             self._load_buffering.wait()
