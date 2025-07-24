@@ -11,7 +11,7 @@ sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), '../')))
 
 from DW_Controller.load_data import load_data
 from DW_Controller.logger_config import LoggerConfig
-from DW_Model.dw_model import DWModel
+from dw_webserver.DW_Model.dw_session_controller import DWSessionController
 
 class TestNonOrbitalMode(unittest.TestCase):
     
@@ -32,8 +32,8 @@ class TestNonOrbitalMode(unittest.TestCase):
         cls.loggerConfig = LoggerConfig(cls.config)
 
     def setUp(self):
-        # Create a fresh DWModel instance for each test
-        self.model = DWModel(config={}, specification={})
+        # Create a fresh DWSessionController instance for each test
+        self.model = DWSessionController(config={}, specification={})
         self.model.setMode(0)
 
     def run_test(self, number_of_repeats, reference_file):

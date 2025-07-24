@@ -6,8 +6,7 @@ import json
 import os.path
 import shutil
 from sqlalchemy import inspect
-from DW_Model.dw_model import DWModel
-from DW_Controller.controller import DWController
+from DW_Controller.webserver import Webserver
 from DW_Controller.database.base import Base
 from DW_Controller.database.data_controller import DataController
 import toml
@@ -40,12 +39,7 @@ if __name__ == '__main__':
 
     with open(technical_config, 'r') as f:
         tech = toml.load(f)
-
-    # create model
-    model = DWModel(channel_config, spec, tech)
     
-    #create controller
-    controller = DWController(upload_folder,model,channel_config,spec,config_data)
-    
-    # run the controller
-    controller.run()
+    #create webserver
+    webserver = Webserver(upload_folder,channel_config,spec,tech,config_data)
+    webserver.run()

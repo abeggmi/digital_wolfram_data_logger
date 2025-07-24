@@ -8,7 +8,14 @@
 <script src="{{ url_for('static', filename='chart.min.js') }}"></script>
 {% endblock %}
 
-{% block title %}Live{% endblock %}
+{% block title %}
+
+{% if control_mode == "replay" %}
+Replay
+{% elif control_mode == "live" %}
+Live
+{% endif %}
+{% endblock %}
 
 {% block body %}
 

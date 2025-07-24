@@ -6,7 +6,7 @@ from DW_Controller.load_data import ChannelDataContainer
 from DW_Controller.load_data import load_data
 from DW_Controller.logger_config import LoggerConfig
 import time
-from DW_Model.dw_model import DWModel
+from dw_webserver.DW_Model.dw_session_controller import DWSessionController
 import toml
 import numpy as np
 import time
@@ -40,7 +40,7 @@ loggerConfig = LoggerConfig(config)
 
 # create model object
 dummy_config = {}
-model = DWModel(dummy_config, {})
+model = DWSessionController(dummy_config, {})
 
 
 print(len(channelDataContainer.channels[2].data)//1000)

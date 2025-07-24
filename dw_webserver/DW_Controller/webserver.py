@@ -20,17 +20,20 @@ import time, datetime
 from DW_Controller.load_data import file_created_before, is_legal_data
 import psutil, shutil
 import toml
+from DW_Model.dw_session_controller import DWSessionController
 from DW_Controller.logger_config import LoggerConfig
 from DW_Controller.logger_specification import LoggerSpecification
 import re
 
-class SocketApp:
-    users = {}
-
-    def __init__(self, model,upload_folder, channel_config, spec, config):
+class Webserver:
+    def __init__(self,upload_folder, channel_config, spec, tech, config):
         
-        self._config = config
-        self.model = model
+        self._default_channel_config = channel_config
+        self._default_spec_config = spec
+        self._default_tech_config = tech
+        self._default_config = config
+        
+        self._roles = {}
         
         self.app = Flask(__name__)
         self.app.secret_key = 'BAD_SECRET_KEY'
@@ -44,8 +47,6 @@ class SocketApp:
             )
         )
 
-        self._roles = {}
-
         self._db_session.query(Session).delete()  # clear out any old sessions from last run
         self._db_session.commit()
         if self._db_session.query(Role).count() == 0:
@@ -57,9 +58,6 @@ class SocketApp:
         self.socketio = SocketIO(self.app)
         self.upload_folder = upload_folder
         self.config_path = "";
-
-        self._control_queue = []
-        self._last_interaction = None
         
         # get configuration
         self.loggerConfig = LoggerConfig(channel_config)
@@ -110,20 +108,18 @@ class SocketApp:
         
         # create object live Thread
         # self.liveThread = LiveThread(self.socketio)
+        self._session_data = {}
         self._replay_sessions = {}
-        
-        self.liveMode = LiveThread(self.model,self.socketio,self.loggerConfig)
+
+        self._live_mode_controller = DWSessionController(self._default_channel_config, self._default_spec_config, self._default_tech_config)  # only one live mode active at a time. 
+        self.live_mode = LiveThread(self._live_mode_controller,self.socketio,self.loggerConfig)
         self.liveThread = None
         
-        self.overviewMode = OverviewMode(self.model,self.socketio,self.loggerConfig)
+        self.overviewMode = OverviewMode(self._live_mode_controller,self.socketio,self.loggerConfig)
         
-
-        
-        
-       
 
     def run(self):
-        self.liveThread = self.socketio.start_background_task(self.liveMode.run)
+        self.liveThread = self.socketio.start_background_task(self.live_mode.run)
 
         self.socketio.run(self.app, host='0.0.0.0', port=5000)
 
@@ -131,16 +127,18 @@ class SocketApp:
     def stop(self):
         print("Stopping server...")
         # if self.replayThread.isAlive():
-        for replay_session in self._replay_sessions:
+        for session_id, replay_session in self._replay_sessions.items():
             replay_mode, replay_thread, replay_buffer_thread = replay_session
             replay_mode.stop_buffered_load()
-            replay_buffer_thread.join()
+            if replay_buffer_thread is not None:
+                replay_buffer_thread.join()
             replay_mode.stopThread()
             replay_thread.join()
         
-        # if self.liveThread.is_alive():
-        #     self.liveMode.stopThread()
-        #     self.liveThread.join()
+        if self.liveThread.is_alive():
+            self.live_mode.stopThread()
+            self.liveThread.join()
+            
         self.socketio.stop()
 
     def _populate_roles(self):
@@ -262,7 +260,8 @@ class SocketApp:
                 replay_mode, replay_thread, replay_buffer_thread = self._replay_sessions.get(session.session_id)
 
                 replay_mode.stop_buffered_load()
-                replay_buffer_thread.join()
+                if replay_buffer_thread is not None:
+                    replay_buffer_thread.join()
 
                 replay_mode.stopThread()
                 replay_thread.join()
@@ -341,7 +340,7 @@ class SocketApp:
                     self.data_loaded = False
             
             # stop live measurement if it is running
-            if self.liveMode.isMeasurementRunning():
+            if self.live_mode.isMeasurementRunning():
                 self.stop_live_measurement()
             
      # Home Page
@@ -409,7 +408,7 @@ class SocketApp:
             self.loggerSpecification.setSpecification(spec)
             
             # update model
-            self.model.setSpec(spec)
+            self._default_spec_config = spec
             
             self.spec_path = save_path
             
@@ -432,7 +431,7 @@ class SocketApp:
             self.loggerSpecification.setSpecification(spec)
             
             # update model
-            self.model.setSpec(spec)
+            self._default_spec_config = spec
             
             
             return {'message': "config set"}
@@ -493,7 +492,7 @@ class SocketApp:
             self.loggerConfig.setConfig(config)
             
             # # update loggerconfig in live mode
-            # self.liveMode.setLoggerConfig(self.loggerConfig)
+            # self.live_mode.setLoggerConfig(self.loggerConfig)
           
             # # update logger config in replay mode
             # self.replayMode.setLoggerConfig(self.loggerConfig)
@@ -502,7 +501,7 @@ class SocketApp:
             # self.overviewMode.setLoggerConfig(self.loggerConfig)
             
             # update model
-            self.model.setConfig(config);
+            self._default_channel_config = config
             
             self.config_path = save_path;
            
@@ -546,7 +545,7 @@ class SocketApp:
             self.loggerConfig.setConfig(config)
             
             # # update loggerconfig in live mode
-            # self.liveMode.setLoggerConfig(self.loggerConfig)
+            # self.live_mode.setLoggerConfig(self.loggerConfig)
             
             # # update loggerconfig in replay mode
             # self.replayMode.setLoggerConfig(self.loggerConfig)
@@ -555,7 +554,7 @@ class SocketApp:
             # self.overviewMode.setLoggerConfig(self.loggerConfig)
             
             # update model
-            self.model.setConfig(config);
+            self._default_channel_config = config
             
             
             return {'message': "config set"}
@@ -587,13 +586,9 @@ class SocketApp:
             self.loggerConfig.setConfig(config)
             
             # # update loggerconfig in live mode
-            # self.liveMode.setLoggerConfig(self.loggerConfig)
+            # self.live_mode.setLoggerConfig(self.loggerConfig)
             
-            # update config in model
-            self.model.setConfig(config)
-            
-            # update weld mode in model
-            self.model.setMode(self.weld_mode)
+            self._default_channel_config = config
            
             print("Weld Mode Select!")
             return {'message': 'Weld Mode Selected!'}
@@ -714,8 +709,8 @@ class SocketApp:
                 sock.close()  
                 
                 # start live thread measurement
-                self.liveMode.reset()
-                self.liveMode.startMeasurement()
+                self.live_mode.reset()
+                self.live_mode.startMeasurement()
                 
                 self.live_measurement_running = True
                 
@@ -765,8 +760,9 @@ class SocketApp:
         def button_start_replay_page_click():
             self._handle_page_change()
             session = self._get_session(request.sid)
-            
-            replay_mode = ReplayThread(self.model, self.socketio, self.loggerConfig, session.connection_id)
+
+            controller = DWSessionController(self._default_channel_config, self._default_spec_config, self._default_tech_config)
+            replay_mode = ReplayThread(controller, self.socketio, self.loggerConfig, session.connection_id)
             replay_thread = self.socketio.start_background_task(replay_mode.run)
             replay_buffer_thread = None
             self._replay_sessions[session.session_id] = [replay_mode, replay_thread, replay_buffer_thread]
@@ -777,7 +773,8 @@ class SocketApp:
         # Replay Replay Page
         @self.socketio.on('leave_replay_page', namespace='/')
         def button_stop_replay_page_click():
-           
+    
+            session = self._get_session(request.sid)
              # stop replay if it is running
             if session.session_id in self._replay_sessions.keys():
                 replay_mode, replay_thread, replay_buffer_thread = self._replay_sessions.get(session.session_id)
@@ -816,8 +813,7 @@ class SocketApp:
             session = self._get_session(request.sid)
             if session.session_id in self._replay_sessions.keys():
                 replay_mode, replay_thread, replay_buffer_thread = self._replay_sessions.get(session.session_id)
-                if replay_mode.isReplayRunning():
-                    replay_mode.clearReplay()
+                replay_mode.clearReplay()
             # self.data_loaded = False
             return {'message': 'Button Replay Clear Clicked!'}
         
@@ -1099,7 +1095,7 @@ class SocketApp:
         sock.close()
         
         # stop live thread measurement
-        self.liveMode.stopMeasurement()
+        self.live_mode.stopMeasurement()
         
         self.live_measurement_running = False
 
@@ -1111,7 +1107,7 @@ class SocketApp:
 #         config = toml.load(f)
         
 #     upload_folder = r'E:\temp\example_data'
-#     app = SocketApp(upload_folder, config)
+#     app = Webserver(upload_folder, config)
     
 
 #     # # Handle termination signal

@@ -5,7 +5,7 @@ from flask_socketio import SocketIO, emit
 import eventlet
 from DW_Controller.load_data import ChannelDataContainer
 from DW_Controller.condition_tracker import ConditionTracker
-from DW_Model.dw_model import DWModel
+from DW_Model.dw_session_controller import DWSessionController
 import socket
 import numpy as np
 import scipy.signal as signal
@@ -14,7 +14,7 @@ class LiveThread():
     # constructor
     def __init__(self ,model,socketio, loggerConfig,namespace='/'):
        
-        self.model = model              # model object: DWModel
+        self.model = model              # model object: DWSessionController
         self._run_measurement = Event()
         self._stop_thread = Event()
         self._stop_thread.clear()
@@ -40,43 +40,13 @@ class LiveThread():
         self.nr_of_receptions = 0;
         self.k = 0;
         self.resample_factor = 4;
-        # scaling for channels
-        self.ch2_scaling = 1000/2.89
-        self.ch3_scaling = 512.8
-        self.ch2_intercept = 0.4935
-        self.ch3_intercept = 0
-        self.adc_scaling = 25000
-        
-        # for ch in loggerConfig.channels:
-        #     print(ch.channel_index)
-        
-        # from loggerConfig define nr_of_values that need to be send to client
     
-        self.nr_of_values = 0
         self.setLoggerConfig(loggerConfig)
-        # for ch in self.loggerConfig.channels:
-            
-        #     # according to fs and resample factor define nr_of_values in time interval 0.05
-        #     nr_of_values_ch= 0.05*ch.fs/ch.resample_factor
-           
-        #     if (ch.channel_index==28):
-        #         nr_of_values_ch = 1; # channel 28 has fs below 20 hz , therefore it is not one value per interval. we still want to transmit always one value, but we have to indicate if it is valid or not
-        #     print(f"nr of values for ch {ch.channel_index}: {nr_of_values_ch}")
-        #     self.nr_of_values+=nr_of_values_ch
-            
-        # print("nr_of_values ",self.nr_of_values)
-            
-        
         
     def run(self):
         print("Hello from Live Thread")
-        # send_data = np.zeros(self.nr_of_values,dtype=np.float32);
-        start = 0
-        stop = 0
-        elapsed_times = np.zeros(100)
-        index_e = 0;
         send_buffer = []
-        send_data = np.zeros(np.int32(self.nr_of_values))
+        send_data = []
         condition = None
         
         
@@ -119,8 +89,6 @@ class LiveThread():
                     toothrack_data = []
                     z_axis_data = []
                     ground_data = []
-                    
-                    error_flag = 0;
                     
                     # every second time, send prepared data to client
                     try: 
@@ -181,125 +149,72 @@ class LiveThread():
                                             # print("nr of values measured: ", np.int32(len(self.channelDataContainer.channels[index].data)/ch.resample_factor))
                                             # print("nr_of_values_ch: ", nr_of_values_ch)
                                             # print("len data receive: ", len(data))
-                                            # error_flag = 1
                                             # if (nr_of_values_ch>0):
                                         
                                         
-                            if error_flag==0:
-                                # send data to client
-                                # send_data = np.asarray(send_buffer)
-                                # self.socketio.emit('update_data', {'data': send_data.tolist()}, namespace='/')
-                                
-                                
-                                # get voltage data
-                                ch = self.loggerConfig.channels[2]
-                                nr_of_values = np.int32(0.025*ch.fs);
-                                voltage_data = np.float32(self.channelDataContainer.channels[2].data[nr_of_values:nr_of_values*2])*ch.scale+ch.offset
-                                
-                                # get current data
-                                ch = self.loggerConfig.channels[3]
-                                nr_of_values = np.int32(0.025*ch.fs);
-                                current_data = np.float32(self.channelDataContainer.channels[3].data[nr_of_values:nr_of_values*2])*ch.scale+ch.offset
-                
-                                # get motor voltage data
-                                ch = self.loggerConfig.channels[11]
-                                nr_of_values = np.int32(0.025*ch.fs);
-                                motor_voltage = np.float32(self.channelDataContainer.channels[11].data[nr_of_values:nr_of_values*2])*ch.scale+ch.offset
-                                
-                                # get motor current data
-                                ch = self.loggerConfig.channels[12]
-                                nr_of_values = np.int32(0.025*ch.fs);
-                                motor_current = np.float32(self.channelDataContainer.channels[12].data[nr_of_values:nr_of_values*2])*ch.scale+ch.offset
-                                
-                                # get tacho data
-                                ch = self.loggerConfig.channels[15]
-                                nr_of_values = np.int32(0.025*ch.fs);
-                                tacho_data = np.float32(self.channelDataContainer.channels[15].data[nr_of_values:nr_of_values*2])*ch.scale+ch.offset
-                                
-                                # get endswitch data
-                                ch = self.loggerConfig.channels[9]
-                                nr_of_values = np.int32(0.025*ch.fs);
-                                endswitch = np.float32(self.channelDataContainer.channels[9].data[nr_of_values:nr_of_values*2])*ch.scale+ch.offset
-                                
-                                # get toothrack data
-                                ch = self.loggerConfig.channels[4]
-                                nr_of_values = np.int32(0.025*ch.fs);
-                                toothrack_data = np.float32(self.channelDataContainer.channels[4].data[nr_of_values:nr_of_values*2]);
-                                
-                                # get z_axis data
-                                ch = self.loggerConfig.channels[7]
-                                nr_of_values = np.int32(0.025*ch.fs);
-                                z_axis_data = np.float32(self.channelDataContainer.channels[7].data[nr_of_values:nr_of_values*2])*ch.scale+ch.offset
+                            # send data to client
+                            # send_data = np.asarray(send_buffer)
+                            # self.socketio.emit('update_data', {'data': send_data.tolist()}, namespace='/')
+                        data_indices = [self.k * nr_of_values, (self.k+1) * nr_of_values]
+                        
+                        
+                        # get voltage data
+                        ch = self.loggerConfig.channels[2]
+                        nr_of_values = np.int32(0.025*ch.fs);
+                        voltage_data = np.float32(self.channelDataContainer.channels[2].data[data_indices[0]:data_indices[1]])*ch.scale+ch.offset
+                        
+                        # get current data
+                        ch = self.loggerConfig.channels[3]
+                        nr_of_values = np.int32(0.025*ch.fs);
+                        current_data = np.float32(self.channelDataContainer.channels[3].data[data_indices[0]:data_indices[1]])*ch.scale+ch.offset
+        
+                        # get motor voltage data
+                        ch = self.loggerConfig.channels[11]
+                        nr_of_values = np.int32(0.025*ch.fs);
+                        motor_voltage = np.float32(self.channelDataContainer.channels[11].data[data_indices[0]:data_indices[1]])*ch.scale+ch.offset
+                        
+                        # get motor current data
+                        ch = self.loggerConfig.channels[12]
+                        nr_of_values = np.int32(0.025*ch.fs);
+                        motor_current = np.float32(self.channelDataContainer.channels[12].data[data_indices[0]:data_indices[1]])*ch.scale+ch.offset
+                        
+                        # get tacho data
+                        ch = self.loggerConfig.channels[15]
+                        nr_of_values = np.int32(0.025*ch.fs);
+                        tacho_data = np.float32(self.channelDataContainer.channels[15].data[data_indices[0]:data_indices[1]])*ch.scale+ch.offset
+                        
+                        # get endswitch data
+                        ch = self.loggerConfig.channels[9]
+                        nr_of_values = np.int32(0.025*ch.fs);
+                        endswitch = np.float32(self.channelDataContainer.channels[9].data[data_indices[0]:data_indices[1]])*ch.scale+ch.offset
+                        
+                        # get toothrack data
+                        ch = self.loggerConfig.channels[4]
+                        nr_of_values = np.int32(0.025*ch.fs);
+                        toothrack_data = np.float32(self.channelDataContainer.channels[4].data[data_indices[0]:data_indices[1]]);
+                        
+                        # get z_axis data
+                        ch = self.loggerConfig.channels[7]
+                        nr_of_values = np.int32(0.025*ch.fs);
+                        z_axis_data = np.float32(self.channelDataContainer.channels[7].data[data_indices[0]:data_indices[1]])*ch.scale+ch.offset
 
-                                # get the z axis ground reference
-                                ch = self.loggerConfig.channels[8]
-                                nr_of_values = np.int32(0.025*ch.fs);
-                                ground_data = np.float32(self.channelDataContainer.channels[8].data[nr_of_values:nr_of_values*2])*ch.scale+ch.offset
-                                
-                                
-                                # reset channelDataContainer
-                                self.channelDataContainer.resetBuffers()
-                                        
-                                # reset k
-                                self.k  =0
+                        # get the z axis ground reference
+                        ch = self.loggerConfig.channels[8]
+                        nr_of_values = np.int32(0.025*ch.fs);
+                        ground_data = np.float32(self.channelDataContainer.channels[8].data[data_indices[0]:data_indices[1]])*ch.scale+ch.offset
+                        
+                        if self.k == 1:
+                            # reset channelDataContainer
+                            self.channelDataContainer.resetBuffers()
+                            self.k = 0
+                        else:
+                            self.k = 1            
                             
-                        elif self.k==0: 
-                            
-                            # get voltage data --> channel 2 (hardcoded)
-                            ch = self.loggerConfig.channels[2]
-                            nr_of_values = np.int32(0.025*ch.fs);
-                            voltage_data = np.float32(self.channelDataContainer.channels[2].data[0:nr_of_values])*ch.scale+ch.offset
-                            
-                            # get current data --> channel 3 (hardcoded)
-                            ch = self.loggerConfig.channels[3]
-                            nr_of_values = np.int32(0.025*ch.fs);
-                            current_data = np.float32(self.channelDataContainer.channels[3].data[0:nr_of_values])*ch.scale+ch.offset
-                            
-                            # get morot voltage data --> channel 11 (hardcoded)
-                            ch = self.loggerConfig.channels[11]
-                            nr_of_values = np.int32(0.025*ch.fs);
-                            motor_voltage = np.float32(self.channelDataContainer.channels[11].data[0:nr_of_values])*ch.scale+ch.offset
-                            
-                            # get motor current data --> channel 12 (hardcoded)
-                            ch = self.loggerConfig.channels[12]
-                            nr_of_values = np.int32(0.025*ch.fs);
-                            motor_current = np.float32(self.channelDataContainer.channels[12].data[0:nr_of_values])*ch.scale+ch.offset
-                            
-                            # get tacho data --> channel 15 (hardcoded)
-                            ch = self.loggerConfig.channels[15]
-                            nr_of_values = np.int32(0.025*ch.fs);
-                            tacho_data = np.float32(self.channelDataContainer.channels[15].data[0:nr_of_values])*ch.scale+ch.offset
-                            
-                            # get endswitch data --> channel 9 (hardcoded)
-                            ch = self.loggerConfig.channels[9]
-                            nr_of_values = np.int32(0.025*ch.fs);
-                            endswitch = np.float32(self.channelDataContainer.channels[9].data[0:nr_of_values])*ch.scale+ch.offset
-                            
-                            # get toothrack data
-                            ch = self.loggerConfig.channels[4]
-                            nr_of_values = np.int32(0.025*ch.fs);
-                            toothrack_data = np.float32(self.channelDataContainer.channels[4].data[0:nr_of_values]);
-                            
-                            # get z_axis data
-                            ch = self.loggerConfig.channels[7]
-                            nr_of_values = np.int32(0.025*ch.fs);
-                            z_axis_data = np.float32(self.channelDataContainer.channels[7].data[0:nr_of_values])*ch.scale+ch.offset
-
-                            # get the z axis ground reference
-                            ch = self.loggerConfig.channels[8]
-                            nr_of_values = np.int32(0.025*ch.fs);
-                            ground_data = np.float32(self.channelDataContainer.channels[8].data[0:nr_of_values])*ch.scale+ch.offset
-                            
-                            
-                            self.k+=1;  
                     except Exception as error:
                         print("error in sending: ", error)  
                         self.channelDataContainer.resetBuffers()
                         self.k = 0;
-                    
-                        
 
-                
                     # condition finding
                     try:
                         if (self.model.mode == 0):
@@ -386,21 +301,6 @@ class LiveThread():
                         send_data = np.asarray(send_buffer)
                         self.socketio.emit('update_data', {'data': send_data.tolist()}, namespace='/')
                     
-
-                    # send data to client
-                    stop = time.time()
-
-
-                    elapsed_times[index_e]=stop-start
-                    index_e +=1;
-
-                    if (index_e>=100):
-                        index_e = 0;
-                        # print("elapsed time: ", np.mean(elapsed_times))
-                        
-
-                    start = time.time()
-                    
                     eventlet.sleep(0.002)
                         
             eventlet.sleep(0.05)
@@ -436,19 +336,4 @@ class LiveThread():
         
     def setLoggerConfig(self, loggerConfig):
         self.loggerConfig = loggerConfig
-        
-        # from loggerConfig define nr_of_values that need to be send to client
-        self.nr_of_values = 0
-        for ch in self.loggerConfig.channels:
-            
-            # according to fs and resample factor define nr_of_values in time interval 0.05
-            nr_of_values_ch= 0.05*ch.fs/ch.resample_factor
-            
-            
-            if (ch.channel_index==28):
-                nr_of_values_ch = 1;
-            # print(f"nr of values for ch {ch.name}: {nr_of_values_ch}")
-            self.nr_of_values+=nr_of_values_ch
-            
-        # print("nr_of_values ",self.nr_of_values)
     

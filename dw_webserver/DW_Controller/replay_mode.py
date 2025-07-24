@@ -1,12 +1,11 @@
 import traceback
-from threading import Thread
 from threading import Event
 import time 
 from flask import Flask, render_template, jsonify, request
 from flask_socketio import SocketIO, emit
 from collections import deque
 
-# from DW_Model.model import DWModel
+# from DW_Model.model import DWSessionController
 from DW_Controller.condition_tracker import ConditionTracker
 from  scipy import signal
 from DW_Controller.load_data import ChannelDataContainer, load_data_old
@@ -17,7 +16,7 @@ import eventlet
 class ReplayThread():
     # constructor
     def __init__(self, model, socketio, loggerConfig, connection_id, namespace='/'):
-        self.model = model          # model object: DWModel
+        self.model = model          # model object: DWSessionController
         self._stop_thread = Event()
         self._replay_running = Event()
         self._load_buffering = Event()
@@ -66,16 +65,13 @@ class ReplayThread():
         
     def run(self):
         print("Hello from Replay Thread")
-        start = 0
-        stop = 0
         condition = None
         sync_timestamp = None
-        # initialize location for orbital mode  
-        loc = 0
         # initialize sync index for devices
         while not self._stop_thread.is_set():
-            loc = 0
-            loc_prev = 0
+            # reset orbital weld head location
+            orb_loc = 0
+            orb_loc_prev = 0
             while self._replay_running.is_set():
                                 
                 # reset buffers
@@ -99,7 +95,7 @@ class ReplayThread():
                                 condition = self.model.evaluateData(self.voltage_data[self._index_condition],self.current_data[self._index_condition],toothrack_data=None,z_axis_data=None,ground_data=None,motor_voltage=self.motor_voltage[self._index_condition],endswitch=self.endswitch[self._index_condition],tacho_data=self.tacho_data[self._index_condition])
                             
                                 # get localisation
-                                loc = self.model.dw_algorithm.getLoc()
+                                orb_loc = self.model.dw_algorithm.getLoc()
                                 
                             else:
                                 
@@ -127,10 +123,10 @@ class ReplayThread():
                         
                 # send localisation to frontend
                 if not self._flag_reset and (self.model.mode==1): # orbital mode
-                    if (loc!=loc_prev):
-                        loc_prev = loc
-                        # print("send loc: ", loc)
-                        self.socketio.emit('update_localisation', {'data': loc}, namespace='/', to=self._target_connection)
+                    if (orb_loc!=orb_loc_prev):
+                        orb_loc_prev = orb_loc
+                        # print("send orb_loc: ", orb_loc)
+                        self.socketio.emit('update_localisation', {'data': orb_loc}, namespace='/', to=self._target_connection)
 
                 # Write Data To Send Buffer
                 try:
@@ -248,12 +244,9 @@ class ReplayThread():
                     # send data to client
                     try:
                         send_data = np.asarray(send_buffer)
-                        stop = time.time()
-                        elapsed_time = stop-start
                         send_data=np.nan_to_num(send_data)
                         if not self._flag_reset:
                             self.socketio.emit('update_data_replay', {'data': send_data.tolist()}, namespace='/', to=self._target_connection)
-                        start = time.time()
                     
                     except ValueError as e:
                         print(send_buffer)
@@ -347,7 +340,6 @@ class ReplayThread():
             
             self._index_condition = 0
 
-            print("loaded segment until ", self._buffer_end)
             self._load_buffering.clear()
         
     def load_data(self, file_path):
@@ -438,6 +430,7 @@ class ReplayThread():
     def stopThread(self):
         print("Bye from Replay Thread")
         self._stop_thread.set()
+        self._replay_running.clear()
         # reset everything
         self.reset()
 
