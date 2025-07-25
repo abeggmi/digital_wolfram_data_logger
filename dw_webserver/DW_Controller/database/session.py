@@ -16,6 +16,7 @@ class Session(Base):
     role_id: Mapped[int] = mapped_column(Integer, ForeignKey("role.role_id"))
     start_time: Mapped[datetime] = mapped_column(DateTime)
     connection_id: Mapped[str] = mapped_column(String(50))
+    page: Mapped[str] = mapped_column(String(50), nullable=True)
 
     role: Mapped["Role"] = relationship(
         back_populates="sessions"
@@ -32,5 +33,6 @@ class Session(Base):
             f"role_id={self.role_id!r},\n"
             f"start_time={self.start_time!r},\n"
             f"connection_id={self.connection_id!r},\n"
+            f"page={self.page!r},\n"
             f")"
             )

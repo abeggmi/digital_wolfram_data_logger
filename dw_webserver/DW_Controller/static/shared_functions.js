@@ -247,6 +247,16 @@ function socket_connect() {
     document.getElementById('btn-control-relinquish').style.display = 'inline-block'
     on_control_state_change(true)
   })
+
+  socket.on('close_connection', () => {
+    alert("Connection closed by the server.")
+    window.location.replace('error')
+  })
+
+  socket.on('connection_refused', () => {
+    alert("Connection refused by the server.")
+    window.location.replace('error')
+  })
   
   on_control_state_change(false)  // disable all elements that should not be available per default
   return socket

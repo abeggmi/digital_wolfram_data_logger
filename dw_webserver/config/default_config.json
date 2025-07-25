@@ -4,7 +4,8 @@
     "technical_configuration": "config/technical.toml",
     "upload_folder": "/home/isc/temp",
     "database_string": "sqlite+pysqlite:///DW_Controller/database/database.db",
-    "database_connection_pool": 30,
+    "database_connection_pool": 50,
+    "server_connection_pool": 5,
 
     "technical_data": {
         "check_alive_timeout_s": 5

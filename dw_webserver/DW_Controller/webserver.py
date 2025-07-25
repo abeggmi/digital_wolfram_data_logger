@@ -108,7 +108,6 @@ class Webserver:
         
         # create object live Thread
         # self.liveThread = LiveThread(self.socketio)
-        self._session_data = {}
         self._replay_sessions = {}
 
         self._live_mode_controller = DWSessionController(self._default_channel_config, self._default_spec_config, self._default_tech_config)  # only one live mode active at a time. 
@@ -154,6 +153,19 @@ class Webserver:
         session = self._db_session.query(Session).filter(Session.connection_id == connection_id).first()
         return session
     
+    def _update_connections(self):
+        controller_session = self._db_session.query(Session).join(Session.role).filter(Role.control).first()
+        if controller_session is not None:
+            session_data = {}
+            for session in self._db_session.query(Session).all():
+                session_data[str(session.id)] = {
+                    'page': session.page,
+                    'started': (datetime.datetime.now() - session.start_time).total_seconds(),
+                    'show': not session.role.control
+                    }
+            self.socketio.emit('update_connections', session_data, to=controller_session.connection_id)
+        return
+    
     def control_auth(self, func):
         """
         Decorator to execute decorated fuction only if the requesting session is registered on the server with controller permissions
@@ -172,6 +184,10 @@ class Webserver:
         @self.app.route('/')
         def index():
             return render_template('index.html')
+        
+        @self.app.route('/error')
+        def error():
+            return render_template('error_page.html')
 
         @self.app.route('/plot')
         def plot():
@@ -229,24 +245,33 @@ class Webserver:
                     is_controller = session.role.control
 
             else:  # new session or browser still active from previous session
-                sid = request.sid
+                num_sessions = len(self._db_session.query(Session).all())
+                if num_sessions >= self._default_config['server_connection_pool']:
+                    self.socketio.emit('connection_refused', to=request.sid)
+                else:
+                    sid = request.sid
 
-                # add session to db
-                session = Session()
-                session.session_id = request.sid
-                session.start_time = datetime.datetime.now()
-                session.role = self._db_session.merge(self._roles['Observer'])
-                session.connection_id = request.sid
+                    # add session to db
+                    session = Session()
+                    session.session_id = request.sid
+                    session.start_time = datetime.datetime.now()
+                    session.connection_id = request.sid
 
-                try:
-                    self._db_session.add(session)
-                    self._db_session.commit()
-                except OperationalError:
-                    self._db_session.rollback()
-                    self._db_session.add(session)
-                    self._db_session.commit()
-                finally:
-                    emit('save_sid', {'sid': request.sid}, to=request.sid)  # save sid as cookie in client browser
+                    if num_sessions == 0:
+                        session.role = self._db_session.merge(self._roles['Controller'])
+                        is_controller = True
+                    else:
+                        session.role = self._db_session.merge(self._roles['Observer'])
+
+                    try:
+                        self._db_session.add(session)
+                        self._db_session.commit()
+                    except OperationalError:
+                        self._db_session.rollback()
+                        self._db_session.add(session)
+                        self._db_session.commit()
+                    finally:
+                        emit('save_sid', {'sid': request.sid}, to=request.sid)  # save sid as cookie in client browser
 
             if is_controller:
                 emit('set_controller', to=session.connection_id)  # notify user of active control state
@@ -256,7 +281,7 @@ class Webserver:
         @self.socketio.on('disconnect', namespace='/')
         def handle_disconnect():
             session = self._get_session(request.sid)
-            if session.session_id in self._replay_sessions.keys():
+            if session is not None and session.session_id in self._replay_sessions.keys():
                 replay_mode, replay_thread, replay_buffer_thread = self._replay_sessions.get(session.session_id)
 
                 replay_mode.stop_buffered_load()
@@ -268,6 +293,7 @@ class Webserver:
 
                 del self._replay_sessions[session.session_id]
 
+                self._update_connections()
 
         @self.socketio.on('request_control', namespace='/')
         def request_control(data):
@@ -304,7 +330,7 @@ class Webserver:
     def _check_alive_session(self, session):
         old_connection_id = session.connection_id
         try:
-            active = self.socketio.call('check_alive', to=session.connection_id, timeout=self._config['technical_data']['check_alive_timeout_s'])
+            active = self.socketio.call('check_alive', to=session.connection_id, timeout=self._default_config['technical_data']['check_alive_timeout_s'])
             print("Check session active:", active)
 
         except exceptions.TimeoutError as e:
@@ -326,7 +352,7 @@ class Webserver:
 
             return active
     
-    def _handle_page_change(self):
+    def _handle_page_change(self, new_page=None):
 
         session = self._get_session(request.sid)
         # only change running actions if controller changes page.
@@ -342,6 +368,11 @@ class Webserver:
             # stop live measurement if it is running
             if self.live_mode.isMeasurementRunning():
                 self.stop_live_measurement()
+
+            session.page = new_page
+            self._db_session.commit()
+
+        self._update_connections()
             
      # Home Page
     def register_socket_events_home(self):
@@ -349,17 +380,41 @@ class Webserver:
          # Load Home Page
         @self.socketio.on('load_home_page', namespace='/')
         def load_home_page():
-            self._handle_page_change()
+            self._handle_page_change(new_page='Home')
                 
             print("Home Page Loaded!")
             return {'message': 'Home Page Loaded!'}
+        
+        @self.socketio.on('remove_connection', namespace='/')
+        @self.control_auth
+        def remove_connection(remove_id):
+            remove_session = self._db_session.query(Session).filter(Session.id == remove_id).first()
+            if remove_session is not None:
+                replay_data = self._replay_sessions.get(remove_session.session_id)
+                if replay_data is not None:
+                    replay_mode, replay_thread, replay_buffer_thread = replay_data
+
+                    replay_mode.stop_buffered_load()
+                    if replay_buffer_thread is not None:
+                        replay_buffer_thread.join()
+
+                    replay_mode.stopThread()
+                    replay_thread.join()
+
+                    del self._replay_sessions[remove_session.session_id]
+
+                self.socketio.emit('close_connection', to=remove_session.connection_id)
+
+                self._db_session.delete(remove_session)
+                self._db_session.commit()
+                self._update_connections()
         
     def register_socket_events_maintenance(self):
 
          # Load Maintenance Page
         @self.socketio.on('load_maintenance_page', namespace='/')
         def load_maintenance_page():
-            self._handle_page_change()
+            self._handle_page_change(new_page='Maintenance')
                 
             print("Mainetenance Page Loaded!")
             return {'message': 'Mainetenance Page Loaded!'}
@@ -370,7 +425,7 @@ class Webserver:
         # Load Specifications Page
         @self.socketio.on('load_specifications_page', namespace='/')
         def button_start_specifications_page_click():
-            self._handle_page_change()
+            self._handle_page_change(new_page='Specification')
             
             print("Specifications Page Loaded!")
             return {'message': self.weld_mode}
@@ -451,7 +506,7 @@ class Webserver:
          # Load Settings Page
         @self.socketio.on('load_settings_page', namespace='/')
         def button_start_settings_page_click():
-            self._handle_page_change()
+            self._handle_page_change(new_page='Settings')
                 
             print("Settings Page Loaded!")
             return {'message': self.weld_mode}
@@ -674,7 +729,7 @@ class Webserver:
         # Live Page Loaded
         @self.socketio.on('load_live_page', namespace='/')
         def button_start_live_page_click():
-            self._handle_page_change()
+            self._handle_page_change(new_page='Live')
             print("Live Page Loaded!")
             return{'message': 'Replay Page Loaded!'}
 
@@ -758,7 +813,7 @@ class Webserver:
         # Replay Replay Page
         @self.socketio.on('load_replay_page', namespace='/')
         def button_start_replay_page_click():
-            self._handle_page_change()
+            self._handle_page_change(new_page='Replay')
             session = self._get_session(request.sid)
 
             controller = DWSessionController(self._default_channel_config, self._default_spec_config, self._default_tech_config)
@@ -832,62 +887,63 @@ class Webserver:
             page_name = data.get('page_name', '')
 
             session = self._get_session(request.sid)
-            replay_instances = self._replay_sessions.get(session.session_id)
-            if replay_instances is not None:
-                replay_mode, replay_thread, replay_buffer_thread = replay_instances
-                if replay_mode.isReplayRunning():
-                    replay_mode.clearReplay()
-                    replay_mode.resetData()
-                    self.data_loaded = False
+            if session is not None:
+                replay_instances = self._replay_sessions.get(session.session_id)
+                if replay_instances is not None:
+                    replay_mode, replay_thread, replay_buffer_thread = replay_instances
+                    if replay_mode.isReplayRunning():
+                        replay_mode.clearReplay()
+                        replay_mode.resetData()
+                        self.data_loaded = False
 
-            print("page name", page_name)
-            
-            # get file path
-            file_path = os.path.join(self.upload_folder, file_name)
+                print("page name", page_name)
                 
-            # distinguish file type according to date created
-            target_date = '2024-02-28'
-            # check date of file
-            if (file_created_before(file_path, target_date)):
-                print("File created before ", target_date)
-                legal_data = replay_mode.load_data_old(file_path)
-                self.sensor='HKS'
-            else:
-                print("File created after ", target_date)
-                if (page_name == 'replay'):
-                    # legal_data, self.loggerConfig = self.replayMode.load_data(file_path)
-                    if replay_buffer_thread is not None:
-                        replay_mode.stop_buffered_load()
-                        replay_buffer_thread.join()
-                    replay_buffer_thread = self.socketio.start_background_task(replay_mode.load_data_buffered, file_path)
-                    self._replay_sessions[session.session_id] = [replay_mode, replay_thread, replay_buffer_thread]
+                # get file path
+                file_path = os.path.join(self.upload_folder, file_name)
                     
-                    legal_data = True
+                # distinguish file type according to date created
+                target_date = '2024-02-28'
+                # check date of file
+                if (file_created_before(file_path, target_date)):
+                    print("File created before ", target_date)
+                    legal_data = replay_mode.load_data_old(file_path)
+                    self.sensor='HKS'
                 else:
+                    print("File created after ", target_date)
+                    if (page_name == 'replay'):
+                        # legal_data, self.loggerConfig = self.replayMode.load_data(file_path)
+                        if replay_buffer_thread is not None:
+                            replay_mode.stop_buffered_load()
+                            replay_buffer_thread.join()
+                        replay_buffer_thread = self.socketio.start_background_task(replay_mode.load_data_buffered, file_path)
+                        self._replay_sessions[session.session_id] = [replay_mode, replay_thread, replay_buffer_thread]
+                        
+                        legal_data = True
+                    else:
+                        
+                        # 
+                        legal_data, self.loggerConfig = self.overviewMode.load_data(file_path)
+                        
+                        # # send data to client
+                        self.overviewMode.sendData()
+                        
+                        # run algo
+                        self.overviewMode.runAlgo()
+                        
                     
-                    # 
-                    legal_data, self.loggerConfig = self.overviewMode.load_data(file_path)
-                    
-                    # # send data to client
-                    self.overviewMode.sendData()
-                    
-                    # run algo
-                    self.overviewMode.runAlgo()
-                    
+                # notify legality of data
+                if legal_data:
+                    print("Data is legal")
+                else:
+                    print("Data is not legal")
                 
-            # notify legality of data
-            if legal_data:
-                print("Data is legal")
-            else:
-                print("Data is not legal")
-            
-            self.data_loaded = True
-            # send status and also channel info
-            self.socketio.emit('update_status', {'data': legal_data}, namespace='/', to=session.connection_id)
-            # send channel info
-            self.socketio.emit('update_channel_info', {'channels':[ch.__dict__ for ch in self.loggerConfig.channels]}, namespace='/', to=session.connection_id)
-            
-            return {'message': f'Textfield Value: {file_name}'}
+                self.data_loaded = True
+                # send status and also channel info
+                self.socketio.emit('update_status', {'data': legal_data}, namespace='/', to=session.connection_id)
+                # send channel info
+                self.socketio.emit('update_channel_info', {'channels':[ch.__dict__ for ch in self.loggerConfig.channels]}, namespace='/', to=session.connection_id)
+                
+                return {'message': f'Textfield Value: {file_name}'}
         
         # Speed selected
         @self.socketio.on('speed_select', namespace='/')
@@ -906,7 +962,7 @@ class Webserver:
          # Load Settings Page
         @self.socketio.on('load_file_page', namespace='/')
         def button_start_file_page_click():
-            self._handle_page_change()
+            self._handle_page_change(new_page='Files')
                 
             print("File Page Loaded!")
             return {'message': 'File Page Loaded!'}
@@ -1018,7 +1074,7 @@ class Webserver:
          # Load Home Page
         @self.socketio.on('load_overview_page', namespace='/')
         def button_start_overview_page_click():
-            self._handle_page_change()
+            self._handle_page_change(new_page='Overview')
             
             print("Overview Page Loaded!")
 
