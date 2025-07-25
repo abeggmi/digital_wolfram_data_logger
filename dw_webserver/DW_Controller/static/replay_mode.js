@@ -94,6 +94,11 @@ let layout_orbital = {
     staticPlot: true // Disable interactivity
 };
 
+data_spectrometer = {
+    xs: [738, 777, 407],
+    labels: ['Ar', 'O', 'W']
+}
+
 
 // Define Time Vectors for 10 kHz Signal
 var resample_factor = 1;
@@ -222,6 +227,26 @@ function preparePlot(){
         console.log("hide position")
     }
 
+    highlight_shapes = []
+    for(let i =0; i< data_spectrometer.xs.length; i++){
+        highlight_shapes.push(
+            {
+                type: 'rect',
+                xref: 'x',
+                yref: 'paper',
+                x0: data_spectrometer.xs[i] - 10,
+                y0: 0,
+                x1: data_spectrometer.xs[i] + 10,
+                y1: 1,
+                fillcolor: '#ff0000',
+                opacity: 0.2,
+                line: {
+                    width: 0
+                }
+            }
+        )
+    }
+
     // create layout for spectrum
     layout_spectrum = {
         title: {text: "Spectrometry"},
@@ -237,6 +262,7 @@ function preparePlot(){
         yaxis: { title: 'Intensity [a.u.]', autorange: true },
         height: 400,
         colorway: colormap,
+        shapes: highlight_shapes,
     };
 
     console.log("Spectrum layout: ", layout_spectrum)
@@ -275,6 +301,15 @@ socket.on('update_device_replay', function(msg) {
     var spectrum = document.getElementById('plot-spectrum-chart');
     const dataForDataSet = msg.data
     spectrumData[0].y = dataForDataSet
+    
+    ys = Array(data_spectrometer.length)
+    for(let i=0; i<data_spectrometer.xs.length; i++){
+        center = spectrumData[0].x.findIndex((element) => element > data_spectrometer.xs[i])
+        y_slice = dataForDataSet.slice(center - 40, center + 40)
+        y_max = Math.max(...y_slice)
+        ys[i] = 1.1 * y_max
+    }
+    spectrumData[1].y = ys
 
     if (spectrumData[0].y.length > 0 ){
         Plotly.react(spectrum, spectrumData, layout_spectrum, {staticPlot:true});
@@ -536,9 +571,15 @@ function resetPlot(){
     {
         if (channel.index == spectrometer_channel){
             channel.reset()
+            ys = Array(data_spectrometer.length).fill(0.0)
             spectrumData = [{
                 x: channel.wavelengths,
                 y: []
+            },{
+                mode: 'text',
+                x: data_spectrometer.xs,
+                y: ys,
+                text: data_spectrometer.labels
             }]
         } else {
             channel.fifoBuffer.reset()
@@ -598,14 +639,7 @@ socket.on('update_channel_info', function(msg) {
 
     // prepare data container
     channelDataArray.forEach((channel)=> {
-        if (channel.index == spectrometer_channel) {
-            spectrumData = [{
-                x:channel.data,
-                y:channel.spectra.at(-1)
-            }]
-        } else {
-            plotData.push({x:channel.timeVector,y:channel.fifoBuffer.toArray(),type:'scattergl',name:channel.name,yaxis:channel.yaxis})
-        }
+        plotData.push({x:channel.timeVector,y:channel.fifoBuffer.toArray(),type:'scattergl',name:channel.name,yaxis:channel.yaxis})
     })
      
     // for oxygen channel CH28 set nr_of_receive values per interval to one (HARDCODED)
