@@ -3,7 +3,7 @@ var channelDataArray=[]
 var axisDataArray = []   // contains plot axis settings
 var shadedRegions=[];
 var plotData=[];
-var spectrumData = [{x: [], y: []}];
+var spectrumData = [{x: [], y: [], showlegend: false}];
 var nr_of_receive_values;
 var nr_of_analog_channels = 30; // TODO 29 analog channels, 1 channel corresponds to spectrometer 
 var switchStates = Array.from({length:nr_of_analog_channels}).fill(0);
@@ -157,7 +157,8 @@ function preparePlot(){
         if (channel.index == spectrometer_channel){
             spectrumData = [{
                 x:channel.wavelengths,
-                y:channel.spectra
+                y:channel.spectra,
+                showlegend: false
             }]
             console.log("Spectrum Data: ", spectrumData)
             plotData.push({})
@@ -265,8 +266,6 @@ function preparePlot(){
         shapes: highlight_shapes,
     };
 
-    console.log("Spectrum layout: ", layout_spectrum)
-
     // generate Plot
     Plotly.newPlot("plot-spectrum-chart", spectrumData, layout_spectrum, {staticPlot:true});
 
@@ -330,7 +329,8 @@ socket.on('replay_finished',function(msg){
             channel.reset()
             spectrumData = [{
                 x: channel.wavelengths,
-                y: []
+                y: [],
+                showlegend: false
             }]
         } else {
             channel.fifoBuffer.reset()
@@ -574,12 +574,14 @@ function resetPlot(){
             ys = Array(data_spectrometer.length).fill(0.0)
             spectrumData = [{
                 x: channel.wavelengths,
-                y: []
+                y: [],
+                showlegend: false
             },{
                 mode: 'text',
                 x: data_spectrometer.xs,
                 y: ys,
-                text: data_spectrometer.labels
+                text: data_spectrometer.labels,
+                showlegend: false
             }]
         } else {
             channel.fifoBuffer.reset()
