@@ -95,8 +95,8 @@ let layout_orbital = {
 };
 
 data_spectrometer = {
-    xs: [738, 777, 407],
-    labels: ['Ar', 'O', 'W']
+    xs: [520, 352, 630, 700, 405, 293, 434, 777, 656, 820],
+    labels: ['Cr', 'Ni', 'Mo', 'Ar', 'Fe', 'Mn', 'W', 'O', 'H', 'N']
 }
 
 
@@ -304,9 +304,13 @@ socket.on('update_device_replay', function(msg) {
     ys = Array(data_spectrometer.length)
     for(let i=0; i<data_spectrometer.xs.length; i++){
         center = spectrumData[0].x.findIndex((element) => element > data_spectrometer.xs[i])
-        y_slice = dataForDataSet.slice(center - 40, center + 40)
+        y_slice = dataForDataSet.slice(center - 50, center + 50)
         y_max = Math.max(...y_slice)
-        ys[i] = 1.1 * y_max
+        ys[i] = y_max
+    }
+    y_offset = 0.1 * Math.max(...ys)
+    for(let i=0; i<ys.length; i++){
+        ys[i] = ys[i] + y_offset
     }
     spectrumData[1].y = ys
 
