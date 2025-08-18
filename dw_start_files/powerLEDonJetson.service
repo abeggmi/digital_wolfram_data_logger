@@ -1,0 +1,11 @@
+[Unit]
+Description=Power LED on
+After=multi-user.target
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/gpioset --mode=signal gpiochip0 51=1 52=1
+Restart=always
+
+[Install]
+WantedBy=multi-user.target

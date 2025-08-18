@@ -2,7 +2,7 @@
     "channel_configuration": "config/config.toml",
     "specification": "config/specification.toml",
     "technical_configuration": "config/technical.toml",
-    "upload_folder": "/hom/wolfram/Documents/replay_files",
+    "upload_folder": "/home/wolfram/Documents/replay_files",
     "database_string": "sqlite+pysqlite:///DW_Controller/database/database.db",
     "database_connection_pool": 50,
     "server_connection_pool": 5,

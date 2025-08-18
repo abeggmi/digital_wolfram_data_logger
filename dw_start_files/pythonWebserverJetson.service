@@ -1,0 +1,11 @@
+[Unit]
+Description=Start Python Webserver Jetson
+After=network-online.target
+
+[Service]
+Type=simple
+ExecStart=/home/wolfram/Documents/digital_wolfram_data_logger/venv/bin/python3 /home/wolfram/Documents/digital_wolfram_data_logger/dw_webserver/app.py
+WorkingDirectory=/home/wolfram/Documents/digital_wolfram_data_logger/dw_webserver
+
+[Install]
+WantedBy=multi-user.target
