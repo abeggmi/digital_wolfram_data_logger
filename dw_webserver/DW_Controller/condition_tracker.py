@@ -68,10 +68,10 @@ class ConditionTracker():
             print(f"ASQ changed from {self.conditions[-2]['ASQ']} to {self.conditions[-1]['ASQ']}")
             if (self.socketio != None):
                 if (self.conditions[-1]['ASQ']>0):
-                    if (self.conditions[-1]['ASQ']<= 0.15):
+                    if (self.conditions[-1]['ASQ']<= 0.085):
                         send_string = formatted_time + " " + "Good arc start detected (" + str(self.conditions[-1]['ASQ']) + ")"
                         self.socketio.emit('update_dashboard', {'data': send_string,'color':'#d7f2f3'}, namespace='/', to=self._connection_id)
-                    elif (self.conditions[-1]['ASQ']> 0.15):
+                    elif (self.conditions[-1]['ASQ']> 0.085):
                         send_string = formatted_time + " " + "Bad arc start detected (" + str(self.conditions[-1]['ASQ']) + ")"
                         self.socketio.emit('update_dashboard', {'data': send_string,'color':'#f1807e'}, namespace='/', to=self._connection_id)
                
