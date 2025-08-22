@@ -527,10 +527,9 @@ class Webserver:
         # Load Settings Page
         @self.socketio.on('set_config', namespace='/')
         @self.control_auth
-        def set_config(new_config, config_name):
-            
-            print("new config", new_config)
-            print("config name", config_name)   
+        def set_config(message):
+            new_config = message['config']
+            config_name = message['configName']
             
              # generate save path according to config_name and timestamp
             save_path = os.path.join(self.upload_folder, config_name + "_" + time.strftime("%Y%m%d-%H%M%S") + "_config.toml")
@@ -911,7 +910,10 @@ class Webserver:
                 else:
                     print("File created after ", target_date)
                     if (page_name == 'replay'):
-                        # legal_data, self.loggerConfig = self.replayMode.load_data(file_path)
+                        
+                        self.loggerConfig = replay_mode.loggerConfig
+                        legal_data = is_legal_data(file_path, self.loggerConfig)
+                        #legal_data, self.loggerConfig = self.replayMode.load_data(file_path)
                         if replay_buffer_thread is not None:
                             replay_mode.stop_buffered_load()
                             replay_buffer_thread.join()

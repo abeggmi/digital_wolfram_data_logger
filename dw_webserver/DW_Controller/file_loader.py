@@ -107,6 +107,7 @@ class FileBuffer():
         """
         #self.channel_container.resetBuffers()
         start_at_zero = True
+        timestamp_offset = 0
         if (interval_start is None and timestamp_start is None):
             interval_start = 0
             timestamp_start = -np.inf
@@ -171,11 +172,13 @@ class FileBuffer():
                         channel_data = self.file_pointer.read(nr_of_bytes)
 
                     if channel == 2:
-                        if interval_start <= index <= interval_end and timestamp_start <= timestamp <= timestamp_end:
+                        if timestamp_offset == 0:
+                            timestamp_offset = timestamp
+                        if interval_start <= index <= interval_end and timestamp_start <= timestamp - timestamp_offset <= timestamp_end:
                             storing = True
                             sync_timestamp = timestamp
                         else:
-                            if index > interval_end or timestamp > timestamp_end:
+                            if storing and (index > interval_end or timestamp - timestamp_offset > timestamp_end):
                                 storing = False
                                 reading = False
 

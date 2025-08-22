@@ -98,8 +98,12 @@ class ReplayThread():
                                 orb_loc = self.model.dw_algorithm.getLoc()
                                 
                             else:
-                                
-                                condition = self.model.evaluateData(self.voltage_data[self._index_condition],self.current_data[self._index_condition], self.toothrack_data[self._index_condition],self.z_axis_data[self._index_condition], self.ground_data[self._index_condition])                
+                                if len(self.ground_data) > self._index_condition:
+                                    ground_data = self.ground_data[self._index_condition]
+                                else:
+                                    ground_data = np.zeros_like(self.z_axis_data[self._index_condition])
+
+                                condition = self.model.evaluateData(self.voltage_data[self._index_condition],self.current_data[self._index_condition], self.toothrack_data[self._index_condition],self.z_axis_data[self._index_condition], ground_data)                
                             self._index_condition += 1
                         
                             self.conditionTracker.add_condition(condition)
@@ -119,7 +123,7 @@ class ReplayThread():
                             self.model.dw_algorithm.reset()
                             self.socketio.emit('replay_finished', {'data': 'success'}, namespace='/', to=self._target_connection)
                     except Exception as error:
-                        print("Error in replay algorithm: ", error)
+                        print("Error in replay algorithm: ", error, traceback.format_exc())
                         
                 # send localisation to frontend
                 if not self._flag_reset and (self.model.mode==1): # orbital mode
