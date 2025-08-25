@@ -903,7 +903,7 @@ class Webserver:
                 # distinguish file type according to date created
                 target_date = '2024-02-28'
                 # check date of file
-                if (file_created_before(file_path, target_date)):
+                if False:#(file_created_before(file_path, target_date)):
                     print("File created before ", target_date)
                     legal_data = replay_mode.load_data_old(file_path)
                     self.sensor='HKS'

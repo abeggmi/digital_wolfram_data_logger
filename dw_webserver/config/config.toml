@@ -33,7 +33,7 @@ range_upper = 10
 scale = 0.01384083044982698961937716262976
 offset = -170.76124567474048442906574394464
 fs = 40000
-resample_factor = 4
+resample_factor = 100
 active = 1
 axis = 0
 
@@ -46,7 +46,7 @@ range_upper = 10
 scale = -0.020512
 offset = 0
 fs = 40000
-resample_factor = 4
+resample_factor = 100
 active = 1
 axis = 1
 
