@@ -239,7 +239,7 @@ function preparePlot(){
                 y0: 0,
                 x1: data_spectrometer.xs[i] + 10,
                 y1: 1,
-                fillcolor: '#ff0000',
+                fillcolor: '#097479',
                 opacity: 0.2,
                 line: {
                     width: 0
@@ -462,8 +462,8 @@ socket.on('update_data_replay', function(msg) {
         if (switchStates[channel.index]==1 && channel.nr_of_values_per_interval && channel.index!=spectrometer_channel){ // TODO 29 corresponds to spectrometer which should not be plottet in this plot
              // extract correct data from msg and push it to fifoBuffer
              if (channel.fs>400 && resample_factor>1){
-                 const dataForDataSet = downsample(msg.data.slice(index_data,index_data+channel.nr_of_values_per_interval),resample_factor)
-                 channel.fifoBuffer.push(dataForDataSet);
+                const dataForDataSet = downsample(msg.data.slice(index_data,index_data+channel.nr_of_values_per_interval),resample_factor)
+                channel.fifoBuffer.push(dataForDataSet);
              }else{
                 if (channel.index==28){
                     const dataForDataSet = msg.data.slice(index_data,index_data+channel.nr_of_values_per_interval)
@@ -486,11 +486,11 @@ socket.on('update_data_replay', function(msg) {
                 }else{
                     const dataForDataSet = msg.data.slice(index_data,index_data+channel.nr_of_values_per_interval)
                     channel.fifoBuffer.push(dataForDataSet);
-
+                    
                      // assign plotData
                     plotData[channel.index].x = channel.timeVector;
                     plotData[channel.index].y = channel.fifoBuffer.toArray();
-        
+
                     // write textfield
                     let lastValue = plotData[channel.index].y[channel.nr_of_points-1];
                     var id = "textCH"+channel.index;
