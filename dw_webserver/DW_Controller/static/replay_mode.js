@@ -802,37 +802,28 @@ $(document).ready(function () {
             return
         }
 
-        if (button.textContent === "Start") {
-            button.textContent = "Pause";
-            if (measurement_restart == 1){
-                measurement_restart = 0;
-                resetAll();
-                resetPlot();
-                index = 0;
-            }
-        } else if (button.textContent === "Pause") {
-            button.textContent = "Start";
-
-            // make plot interactive
-            
-
-            Plotly.react('plot-chart',plotData,layout, {staticPlot:false});
-        }
-
-
-        // Retrieve and display the label (text content) of the button
-        var buttonLabel = button.textContent || button.innerText;
-
-        // var textfieldValue = $('#measurementName').val();
         socket.emit('btn_replay_start_click', (response) => {
             if (response.error) {
                 console.error('Error from server:', response.error);
                 alert(response.error);
             } else {
                 console.log(response)
+                if (response.is_running){
+                    button.textContent = "Pause";
+                    if (measurement_restart == 1){
+                        measurement_restart = 0;
+                        resetAll();
+                        resetPlot();
+                        index = 0;
+                    }
+                } else {
+                    button.textContent = "Start";
+                    // make plot interactive
+                    
+                    Plotly.react('plot-chart',plotData,layout, {staticPlot:false});
+                }
             }
         })
-    
     });
 
     $('#btnClearReplay').on('click', function () {

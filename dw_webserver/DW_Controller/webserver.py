@@ -851,14 +851,16 @@ class Webserver:
             if (replay_mode.isReplayRunning()):
                 replay_mode.stopReplay()
                 print("Button Replay Pause Clicked!")
-                return {'message': 'Button Replay Pause Clicked!'}
+                return {'message': 'Button Replay Pause Clicked!', 'is_running': False}
             if (not replay_mode.isReplayRunning()):
+                running_state = False
                 if self.data_loaded:
                     replay_mode.startReplay()
+                    running_state = True
                     print("Button Replay Start/Pause Clicked!")
                 else:
                     print("No data loaded")
-                return {'message': 'Button Replay Start Clicked!'}
+                return {'message': 'Button Replay Start Clicked!', 'is_running': running_state}
             
         # Replay Clear Button
         @self.socketio.on('btn_replay_clear_click', namespace='/')
