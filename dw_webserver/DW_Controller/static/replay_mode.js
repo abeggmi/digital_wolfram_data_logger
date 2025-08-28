@@ -819,9 +819,8 @@ $(document).ready(function () {
                 } else {
                     button.textContent = "Start";
                     // make plot interactive
-                    
-                    Plotly.react('plot-chart',plotData,layout, {staticPlot:false});
                 }
+                Plotly.react('plot-chart',plotData,layout, {staticPlot:response.is_running});
             }
         })
     });

@@ -8,6 +8,18 @@
 
  */
 
+window.addEventListener('orientationchange', (event) => {
+  let orientation = window.screen.orientation
+  if(orientation.angle % 180 == 90){
+    document.getElementById('body-portrait').style.display = 'none'
+    document.getElementById('body-landscape').style.display = 'block'
+    window.screen.orientation.lock(orientation.type)
+  } else if(orientation.angle % 180 == 0){
+    document.getElementById('body-portrait').style.display = 'block'
+    document.getElementById('body-landscape').style.display = 'none'
+  }
+})
+
 function checkSwitches(switchStates) {
   var idText = "textCH";   // Base ID for text field elements
   var i = 0;               // Loop index, not currently used but defined for potential extension
@@ -282,7 +294,8 @@ function relinquish_control() {
         alert(response.error);
     } else {
       document.getElementById('role-indicator').textContent = 'Observer'
-      document.getElementById('btn-control-request').style.display = 'inline-block'
+      document.getElementById('role-indicator').style.display = 'none'
+      document.getElementById('btn-control-request').style.display = 'none'
       document.getElementById('btn-control-relinquish').style.display = 'none'
       on_control_state_change(false)
     }

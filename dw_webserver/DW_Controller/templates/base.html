@@ -30,66 +30,74 @@
 		</div>
 		<a class="navbar-brand col-auto col-sm-1 col-md-1 col-lg-1 col-xl-1" href="#" style="color: #000; font-weight: bold;margin:4px">DIGITAL WOLFRAM </a>
 		<div class="role-editor ml-auto">
-			<span id="role-indicator">Observer</span>
-			<button type="button" class="btn btn-light" id="btn-control-request" onclick="request_control()">Request Control</button>
+			<span id="role-indicator" style="display: none;">Observer</span>
+			<button type="button" class="btn btn-light hidden" id="btn-control-request" style="display: none;" onclick="request_control()">Request Control</button>
 			<button type="button" class="btn btn-light hidden" id="btn-control-relinquish" style="display: none;" onclick="relinquish_control()">Relinquish Control</button>
 		</div>
 	</nav>
+	<div id="body-portrait" style="display: none;">
+		<h1>Rotate Phone to horizontal position!</h1>
+	</div>
+	<div id="body-landscape">
+		<div class="container-fluid">
+			
+			<div class="row">
 
-	<div class="container-fluid">
-		<div class="row">
-
-			<div class="col-auto col-sm-1 col-md-1 col-lg-1 col-xl-1 px-sm-2 px-0 text-white custom-background">
-				<div class="flex-column align-items-center align-items-sm-start px-0 pt-2 text-white min-vh-100 w-100">
-					<ul class="sticky-top nav nav-pills flex-column mb-sm-auto mb-0 align-items-center align-items-sm-start"
-						id="menu">
-						<li class="nav-item">
-							<a class="nav-link align-middle px-0" href="{{ url_for('index') }}">
-								<i class="fas fa-home"></i> <span class="ms-1 d-none d-lg-inline">Home</span>
-							</a>
-						</li>
-						<li class="nav-item">
-							<a class="nav-link align-middle px-0" href="{{ url_for('plot') }}">
-								<i class="fas fa-chart-bar"></i> <span class="ms-1 d-none d-lg-inline">Live View</span>
-							</a>
-						</li>
-						<li class="nav-item">
-							<a class="nav-link align-middle px-0" href="{{ url_for('replay') }}">
-								<i class="fas fa-chart-bar"></i> <span class="ms-1 d-none d-lg-inline">Replay</span>
-							</a>
-						</li>
-						<li class="nav-item">
-							<a class="nav-link align-middle px-0" href="{{ url_for('overview') }}">
-								<i class="fas fa-chart-bar"></i> <span class="ms-1 d-none d-lg-inline">Overview</span>
-							</a>
-						</li>
-						<li class="nav-item">
-							<a class="nav-link align-middle px-0" href="{{ url_for('specifications') }}">
-								<i class="fas fa-sliders-h"></i> <span class="ms-1 d-none d-lg-inline">Specifications</span>
-							</a>
-						</li>
-						<li class="nav-item">
-							<a class="nav-link align-middle px-0" href="{{ url_for('settings') }}">
-								<i class="fas fa-cogs"></i> <span class="ms-1 d-none d-lg-inline">Settings</span>
-							</a>
-						</li>
-						<li class="nav-item">
-							<a class="nav-link align-middle px-0" href="{{ url_for('file_transfer') }}">
-								<i class="fa-regular fa-file"></i> <span class="ms-1 d-none d-lg-inline">File Transfer</span>
-							</a>
-						</li>
-						<li class="nav-item">
-							<a class="nav-link align-middle px-0" href="{{ url_for('maintenance') }}">
-								<i class="fa-regular fa-clipboard-list"></i> <span class="ms-1 d-none d-lg-inline">Maintenance</span>
-							</a>
-						</li>
-					</ul>
+				<div class="col-auto col-sm-1 col-md-1 col-lg-1 col-xl-1 px-sm-2 px-0 text-white custom-background">
+					<div class="flex-column align-items-center align-items-sm-start px-0 pt-2 text-white min-vh-100 w-100">
+						<ul class="sticky-top nav nav-pills flex-column mb-sm-auto mb-0 align-items-center align-items-sm-start"
+							id="menu">
+							<li class="nav-item">
+								<a class="nav-link align-middle px-0" href="{{ url_for('index') }}">
+									<i class="fas fa-home"></i> <span class="ms-1 d-none d-lg-inline">Home</span>
+								</a>
+							</li>
+							<li class="nav-item">
+								<a class="nav-link align-middle px-0" href="{{ url_for('plot') }}">
+									<i class="fas fa-chart-bar"></i> <span class="ms-1 d-none d-lg-inline">Live View</span>
+								</a>
+							</li>
+							<li class="nav-item">
+								<a class="nav-link align-middle px-0" href="{{ url_for('replay') }}">
+									<i class="fas fa-chart-bar"></i> <span class="ms-1 d-none d-lg-inline">Replay</span>
+								</a>
+							</li>
+							<li class="nav-item">
+								<a class="nav-link align-middle px-0" href="{{ url_for('overview') }}">
+									<i class="fas fa-chart-bar"></i> <span class="ms-1 d-none d-lg-inline">Overview</span>
+								</a>
+							</li>
+							<li class="nav-item">
+								<a class="nav-link align-middle px-0" href="{{ url_for('specifications') }}">
+									<i class="fas fa-sliders-h"></i> <span class="ms-1 d-none d-lg-inline">Specifications</span>
+								</a>
+							</li>
+							<li class="nav-item">
+								<a class="nav-link align-middle px-0" href="{{ url_for('settings') }}">
+									<i class="fas fa-cogs"></i> <span class="ms-1 d-none d-lg-inline">Settings</span>
+								</a>
+							</li>
+							<li class="nav-item">
+								<a class="nav-link align-middle px-0" href="{{ url_for('file_transfer') }}">
+									<i class="fa-regular fa-file"></i> <span class="ms-1 d-none d-lg-inline">File Transfer</span>
+								</a>
+							</li>
+							<li class="nav-item">
+								<a class="nav-link align-middle px-0" href="{{ url_for('maintenance') }}">
+									<i class="fa-regular fa-clipboard-list"></i> <span class="ms-1 d-none d-lg-inline">Maintenance</span>
+								</a>
+							</li>
+						</ul>
+					</div>
 				</div>
-			</div>
-			<div class="col-auto col-sm-11 col-md-11 col-lg-11 col-xl-11 py-3">
-				{% block body %} {% endblock %}
-			</div>
+				<div class="col-auto col-sm-11 col-md-11 col-lg-11 col-xl-11 py-3">
+					<div id="watermark">
+						<p>&copy;Wolfram Industrie 2025</p>
+					</div>
+					{% block body %} {% endblock %}
+				</div>
 
+			</div>
 		</div>
 	</div>
 
