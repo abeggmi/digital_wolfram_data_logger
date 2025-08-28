@@ -49,7 +49,7 @@ input[readonly] {
 }
 
 .sticky-top {
-  top: 90px;
+  top: 65px;
 }
 
 input[type="checkbox"]:checked {
