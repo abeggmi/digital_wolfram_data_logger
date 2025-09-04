@@ -7,8 +7,7 @@
  * Classes: 
 
  */
-
-window.addEventListener('orientationchange', (event) => {
+function setOrientationContent() {
   let orientation = window.screen.orientation
   if(orientation.angle % 180 == 90){
     document.getElementById('body-portrait').style.display = 'none'
@@ -18,7 +17,10 @@ window.addEventListener('orientationchange', (event) => {
     document.getElementById('body-portrait').style.display = 'block'
     document.getElementById('body-landscape').style.display = 'none'
   }
-})
+}
+
+window.addEventListener('orientationchange', () => {setOrientationContent()})
+document.addEventListener("DOMContentLoaded", () => {setOrientationContent()})
 
 function checkSwitches(switchStates) {
   var idText = "textCH";   // Base ID for text field elements
