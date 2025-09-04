@@ -7,6 +7,14 @@ socket.on('update_data', function(msg) {
 socket.on('update_connections', function(msg) {
     const client_list = document.getElementById('client-list')
     client_list.innerHTML = ''
+
+    var h3 = document.createElement('h3')
+    h3.textContent = 'Clients'
+    client_list.appendChild(h3)
+    
+    var ul = document.createElement('ul')
+    client_list.appendChild(ul)
+
     for (const [key, value] of Object.entries(msg)){
         if(value.show){
             var li = document.createElement('li')
@@ -23,7 +31,7 @@ socket.on('update_connections', function(msg) {
             li_row.appendChild(li_span)
             li_row.appendChild(li_button)
             li.appendChild(li_row)
-            client_list.appendChild(li)
+            ul.appendChild(li)
         }
     }
 })

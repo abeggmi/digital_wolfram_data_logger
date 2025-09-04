@@ -261,13 +261,13 @@ function socket_connect() {
   })
 
   socket.on('close_connection', () => {
-    alert("Connection closed by the server.")
-    window.location.replace('error')
+    alert("Connection closed by Digital Wolfram.")
+    window.location.replace('farewell')
   })
 
   socket.on('connection_refused', () => {
-    alert("Connection refused by the server.")
-    window.location.replace('error')
+    alert("No free connections to Digital Wolfram")
+    window.location.replace('timeout')
   })
   
   on_control_state_change(false)  // disable all elements that should not be available per default

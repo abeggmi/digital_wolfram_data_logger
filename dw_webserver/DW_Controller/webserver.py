@@ -185,9 +185,13 @@ class Webserver:
         def index():
             return render_template('index.html')
         
-        @self.app.route('/error')
+        @self.app.route('/farewell')
         def error():
-            return render_template('error_page.html')
+            return render_template('farewell.html')
+        
+        @self.app.route('/timeout')
+        def timeout():
+            return render_template('timeout.html')
 
         @self.app.route('/plot')
         def plot():
