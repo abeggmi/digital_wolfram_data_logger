@@ -59,7 +59,7 @@ class ReplayThread():
         self._next_spectrometer_index = 0
         self.index_oxygen=0
         self._index_condition = 0
-        self.replay_speed = 0.25
+        self.replay_speed = 1.0
         
         
         
