@@ -9,11 +9,11 @@
  */
 function setOrientationContent() {
   let orientation = window.screen.orientation
-  if(orientation.angle % 180 == 90){
+  if(orientation.type.includes('landscape')){
     document.getElementById('body-portrait').style.display = 'none'
     document.getElementById('body-landscape').style.display = 'block'
     window.screen.orientation.lock(orientation.type)
-  } else if(orientation.angle % 180 == 0){
+  } else {
     document.getElementById('body-portrait').style.display = 'block'
     document.getElementById('body-landscape').style.display = 'none'
   }
