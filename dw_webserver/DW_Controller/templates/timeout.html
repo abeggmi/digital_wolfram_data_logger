@@ -1,0 +1,31 @@
+<head>
+	<meta charset="UTF-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1.0">
+	<link rel="stylesheet" href="{{ url_for('static', filename='bootstrap.min.css') }}">
+	<link rel="stylesheet" href="{{ url_for('static', filename='all.min.css') }}">
+	<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+	<link rel="stylesheet" href="{{ url_for('static', filename='fontawesome/css/fontawesome.css') }}">
+	<link rel="stylesheet" href="{{ url_for('static', filename='fontawesome/css/brands.css') }}">
+	<link rel="stylesheet" href="{{ url_for('static', filename='fontawesome/css/solid.css') }}">
+	<script src="{{ url_for('static', filename='jquery-3.6.4.min.js') }}"></script>
+	<script src="{{ url_for('static', filename='bootstrap.min.js') }}"></script>
+	<script src="{{ url_for('static', filename='popper.min.js') }}"></script>
+
+	<title>Please wait | Digital Wolfram</title>
+	<link rel="icon" type="image/x-icon" sizes="16x16" href="/static/img/Logo 16x16.png">
+	<link rel="icon" type="image/x-icon" href="/static/img/Logo 32x32.png">
+</head>
+<body>
+    <nav class="navbar navbar-expand-lg navbar-dark custom-navbar fixed-top" style="padding: 0px;">
+		<!-- <a class="navbar-brand" href="#">Digital Wolfram</a>-->
+		<div class="navbar-brand col-auto col-sm-1 col-md-1 col-lg-1 col-xl-1 text-white custom-background; text-center">
+			<img src="static/img/logo.png" class="img-fluid" alt="Responsive image"
+				style="max-height: 65px; text-align: center">
+		</div>
+		<a class="navbar-brand col-auto col-sm-1 col-md-1 col-lg-1 col-xl-1" href="{{ url_for('index') }}" style="color: #000; font-weight: bold;margin:4px">DIGITAL WOLFRAM </a>
+    </nav>
+
+    <div>
+        <h1>Please wait a moment, we will free up a connetion for you.</h1>
+    </div>
+</body>
