@@ -5,7 +5,6 @@ from flask_socketio import SocketIO, emit
 import eventlet
 from DW_Controller.load_data import ChannelDataContainer
 from DW_Controller.condition_tracker import ConditionTracker
-from DW_Model.dw_model import DWModel
 import socket
 import numpy as np
 import scipy.signal as signal

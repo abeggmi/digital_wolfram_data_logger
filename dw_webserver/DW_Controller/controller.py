@@ -1,5 +1,4 @@
 from DW_Controller.webserver import SocketApp
-from DW_Model.dw_model import DWModel
 
 class DWController:
     def __init__(self, upload_folder,model, config, spec):

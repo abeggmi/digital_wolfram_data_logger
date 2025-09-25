@@ -6,7 +6,7 @@ import json
 import os.path
 import shutil
 
-from DW_Model.dw_model import DWModel
+from DW_Model.dw_session_controller import DWSessionController
 from DW_Controller.controller import DWController
 import toml
 
@@ -32,7 +32,7 @@ if __name__ == '__main__':
         tech = toml.load(f)
 
     # create model
-    model = DWModel(config, spec, tech)
+    model = DWSessionController(config, spec, tech)
     
     #create controller
     controller = DWController(upload_folder,model,config,spec)

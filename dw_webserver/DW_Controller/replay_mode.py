@@ -4,6 +4,7 @@ from threading import Event
 import time 
 from flask import Flask, render_template, jsonify, request
 from flask_socketio import SocketIO, emit
+import traceback
 
 # from DW_Model.model import DWModel
 from DW_Controller.condition_tracker import ConditionTracker
@@ -98,7 +99,7 @@ class ReplayThread():
                             print("condition for time: ", self.index*0.05, " : ", condition)
                             print("=====================================")
                     except Exception as error:
-                        print("Error in replay algorithm: ", error)
+                        print("Error in replay algorithm: ", traceback.format_exc())
                         
                 # send localisation to frontend
                 if not self._flag_reset and (self.model.mode==1): # orbital mode
