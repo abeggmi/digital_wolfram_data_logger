@@ -99,11 +99,18 @@ class FileBuffer():
                 self.file_pointer.close()
             self.file_pointer = open(file, 'rb')
 
-    def load_segment(self, interval_start: int=None, interval_end: int=None, timestamp_start: int=None, timestamp_end: int=None):
+    def load_segment(self, interval_start: int=None, interval_end: int=None, timestamp_start: int=None, timestamp_end: int=None, timestamp_absolute=True):
         """
         Read an interval between boundaries defined by either timestamps of byte indices.
         Starts reading at the higher of interval_start and timestamp_start and reads until the lower of interval_end and timestamp_end.
         If none of the borders for the interval are set, that limit is not applied.
+
+        Params:
+            interval_start (int):       Starting chunk index of interval to load, loads at later of this or timestamp_start
+            interval_end (int):         Stop chunk index of interval to load, stops at earlier of this or timestamp_end
+            timestamp_start (int):      Starting timestamp to load segment from, loads at later of this or interval_start
+            timestamp_end (int):        Stop timestamp of segment to load, stops at either this or interval_end
+            timestamp_absolute (bool):  Flags to signify end timestamp referring to absolute value or distance from first timestamp of segment
         """
         #self.channel_container.resetBuffers()
         start_at_zero = True
@@ -171,6 +178,8 @@ class FileBuffer():
                         channel_data = self.file_pointer.read(nr_of_bytes)
 
                     if channel == 2:
+                        if not timestamp_absolute and not storing:
+                            timestamp_end = timestamp + timestamp_end
                         if interval_start <= index <= interval_end and timestamp_start <= timestamp <= timestamp_end:
                             storing = True
                             sync_timestamp = timestamp

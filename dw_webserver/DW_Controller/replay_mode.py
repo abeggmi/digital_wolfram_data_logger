@@ -119,7 +119,7 @@ class ReplayThread():
                             self.model.dw_algorithm.reset()
                             self.socketio.emit('replay_finished', {'data': 'success'}, namespace='/', to=self._target_connection)
                     except Exception as error:
-                        print("Error in replay algorithm: ", error)
+                        print("Error in replay algorithm: ", traceback.format_exc())
                         
                 # send localisation to frontend
                 if not self._flag_reset and (self.model.mode==1): # orbital mode
@@ -184,7 +184,7 @@ class ReplayThread():
                                 send_data = np.float32(self.channelDataContainer.channels[29].spectra.pop(0))
                                 self.socketio.emit('update_device_replay', {'data': send_data.tolist(), 'device': "Spectrometer"}, namespace='/', to=self._target_connection)
                                 self._next_spectrometer_index += 1
-                        if sync_timestamp is not None and self._buffer_end - self._overstep_buffer < sync_timestamp:  # less than 1 s remaining in buffer
+                        if len(self.channelDataContainer.channels[2].timestamps) > 2 * self.index and self._buffer_end - self._overstep_buffer < self.channelDataContainer.channels[2].timestamps[2*self.index]:  # less than 1 s remaining in buffer
                             self._load_buffering.set()
                         
                      # append movement and arc length data to send buffer
@@ -308,10 +308,12 @@ class ReplayThread():
         self._load_buffering.set()
         self.file_loader.set_file(file_path)
         self.previous_segment_range = [None, None]
+        first_load = True
         while not self._stop_load.is_set():
             self._load_buffering.wait()
             self._buffer_end = self._buffer_end + self._buffer_step_size
-            self.previous_segment_range = self.file_loader.load_segment(interval_start=self.previous_segment_range[1], timestamp_end=self._buffer_end)
+            self.previous_segment_range = self.file_loader.load_segment(interval_start=self.previous_segment_range[1], timestamp_end=self._buffer_end, timestamp_absolute = not first_load)
+            first_load = False
 
             ch = self.loggerConfig.channels[2]
             self.voltage_data= np.float32(self.channelDataContainer.channels[2].data)*ch.scale+ch.offset
