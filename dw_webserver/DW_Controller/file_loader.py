@@ -1,43 +1,8 @@
 import numpy as np
 from numba import njit
-from DW_Controller.load_data import ChannelDataContainer
+from DW_Controller.load_data import ChannelDataContainer, parse_spectrum
 
 class FileBuffer():
-
-    @staticmethod
-    def parse_spectrum(data):
-        length_spectrum = 4551
-        """Extract spectrum data from UDP packet."""
-        index = 0
-
-        # # Parse channel number (1 byte)
-        # channel_nr = data[index]
-        # index += 1
-        # # print(f"Channel: {channel_nr}")
-
-        # nr_of_values = bytes_to_int(data,index)
-        # index += 2
-
-        # Parse timestamp (4 bytes)
-        timestamp = int.from_bytes(data[index:index + 4], byteorder='little', signed=False)
-        index += 4
-
-        # Parse spectrum (4551 floats, 4 bytes each)
-        spectrum = np.frombuffer(data[index:index + length_spectrum * 4], dtype=np.float32, count=length_spectrum)
-        index += length_spectrum * 4
-
-        # Parse monitor track values (50 floats)
-        n_mon_tracks = 50
-        mon_track_values = np.frombuffer(data[index:index + n_mon_tracks * 4], dtype=np.float32, count=n_mon_tracks)
-        index += n_mon_tracks * 4
-
-        # Parse number of monitor tracks (4 bytes, integer)
-        n_mon_tracks = int.from_bytes(data[index:index + 4], byteorder='little', signed=False)
-        index += 4
-
-        # print(f"Received {index} bytes")
-        
-        return {"timestamp": timestamp, "spectrum": spectrum, "mon_track_values": mon_track_values}
 
     @staticmethod
     @njit
@@ -72,6 +37,7 @@ class FileBuffer():
     def __init__(self):
         self.file = ''
         self.file_pointer = None
+        self.loading_done = False
         self.interval_indices = [0, 0]
         self.interval_timestamps = [0, 0]
 
@@ -98,8 +64,9 @@ class FileBuffer():
             if self.file_pointer is not None:
                 self.file_pointer.close()
             self.file_pointer = open(file, 'rb')
+            self.loading_done = False
 
-    def load_segment(self, interval_start: int=None, interval_end: int=None, timestamp_start: int=None, timestamp_end: int=None):
+    def load_segment(self, interval_start: int=None, interval_end: int=None, timestamp_start: int=None, timestamp_end: int=None, relative_time: bool=False):
         """
         Read an interval between boundaries defined by either timestamps of byte indices.
         Starts reading at the higher of interval_start and timestamp_start and reads until the lower of interval_end and timestamp_end.
@@ -107,7 +74,6 @@ class FileBuffer():
         """
         #self.channel_container.resetBuffers()
         start_at_zero = True
-        timestamp_offset = 0
         if (interval_start is None and timestamp_start is None):
             interval_start = 0
             timestamp_start = -np.inf
@@ -146,9 +112,12 @@ class FileBuffer():
 
                 channel = self.file_pointer.read(1)
                 if channel == b'':  # EOF
+                    print("Stop reading, EOF encountered")
                     reading = False
+                    self.loading_done = True
                 else:
                     channel = int.from_bytes(channel)
+                    print("Reading channel ", channel)
 
                     if channel==17:
                         channel = 28
@@ -171,20 +140,20 @@ class FileBuffer():
                     if channel <= 16 or channel in [28, 29]:
                         channel_data = self.file_pointer.read(nr_of_bytes)
 
-                    if channel == 2:
-                        if timestamp_offset == 0:
-                            timestamp_offset = timestamp
-                        if interval_start <= index <= interval_end and timestamp_start <= timestamp - timestamp_offset <= timestamp_end:
+                    if channel == 0:
+                        if relative_time and timestamp_start <= 0:
+                            timestamp_end = timestamp_end + timestamp
+                        if interval_start <= index <= interval_end and timestamp_start <= timestamp <= timestamp_end:
                             storing = True
                             sync_timestamp = timestamp
                         else:
-                            if storing and (index > interval_end or timestamp - timestamp_offset > timestamp_end):
+                            if index > interval_end or timestamp > timestamp_end:
                                 storing = False
                                 reading = False
 
                     if storing:
                         if channel == 29:
-                            spectrum_data = self.parse_spectrum(channel_data)
+                            spectrum_data = parse_spectrum(channel_data)
                             self.channel_container.channels[channel].appendData(spectrum_data['spectrum'])
                             self.channel_container.channels[channel].appendTimestamp(spectrum_data['timestamp'])
                             self.channel_container.channels[channel].appendSyncTimestamp(sync_timestamp)

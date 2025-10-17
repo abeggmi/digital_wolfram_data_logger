@@ -1,9 +1,6 @@
 import traceback
 from threading import Event
 import time 
-from flask import Flask, render_template, jsonify, request
-from flask_socketio import SocketIO, emit
-from collections import deque
 
 # from DW_Model.model import DWSessionController
 from DW_Controller.condition_tracker import ConditionTracker
@@ -59,7 +56,7 @@ class ReplayThread():
         self._next_spectrometer_index = 0
         self.index_oxygen=0
         self._index_condition = 0
-        self.replay_speed = 1.0
+        self.replay_speed = 0.25
         
         
         
@@ -80,50 +77,50 @@ class ReplayThread():
                 timestamp_current = 0
                 
                 # Apply Algorithm to Data Chunks
-                for i in range(2):
-                    #offset = self.index*2000+i*1000 # HARDCODED!!
-                    #offset_400hz = self.index*20+i*10 # HARDCODED!!
+                #offset = self.index*2000+i*1000 # HARDCODED!!
+                #offset_400hz = self.index*20+i*10 # HARDCODED!!
+                
+                # offset = self.index*self.channelDataContainer.channel_num_values[2]/2*self.resample_factor+i*self.channelDataContainer.channel_num_values[2]
+                try:
+                    if self._index_condition < len(self.voltage_data):
                     
-                    # offset = self.index*self.channelDataContainer.channel_num_values[2]/2*self.resample_factor+i*self.channelDataContainer.channel_num_values[2]
-                    try:
-                        if self._index_condition < len(self.voltage_data):
+                        if (self.model.mode==1):
                         
-                            if (self.model.mode==1):
                             
-                                
-                                # run algo
-                                condition = self.model.evaluateData(self.voltage_data[self._index_condition],self.current_data[self._index_condition],toothrack_data=None,z_axis_data=None,ground_data=None,motor_voltage=self.motor_voltage[self._index_condition],endswitch=self.endswitch[self._index_condition],tacho_data=self.tacho_data[self._index_condition])
-                            
-                                # get localisation
-                                orb_loc = self.model.dw_algorithm.getLoc()
-                                
-                            else:
-                                if len(self.ground_data) > self._index_condition:
-                                    ground_data = self.ground_data[self._index_condition]
-                                else:
-                                    ground_data = np.zeros_like(self.z_axis_data[self._index_condition])
-
-                                condition = self.model.evaluateData(self.voltage_data[self._index_condition],self.current_data[self._index_condition], self.toothrack_data[self._index_condition],self.z_axis_data[self._index_condition], ground_data)                
-                            self._index_condition += 1
+                            # run algo
+                            condition = self.model.evaluateData(self.voltage_data[self._index_condition],self.current_data[self._index_condition],toothrack_data=None,z_axis_data=None,ground_data=None,motor_voltage=self.motor_voltage[self._index_condition],endswitch=self.endswitch[self._index_condition],tacho_data=self.tacho_data[self._index_condition])
                         
-                            self.conditionTracker.add_condition(condition)
-                            flag =self. conditionTracker.check_condition_changed()
-                            if (flag):
-                                print("condition for time: ", self.index*0.05, " : ", condition)
-                                print("=====================================")
+                            # get localisation
+                            orb_loc = self.model.dw_algorithm.getLoc()
+                            
                         else:
-                            print("STOP REPLAY !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!")
-                            self.index = 0
-                            self._next_spectrometer_index = 0
-                            self._replay_running.clear()
-                            print("Dataset finished, stopping replay mode")
-                            print("model ocal list: ", self.model.dw_stats.ocal_list)
+                            voltage_data = self.voltage_data[self._index_condition] if len(self.voltage_data) > 0 else None 
+                            current_data = self.current_data[self._index_condition] if len(self.current_data) > 0 else None 
+                            toothrack_data = self.toothrack_data[self._index_condition] if len(self.toothrack_data) > 0 else None
+                            z_axis_data = self.z_axis_data[self._index_condition] if len(self.z_axis_data) > 0 else None 
+                            ground_data = self.ground_data[self._index_condition] if len(self.ground_data) > 0 else None 
                             
-                            # reset dw_aglorithm
-                            self.model.dw_algorithm.reset()
-                            self.socketio.emit('replay_finished', {'data': 'success'}, namespace='/', to=self._target_connection)
-                    except Exception as error:
-                        print("Error in replay algorithm: ", error, traceback.format_exc())
+                            condition = self.model.evaluateData(voltage_data,current_data, toothrack_data, z_axis_data, ground_data)                
+                        self._index_condition += 1
+                    
+                        self.conditionTracker.add_condition(condition)
+                        flag =self. conditionTracker.check_condition_changed()
+                        if (flag):
+                            print("condition for time: ", self.index*0.05, " : ", condition)
+                            print("=====================================")
+                    else:
+                        print("STOP REPLAY !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!")
+                        self.index = 0
+                        self._next_spectrometer_index = 0
+                        self._replay_running.clear()
+                        print("Dataset finished, stopping replay mode")
+                        print("model ocal list: ", self.model.dw_stats.ocal_list)
+                        
+                        # reset dw_aglorithm
+                        self.model.dw_algorithm.reset()
+                        self.socketio.emit('replay_finished', {'data': 'success'}, namespace='/', to=self._target_connection)
+                except Exception as error:
+                    print("Error in replay algorithm: ", error, traceback.format_exc())
                         
                 # send localisation to frontend
                 if not self._flag_reset and (self.model.mode==1): # orbital mode
@@ -143,8 +140,8 @@ class ReplayThread():
                         # get nr of values that are posted in one round for this channel (0.05 is the send interval)
                         nr_of_values_ch= np.int32(np.round(0.05*ch.fs/ch.resample_factor,0))
                         
-                        if (len(self.channelDataContainer.channels[ch_index].timestamps)>2*self.index and ch_index<28):
-                            timestamp_of_channels.append(self.channelDataContainer.channels[ch_index].timestamps[2*self.index])
+                        if (len(self.channelDataContainer.channels[ch_index].timestamps)>self.index and ch_index<28):
+                            timestamp_of_channels.append(self.channelDataContainer.channels[ch_index].timestamps[self.index])
 
                             
                         if (ch_index==28):
@@ -174,7 +171,7 @@ class ReplayThread():
                         if (nr_of_values_ch>0 and ch_index<28 and len(self.channelDataContainer.channels[ch_index].data) > 1):
                             
                             # transform and downsample data as required
-                            channel_data = np.array([np.float32(self.channelDataContainer.channels[ch_index].data.pop(0)), np.float32(self.channelDataContainer.channels[ch_index].data.pop(0))]).reshape(-1)*ch.scale+ch.offset
+                            channel_data = np.array(np.float32(self.channelDataContainer.channels[ch_index].data.pop(0))).reshape(-1)*ch.scale+ch.offset
                             if (ch.resample_factor>1):
                                 data_tmp = signal.decimate(channel_data, ch.resample_factor)
                             else:
@@ -184,7 +181,7 @@ class ReplayThread():
                         # print(f"channel {ch_index}, len send data {len(send_buffer)}")
                         if not self._flag_reset and self._next_spectrometer_index < len(self.channelDataContainer.channels[29].sync_timestamps):
                             sync_timestamp = self.channelDataContainer.channels[29].sync_timestamps[self._next_spectrometer_index]
-                            if len(self.channelDataContainer.channels[29].spectra) > 0 and sync_timestamp <= self.channelDataContainer.channels[2].timestamps[2*self.index]:
+                            if len(self.channelDataContainer.channels[29].spectra) > 0 and sync_timestamp <= self.channelDataContainer.channels[0].timestamps[self.index]:
                                 send_data = np.float32(self.channelDataContainer.channels[29].spectra.pop(0))
                                 self.socketio.emit('update_device_replay', {'data': send_data.tolist(), 'device': "Spectrometer"}, namespace='/', to=self._target_connection)
                                 self._next_spectrometer_index += 1
@@ -192,7 +189,7 @@ class ReplayThread():
                             self._load_buffering.set()
                         
                      # append movement and arc length data to send buffer
-                    if self.model.mode == 0:
+                    if self.model.mode == 0 and condition is not None:
                         # add position status
                         send_buffer.append(self.model.dw_algorithm.position_status)
                         send_buffer.append(self.model.dw_algorithm.velocity_status)
@@ -266,7 +263,7 @@ class ReplayThread():
                 eventlet.sleep(0.04*1/self.replay_speed)
  
                 
-            eventlet.sleep(0.1) # to ensure yielding of the thread
+            eventlet.sleep(0.05) # to ensure yielding of the thread
             if self._flag_reset:
                 self._flag_reset = False
                 self.reset()
@@ -308,19 +305,21 @@ class ReplayThread():
     def load_data_buffered(self, file_path):
         self.clearReplay()
         self._stop_load.clear()
+        is_first_segment = True
         self._buffer_end = 0
         self._load_buffering.set()
         self.file_loader.set_file(file_path)
         self.previous_segment_range = [None, None]
-        while not self._stop_load.is_set():
+        while not self._stop_load.is_set() and not self.file_loader.loading_done:
             self._load_buffering.wait()
             self._buffer_end = self._buffer_end + self._buffer_step_size
-            self.previous_segment_range = self.file_loader.load_segment(interval_start=self.previous_segment_range[1], timestamp_end=self._buffer_end)
+            self.previous_segment_range = self.file_loader.load_segment(interval_start=self.previous_segment_range[1], timestamp_end=self._buffer_end, relative_time=is_first_segment)
+            is_first_segment = False
 
-            ch = self.loggerConfig.channels[2]
-            self.voltage_data= np.float32(self.channelDataContainer.channels[2].data)*ch.scale+ch.offset
-            ch = self.loggerConfig.channels[3]
-            self.current_data =np.float32(self.channelDataContainer.channels[3].data)*ch.scale+ch.offset
+            ch = self.loggerConfig.channels[0]
+            self.voltage_data= np.float32(self.channelDataContainer.channels[0].data)*ch.scale+ch.offset
+            ch = self.loggerConfig.channels[1]
+            self.current_data =np.float32(self.channelDataContainer.channels[1].data)*ch.scale+ch.offset
             if (self.model.mode==1):
                 ch = self.loggerConfig.channels[15]
                 self.tacho_data = np.float32(self.channelDataContainer.channels[15].data)*ch.scale+ch.offset

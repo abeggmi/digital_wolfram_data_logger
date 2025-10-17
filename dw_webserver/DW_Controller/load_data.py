@@ -8,7 +8,7 @@ import platform
 from numba import njit
 from DW_Controller.logger_config import LoggerConfig, ChannelConfig
 
-def parse_spectrum(data):
+def parse_spectrum_old(data):
     length_spectrum = 4551
     """Extract spectrum data from UDP packet."""
     index = 0
@@ -41,6 +41,15 @@ def parse_spectrum(data):
     # print(f"Received {index} bytes")
     
     return {"timestamp": timestamp, "spectrum": spectrum, "mon_track_values": mon_track_values}
+
+def parse_spectrum(data):
+    index = 0
+    length_spectrum = 4551
+
+    spectrum = np.frombuffer(data[index:index + length_spectrum * 4], dtype=np.float32, count=length_spectrum)
+    index += length_spectrum * 4
+
+    return {"timestamp": 0, "spectrum": spectrum, "mon_track_values": 0}
 
 def bytes_to_int(data, i):
     # Extract two bytes from the data starting at index i
@@ -270,6 +279,7 @@ class ChannelDataContainer():
             
             # get number of values
             nr_of_values = bytes_to_int(data,index)
+            print(f"Channel: {channel}, nr_of_values: {nr_of_values}")
             # print("nr of values :", nr_of_values)
             # print(len(self.channel_num_values))
             
@@ -494,7 +504,7 @@ def file_created_before(file_path, target_date):
         print(f"Error: {e}")
         return False
     
-def is_legal_data(file_path, logger_config, old_file=False):
+def is_legal_data(file_path, old_file=False):
     is_legal = True
     reading = True
     with open(file_path,"rb") as file:
@@ -511,7 +521,6 @@ def is_legal_data(file_path, logger_config, old_file=False):
                     if not (((diff >= 245) & (diff <= 255))|(diff==0)):
                         is_legal = False
                         reading = False
-                previous_timestamp = timestamp
         else:
             previous_timestamps = {}
             while reading:
@@ -521,12 +530,10 @@ def is_legal_data(file_path, logger_config, old_file=False):
                 else:
                     channel = int.from_bytes(channel, byteorder='little', signed=False)
                     nr_of_values = bytes_to_int(file.read(2), 0)
-                    nr_of_bytes = nr_of_values
                     if channel < 16 or channel == 28:
-                        nr_of_bytes = 2 * nr_of_values
-
+                        nr_of_values *= 2
                     timestamp = int.from_bytes(file.read(4), byteorder='little', signed=False)
-                    _ = file.read(nr_of_bytes)  # channel data, ignored
+                    _ = file.read(nr_of_values)  # channel data, ignored
                     
                     prev = previous_timestamps.get(channel, -1)
                     if prev >= 0:
@@ -537,23 +544,9 @@ def is_legal_data(file_path, logger_config, old_file=False):
                             lower_bound = 150
                             upper_bound = 350
                         diff = timestamp - prev
-
-                        channel_config = logger_config.channels[channel]
-                        if (channel==28):
-                            channel_config.fs = (np.round(10000./diff*nr_of_values,0))
-                        elif channel == 29:
-                            channel_config.fs = 0
-                        else:    
-                            channel_config.fs = (np.round(10000./diff*nr_of_values,0))
-
                         if not (lower_bound <= diff <= upper_bound):
                             is_legal = False
                             reading = False
-
-                    previous_timestamps[channel] = timestamp
-            for channel in logger_config.channels:
-                if previous_timestamps.get(channel.channel_index, 0) == 0:
-                    channel.fs = 0
     return is_legal
                 
 

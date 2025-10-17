@@ -15,6 +15,8 @@ from DW_Controller.live_mode import LiveThread
 from DW_Controller.replay_mode import ReplayThread
 from DW_Controller.overview_mode import OverviewMode
 from DW_Controller.database.base import Base
+from DW_Controller.jc_client import JCClient
+from DW_Controller.connection_state_machine import StateMachine, ConnectionState, ConnectionEvent
 import os
 import time, datetime
 from DW_Controller.load_data import file_created_before, is_legal_data
@@ -69,7 +71,7 @@ class Webserver:
         self.data_loaded = False
         self.usb_drive = ""
         self.weld_mode = 0 # 0: normal #1: orbital 
-        self.spectrometer_settings = 1  # 1: = HR1055
+        self.spectrometer_settings = 3  # 1: = HR1055  TODO: reset to setting 1
         
         # status
         self.live_measurement_running = False 
@@ -111,14 +113,20 @@ class Webserver:
         self._replay_sessions = {}
 
         self._live_mode_controller = DWSessionController(self._default_channel_config, self._default_spec_config, self._default_tech_config)  # only one live mode active at a time. 
-        self.live_mode = LiveThread(self._live_mode_controller,self.socketio,self.loggerConfig)
-        self.liveThread = None
+        #self.live_mode = LiveThread(self._live_mode_controller,self.socketio,self.loggerConfig)
+        #self.liveThread = None
+        self._hardware_socket = JCClient(self._live_mode_controller,self.socketio,self.loggerConfig)
+        self._hardware_socket.set_socket_options()
+        self._hardware_connection = StateMachine(self._hardware_socket, self)
+        self._hardware_connection.current_state = ConnectionState.IDLE
         
         self.overviewMode = OverviewMode(self._live_mode_controller,self.socketio,self.loggerConfig)
         
 
     def run(self):
-        self.liveThread = self.socketio.start_background_task(self.live_mode.run)
+        #self.liveThread = self.socketio.start_background_task(self.live_mode.run)
+        self._connection_state_thread = self.socketio.start_background_task(self._update_connection_state)
+        self._hardware_connection.dispatch(ConnectionEvent.CONNECT)
 
         self.socketio.run(self.app, host='0.0.0.0', port=5000)
 
@@ -134,11 +142,12 @@ class Webserver:
             replay_mode.stopThread()
             replay_thread.join()
         
-        if self.liveThread.is_alive():
-            self.live_mode.stopThread()
-            self.liveThread.join()
+        #if self.liveThread.is_alive():
+        #    self.live_mode.stopThread()
+        #   self.liveThread.join()
             
         self.socketio.stop()
+        self._hardware_socket.dispatch(ConnectionEvent.STOP)
 
     def _populate_roles(self):
         roles = [
@@ -165,7 +174,22 @@ class Webserver:
                     }
             self.socketio.emit('update_connections', session_data, to=controller_session.connection_id)
         return
-    
+
+    def _update_connection_state(self):
+        while True:
+            try:
+                if self._hardware_connection.event_queue.empty():
+                    pass
+                else:
+                    event = self._hardware_connection.event_queue.get(timeout=1)
+                    self._hardware_connection.dispatch(event)
+            
+            except Exception as e:
+                pass
+            self._hardware_connection.update()
+            time.sleep(0.5)
+
+
     def control_auth(self, func):
         """
         Decorator to execute decorated fuction only if the requesting session is registered on the server with controller permissions
@@ -185,13 +209,9 @@ class Webserver:
         def index():
             return render_template('index.html')
         
-        @self.app.route('/farewell')
+        @self.app.route('/error')
         def error():
-            return render_template('farewell.html')
-        
-        @self.app.route('/timeout')
-        def timeout():
-            return render_template('timeout.html')
+            return render_template('error_page.html')
 
         @self.app.route('/plot')
         def plot():
@@ -370,8 +390,8 @@ class Webserver:
                     self.data_loaded = False
             
             # stop live measurement if it is running
-            if self.live_mode.isMeasurementRunning():
-                self.stop_live_measurement()
+            #if self.live_mode.isMeasurementRunning():  # TODO: change to work with JCCLient
+            #    self.stop_live_measurement()
 
             session.page = new_page
             self._db_session.commit()
@@ -531,9 +551,10 @@ class Webserver:
         # Load Settings Page
         @self.socketio.on('set_config', namespace='/')
         @self.control_auth
-        def set_config(message):
-            new_config = message['config']
-            config_name = message['configName']
+        def set_config(new_config, config_name):
+            
+            print("new config", new_config)
+            print("config name", config_name)   
             
              # generate save path according to config_name and timestamp
             save_path = os.path.join(self.upload_folder, config_name + "_" + time.strftime("%Y%m%d-%H%M%S") + "_config.toml")
@@ -657,18 +678,7 @@ class Webserver:
             print("textfield_value", spectrometer_setting)
             
             self.spectrometer_settings = spectrometer_setting
-            command_str = f"SET|SPECTROMETER,RECIPE,{self.spectrometer_settings}|\n"
-            print("Command: ", command_str)
-
-            # Open UDP Socket and send start message
-            UDP_IP = "127.0.0.1"
-            UDP_PORT = 8585
-            message_buffer = command_str.encode(encoding="ascii")
-            sock = socket.socket(socket.AF_INET,socket.SOCK_DGRAM)
-            sock.sendto(message_buffer,(UDP_IP,UDP_PORT))
-            
-            # close socket
-            sock.close()  
+            self._hardware_socket.set_recipe(self.spectrometer_settings)
            
             print("Spectrometer Setting Select!")
             return {'message': 'Spectrometer Setting Selected!'}
@@ -676,22 +686,8 @@ class Webserver:
         @self.socketio.on('get_spectrometer_settings', namespace='/')
         def get_spectrometer_settings():
             settings_index = 0
-            command_str = "GET|SPECTROMETER,RECIPE\n"
-
-            UDP_IP = "127.0.0.1"
-            UDP_PORT = 8585
-            message_buffer = command_str.encode(encoding="ascii")
-            sock = socket.socket(socket.AF_INET,socket.SOCK_DGRAM)
             try:
-                sock.sendto(message_buffer,(UDP_IP,UDP_PORT))
-
-                response = sock.recv(1024)
-
-                response = response.decode('ascii')
-                if len(response) > 0:
-                    settings_index = int(response.split(',')[-1])
-                else:
-                    settings_index = 0
+                self._hardware_socket.query_info()
             except Exception as e:
                 print(f"Error when getting Spectrometer settings: {e}")
             return {'message': settings_index}
@@ -699,6 +695,7 @@ class Webserver:
         
         @self.socketio.on('scan_devices', namespace='/')
         def scan_devices():
+            pass
             command_str = "SCAN\n"
 
             UDP_IP = "127.0.0.1"
@@ -750,25 +747,16 @@ class Webserver:
                 # limit the textfield_value to 20 characters
                 textfield_value = textfield_value[:20]
                 pattern = r'[\\/:*?"<>|]'
-                filename = re.sub(pattern, '_', textfield_value)
+                filename = datetime.datetime.now().strftime('%y%m%d%H%M%S') + "_" + re.sub(pattern, '_', textfield_value) + ".bin"
+                file_location = os.path.join(self.upload_folder, filename)
                 
                 print("filename", filename)
-                
-                # Open UDP Socket and send start message
-                UDP_IP = "127.0.0.1"
-                UDP_PORT = 8585
-                message_buffer = bytearray(b'\x00'*32)
-                message_buffer[:6]=b'START|'
-                message_buffer[6:]=filename.encode()
-                sock = socket.socket(socket.AF_INET,socket.SOCK_DGRAM)
-                sock.sendto(message_buffer,(UDP_IP,UDP_PORT))
-                
-                # close socket
-                sock.close()  
+                self._hardware_socket.filename = file_location
+                #self._hardware_socket.start_measurement(filename)
                 
                 # start live thread measurement
-                self.live_mode.reset()
-                self.live_mode.startMeasurement()
+                self._hardware_socket.reset()
+                self._hardware_connection.dispatch(ConnectionEvent.START)
                 
                 self.live_measurement_running = True
                 
@@ -855,16 +843,14 @@ class Webserver:
             if (replay_mode.isReplayRunning()):
                 replay_mode.stopReplay()
                 print("Button Replay Pause Clicked!")
-                return {'message': 'Button Replay Pause Clicked!', 'is_running': False}
+                return {'message': 'Button Replay Pause Clicked!'}
             if (not replay_mode.isReplayRunning()):
-                running_state = False
                 if self.data_loaded:
                     replay_mode.startReplay()
-                    running_state = True
                     print("Button Replay Start/Pause Clicked!")
                 else:
                     print("No data loaded")
-                return {'message': 'Button Replay Start Clicked!', 'is_running': running_state}
+                return {'message': 'Button Replay Start Clicked!'}
             
         # Replay Clear Button
         @self.socketio.on('btn_replay_clear_click', namespace='/')
@@ -909,17 +895,14 @@ class Webserver:
                 # distinguish file type according to date created
                 target_date = '2024-02-28'
                 # check date of file
-                if False:#(file_created_before(file_path, target_date)):
+                if (file_created_before(file_path, target_date)):
                     print("File created before ", target_date)
                     legal_data = replay_mode.load_data_old(file_path)
                     self.sensor='HKS'
                 else:
                     print("File created after ", target_date)
                     if (page_name == 'replay'):
-                        
-                        self.loggerConfig = replay_mode.loggerConfig
-                        legal_data = is_legal_data(file_path, self.loggerConfig)
-                        #legal_data, self.loggerConfig = self.replayMode.load_data(file_path)
+                        # legal_data, self.loggerConfig = self.replayMode.load_data(file_path)
                         if replay_buffer_thread is not None:
                             replay_mode.stop_buffered_load()
                             replay_buffer_thread.join()
@@ -1149,17 +1132,11 @@ class Webserver:
 
     def stop_live_measurement(self):
         
-        # Open UDP Socket and send stop message
-        UDP_IP = "127.0.0.1"
-        UDP_PORT = 8585
-        message_buffer = bytearray(b'\x00'*32)
-        message_buffer[:4]=b'STOP'
-        sock = socket.socket(socket.AF_INET,socket.SOCK_DGRAM)
-        sock.sendto(message_buffer,(UDP_IP,UDP_PORT))
-        sock.close()
+        self._hardware_connection.dispatch(ConnectionEvent.STOP)
+        #self._hardware_socket.stop_measurement()
         
         # stop live thread measurement
-        self.live_mode.stopMeasurement()
+        # self.live_mode.stopMeasurement()
         
         self.live_measurement_running = False
 
