@@ -8,6 +8,25 @@
 {% block body %}
 <h1>Home</h1>
 <p>Welcome to DigitalWolfram</p>
+<h2>Status</h2>
+<table>
+    <tr>
+        <th>
+            Connection Status
+        </th>
+        <th>
+            Options
+        </th>
+    </tr>
+    <tr>
+        <td>
+            <p id="connection-status">Idle</p>
+        </td>
+        <td>
+            <button id="btn-reconnect" onclick="reconnect()">Connect</button>
+        </td>
+    </tr>
+</table>
 
 <div id="client-list"></div>
 </div>

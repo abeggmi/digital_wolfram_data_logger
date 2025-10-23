@@ -40,7 +40,7 @@ class JCClient:  # Jetson Client
 
     binaryFile = None
 
-    def __init__(self, model, socketio, loggerConfig,namespace='/'):
+    def __init__(self, model, socketio, loggerConfig, namespace='/'):
         self.sock = None
         self.connected = False
         self.lock = threading.Lock()
@@ -261,6 +261,10 @@ class JCClient:  # Jetson Client
         cmd = self.create_command("set recipe", 0, recipe_nr)
         self.safe_send(header + cmd)
         print(f"[SEND] Set recipe command sent: packageID={203}, recipeNr={recipe_nr}")
+
+    def on_connection_state_change(self, new_state):
+        print(new_state.value)
+        self.socketio.emit('update_connection_status', {'message': new_state.value}, namespace='/')
 
     # --- Receiving loop ---
     def receive_loop(self):

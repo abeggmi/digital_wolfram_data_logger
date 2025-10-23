@@ -15,6 +15,15 @@ window.onload = function() {
         if (response.error) {
             console.error('Error from server:', response.error);
             alert(response.error);
+        } else {
+            let recipe_selection = document.getElementById('spectrometer-settings')
+            recipe_selection.innerHTML = ''
+            response.message.spectrometer_recipes.forEach(recipe => {
+                let option = document.createElement('option')
+                option.value = recipe.index
+                option.textContent = recipe.name
+                recipe_selection.appendChild(option)
+            });
         }
     })
 
@@ -26,9 +35,6 @@ window.onload = function() {
         createAxesTable()
     });
     get_spectrometer_settings();
- 
-
-    
 };
 
 function get_spectrometer_settings(){
@@ -116,14 +122,14 @@ function weldModeSelect() {
 function spectrometerSettingsSelect() {
     let spectrometer_setting = document.getElementById('spectrometer-settings').value
 
-    console.log("Spectrometer Settings set: ", selectedSetting)
+    console.log("Spectrometer Settings set: ", spectrometer_setting)
     socket.emit('spectrometer_settings_select', spectrometer_setting, (response) => {
         if (response.error) {
             console.error('Error from server:', response.error);
             alert(response.error);
         } else {
             new_index = get_spectrometer_settings();
-            if(new_index != selectedSetting){
+            if(new_index != spectrometer_setting){
                 console.log("Setting Spectrometer recipe failed!")
             } else {
                 console.log("Setting Spectrometer recipe successful!")

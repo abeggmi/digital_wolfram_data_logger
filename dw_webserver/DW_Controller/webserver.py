@@ -409,6 +409,15 @@ class Webserver:
             print("Home Page Loaded!")
             return {'message': 'Home Page Loaded!'}
         
+        @self.socketio.on('connect_hardware_socket', namespace='/')
+        @self.control_auth
+        def connect_hardware_socket():
+            try:
+                self._hardware_connection.dispatch(ConnectionEvent.CONNECT)
+            except:
+                return {'error': 'Error: Connection could not be established'}
+            return {'message': 'Connection request sent'}
+        
         @self.socketio.on('remove_connection', namespace='/')
         @self.control_auth
         def remove_connection(remove_id):
@@ -531,9 +540,9 @@ class Webserver:
         @self.socketio.on('load_settings_page', namespace='/')
         def button_start_settings_page_click():
             self._handle_page_change(new_page='Settings')
-                
+
             print("Settings Page Loaded!")
-            return {'message': self.weld_mode}
+            return {'message': {'weld_mode': self.weld_mode, 'spectrometer_recipes': self._default_tech_config['spectrometer_setting']}}
         
         # Get Plot Settings
         @self.socketio.on('get_plot_settings', namespace='/')
@@ -677,7 +686,7 @@ class Webserver:
         def spectrometer_settings_select(spectrometer_setting):
             print("textfield_value", spectrometer_setting)
             
-            self.spectrometer_settings = spectrometer_setting
+            self.spectrometer_settings = int(spectrometer_setting)
             self._hardware_socket.set_recipe(self.spectrometer_settings)
            
             print("Spectrometer Setting Select!")

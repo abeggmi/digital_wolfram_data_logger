@@ -7,20 +7,6 @@
  * Classes: 
 
  */
-function setOrientationContent() {
-  let orientation = window.screen.orientation
-  if(orientation.type.includes('landscape')){
-    document.getElementById('body-portrait').style.display = 'none'
-    document.getElementById('body-landscape').style.display = 'block'
-    window.screen.orientation.lock(orientation.type)
-  } else {
-    document.getElementById('body-portrait').style.display = 'block'
-    document.getElementById('body-landscape').style.display = 'none'
-  }
-}
-
-window.addEventListener('orientationchange', () => {setOrientationContent()})
-document.addEventListener("DOMContentLoaded", () => {setOrientationContent()})
 
 function checkSwitches(switchStates) {
   var idText = "textCH";   // Base ID for text field elements

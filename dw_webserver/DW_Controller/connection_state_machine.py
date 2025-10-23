@@ -6,12 +6,12 @@ import queue
 
 class ConnectionState(Enum):
     IDLE = 'idle'
-    CONNECT = 'connect'
+    CONNECT = 'connecting'
     CONNECTED = 'connected'
-    CONFIGURE = 'configure'
+    CONFIGURE = 'configureing'
     START = 'start'
     RUNNING = 'running'
-    STOP = 'stop'
+    STOP = 'stopping'
     ERROR = 'error'
 
 class ConnectionEvent(Enum):
@@ -122,6 +122,8 @@ class StateMachine:
                 self._current_state.on_exit()
 
             self._current_state = target_state
+            print(self._current_state._name)
+            self._connection_client.on_connection_state_change(self._current_state._name)
 
             if self._current_state.on_enter:
                 self._current_state.on_enter()

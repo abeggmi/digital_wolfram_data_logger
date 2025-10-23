@@ -36,6 +36,21 @@ socket.on('update_connections', function(msg) {
     }
 })
 
+function reconnect(){
+    socket.emit('connect_hardware_socket', (response) => {
+        if (response.error) {
+            alert(response.error)
+        } else {
+            console.log(response.message)
+        }
+    })
+}
+
+socket.on('update_connection_status', function(msg) {
+    state_text = document.getElementById('connection-status')
+    state_text.textContent = msg.message
+})
+
 function remove_connection(connection_id){
     socket.emit('remove_connection', connection_id)
 }
