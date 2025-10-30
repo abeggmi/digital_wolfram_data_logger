@@ -229,13 +229,13 @@ class ReplayThread():
                             send_buffer.append(self.model.dw_algorithm.heat_input_list[-1])
                         else:
                             send_buffer.append(0)
-                        if (len(self.model.dw_algorithm.Z_axis_calib)>0):
-                            send_buffer.append(self.model.dw_algorithm.Z_axis_calib[-1])
+                        if (len(self.model.dw_algorithm.z_axis_calib)>0):
+                            send_buffer.append(self.model.dw_algorithm.z_axis_calib[-1])
                         else: 
                             send_buffer.append(0)
                         if (len(self.model.dw_algorithm.movement_status)>0):
                             send_buffer.append(self.model.dw_algorithm.movement_status[-1])
-                            send_buffer.append(self.model.dw_algorithm.Loc[-1])
+                            send_buffer.append(self.model.dw_algorithm.loc[-1])
                             send_buffer.append(self.model.dw_algorithm.velocity_list[-1]*60)
                         else:
                             send_buffer.append(0)

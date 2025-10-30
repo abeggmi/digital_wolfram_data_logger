@@ -2,6 +2,7 @@ import socket
 import struct
 import threading
 import time
+import traceback
 
 import numpy as np
 import scipy.signal as signal
@@ -504,7 +505,7 @@ class JCClient:  # Jetson Client
                             print("condition for t ime: ", self.nr_of_receptions*0.025, " : ", condition)
                             print("=====================================")
                     except Exception as error:
-                        print("Error in condition tracker", error)
+                        print("Error in condition tracker", error, traceback.format_exc())
                         
                     # append other information and send to client
                     # add zAxis and movement information
@@ -548,16 +549,16 @@ class JCClient:  # Jetson Client
                             send_buffer.append(self.model.dw_algorithm.heat_input_list[-1])
                         else:
                             send_buffer.append(0)
-                        if (len(self.model.dw_algorithm.Z_axis_calib)>0):
-                            send_buffer.append(self.model.dw_algorithm.Z_axis_calib[-1])
+                        if (len(self.model.dw_algorithm.z_axis_calib)>0):
+                            send_buffer.append(self.model.dw_algorithm.z_axis_calib[-1])
                         else: 
                             send_buffer.append(0)
                         if (len(self.model.dw_algorithm.movement_status)>0):
                             send_buffer.append(self.model.dw_algorithm.movement_status[-1])
                         else:
                             send_buffer.append(0)
-                        if (len(self.model.dw_algorithm.Loc)>0):
-                            send_buffer.append(self.model.dw_algorithm.Loc[-1])
+                        if (len(self.model.dw_algorithm.loc)>0):
+                            send_buffer.append(self.model.dw_algorithm.loc[-1])
                         else:
                             send_buffer.append(0)
                         if (len(self.model.dw_algorithm.velocity_list)>0):

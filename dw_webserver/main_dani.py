@@ -235,20 +235,6 @@ def profile_run_model_analysis():
 if __name__ == "__main__":
     profile_run_model_analysis()
 
-
-rolling_means = model.get_rolling_mean()
-
-
-
-# Assuming rolling_means is an iterable (e.g., list or numpy array)
-""" plt.figure()
-plt.plot(rolling_means)
-plt.title("Rolling Means Over Time")
-plt.xlabel("Time")
-plt.ylabel("Rolling Mean")
-plt.grid()
-plt.show() """
-
 # evaluate oxygen sensor --> channel 28
 """ nr_of_oxygen_values = len(channelDataContainer.channels[28].data)//2;
 

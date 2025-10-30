@@ -223,8 +223,8 @@ class ConditionTracker():
                 self.socketio.emit('update_status_TUR', {'data': self.conditions[-1]['TUR']}, namespace='/', to=self._connection_id)
                 
                 if (self.conditions[-1]['TUR'] == 1):
-                    if (len(self.model.dw_algorithm.Loc)>0):
-                        send_string = formatted_time + " " + "Turbulence"+ " " + str(np.round(self.index*self.delta_t,1)) + "s/" + str(np.round(self.model.dw_algorithm.Loc[-1],0)) +"mm";
+                    if (len(self.model.dw_algorithm.loc)>0):
+                        send_string = formatted_time + " " + "Turbulence"+ " " + str(np.round(self.index*self.delta_t,1)) + "s/" + str(np.round(self.model.dw_algorithm.loc[-1],0)) +"mm";
                     else:
                         send_string = formatted_time + " " + "Turbulence"+ " " + str(np.round(self.index*self.delta_t,1))
                     self.socketio.emit('update_dashboard', {'data': send_string,'color':'#f1807e'}, namespace='/', to=self._connection_id)

@@ -117,7 +117,6 @@ class FileBuffer():
                     self.loading_done = True
                 else:
                     channel = int.from_bytes(channel)
-                    print("Reading channel ", channel)
 
                     if channel==17:
                         channel = 28
