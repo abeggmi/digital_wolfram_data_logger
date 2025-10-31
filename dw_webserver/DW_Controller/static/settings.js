@@ -202,7 +202,7 @@ function loadChannels() {
 
         row.innerHTML = `
             <td>${channel.index}</td>
-            <td><input type="checkbox" id="activated${index}" ${channel.activated ? 'checked' : ''}></td> <!-- Checkbox for Activation -->
+            <td><input type="checkbox" id="activated${index}" ${channel.active ? 'checked' : ''}></td> <!-- Checkbox for Activation -->
             <td><input type="text" id="name${index}" value="${channel.name}" required></td>
             <td><input type="text" id="signalType${index}" value="${channel.signal_type}" readonly></td>
             <td><input type="text" id="rangeLower${index}" value="${channel.range_lower}" readonly></td>
@@ -349,8 +349,9 @@ function saveConfiguration() {
 
     
     // send generated toml string to server where it will be saved as configName.toml
-    var configName = $('#configName').val();
-    socket.emit('set_config', { config: configLines, configName: configName }, (response) => {
+    let configName = document.getElementById('configName').value
+    console.log(configName)
+    socket.emit('set_config', configLines, configName, (response) => {
         if (response.error) {
             console.error('Error from server:', response.error);
             alert(response.error);
@@ -365,7 +366,7 @@ function saveConfiguration() {
 }
 
 // load configuration from server
-function loadConfig(){$
+function loadConfig(){
     var selectedIndex = document.getElementById('selectConfigFile').selectedIndex;
     console.log("Selected Index", selectedIndex);
     if (selectedIndex >0){

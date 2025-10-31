@@ -39,12 +39,12 @@ axis = 2
 
 [[channel]]
 index = 3
-name = "CH3"
+name = "zAxis"
 signal_type="analog"
 range_lower = -10
 range_upper = 10
-scale = 0.00032786885
-offset = 0
+scale = 0.001
+offset = 140
 fs = 500
 resample_factor = 1
 active = 1
@@ -91,15 +91,15 @@ axis = 2
 
 [[channel]]
 index = 7
-name = "zAxis"
+name = "CH7"
 signal_type="analog"
 range_lower = -10
 range_upper = 10
 scale = 0.00339869
-offset = 115
+offset = 0
 fs = 0
 resample_factor = 1
-active = 1
+active = 0
 axis = 2
 
 [[channel]]
