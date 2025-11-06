@@ -283,7 +283,7 @@ function relinquish_control() {
     } else {
       document.getElementById('role-indicator').textContent = 'Observer'
       document.getElementById('role-indicator').style.display = 'none'
-      document.getElementById('btn-control-request').style.display = 'none'
+      document.getElementById('btn-control-request').style.display = 'inline-block'
       document.getElementById('btn-control-relinquish').style.display = 'none'
       on_control_state_change(false)
     }

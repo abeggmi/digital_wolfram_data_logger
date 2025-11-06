@@ -186,8 +186,9 @@ class Webserver:
             
             except Exception as e:
                 pass
-            self._hardware_connection.update()
-            time.sleep(0.5)
+            finally:
+                self._hardware_connection.update()
+                time.sleep(0.5)
 
 
     def control_auth(self, func):
@@ -307,7 +308,6 @@ class Webserver:
             session = self._get_session(request.sid)
             if session is not None and session.session_id in self._replay_sessions.keys():
                 replay_mode, replay_thread, replay_buffer_thread = self._replay_sessions.get(session.session_id)
-
                 replay_mode.stop_buffered_load()
                 if replay_buffer_thread is not None:
                     replay_buffer_thread.join()
@@ -417,6 +417,24 @@ class Webserver:
             except:
                 return {'error': 'Error: Connection could not be established'}
             return {'message': 'Connection request sent'}
+        
+        @self.socketio.on('get_connection_status', namespace='/')
+        def get_connection_status():
+            return{'status': self._hardware_connection.current_state._name.value}
+        
+        @self.socketio.on('disconnect_hardware_socket', namespace='/')
+        @self.control_auth
+        def disconnect_hardware_socket():
+            try:
+                self._hardware_connection.dispatch(ConnectionEvent.DISCONNECT)
+            except:
+                return {'error': 'Error: Connection could not be terminated'}
+            return {'message': 'Connection terminated'}
+        
+        @self.socketio.on('get_connection_status', namespace='/')
+        def get_connection_status():
+            return{'status': self._hardware_connection.current_state._name.value}
+            
         
         @self.socketio.on('remove_connection', namespace='/')
         @self.control_auth
@@ -852,14 +870,14 @@ class Webserver:
             if (replay_mode.isReplayRunning()):
                 replay_mode.stopReplay()
                 print("Button Replay Pause Clicked!")
-                return {'message': 'Button Replay Pause Clicked!'}
+                return {'message': 'Button Replay Pause Clicked!', 'is_running': False}
             if (not replay_mode.isReplayRunning()):
                 if self.data_loaded:
                     replay_mode.startReplay()
                     print("Button Replay Start/Pause Clicked!")
                 else:
                     print("No data loaded")
-                return {'message': 'Button Replay Start Clicked!'}
+                return {'message': 'Button Replay Start Clicked!', 'is_running': True}
             
         # Replay Clear Button
         @self.socketio.on('btn_replay_clear_click', namespace='/')
@@ -987,8 +1005,8 @@ class Webserver:
             return {'available_files': self.get_available_transfer_files()}
         
         @self.socketio.on('copy_files', namespace='/')
-        def handle_selected_values():
-            data = request.get_json()
+        def handle_selected_values(data):
+            #data = request.get_json()
             sid = data.get('sid', None)
             selected_values = data.get('selectedValues', [])
             copied_files = []

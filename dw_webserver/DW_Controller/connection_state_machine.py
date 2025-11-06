@@ -122,7 +122,6 @@ class StateMachine:
                 self._current_state.on_exit()
 
             self._current_state = target_state
-            print(self._current_state._name)
             self._connection_client.on_connection_state_change(self._current_state._name)
 
             if self._current_state.on_enter:

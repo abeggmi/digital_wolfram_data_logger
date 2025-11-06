@@ -50,6 +50,9 @@ class FileBuffer():
         self.interval_timestamps = [0, 0]
         self.channel_container.resetBuffers()
 
+    def restart_file_load(self):
+        self.set_file(self.file)
+
     def set_channel_container(self, channel_container: ChannelDataContainer):
         self.channel_container = channel_container
     
@@ -142,6 +145,7 @@ class FileBuffer():
                     if channel == 0:
                         if relative_time and timestamp_start <= 0:
                             timestamp_end = timestamp_end + timestamp
+                            relative_time = False
                         if interval_start <= index <= interval_end and timestamp_start <= timestamp <= timestamp_end:
                             storing = True
                             sync_timestamp = timestamp

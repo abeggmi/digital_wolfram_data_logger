@@ -21,9 +21,10 @@ class ReplayThread():
         self._stop_thread.clear()
         self._replay_running.clear()
         self._overstep_index = 0
-        self._overstep_buffer = 50000  # minimum 30'000, in case of spectrum as first value - requires a full round of all channels to really work.
+        self._overstep_buffer = 500000  # minimum 30'000, in case of spectrum as first value - requires a full round of all channels to really work.
         self._buffer_step_size = 5 * self._overstep_buffer
         self._buffer_end = 0
+        self._is_first_segment = True
         self.previous_segment_range = [None, None]
         self._flag_reset = False
         self.socketio = socketio
@@ -169,6 +170,8 @@ class ReplayThread():
                         
                         # check if corresponding channel data is available in channelDataContainer
                         if (nr_of_values_ch>0 and ch_index<28 and len(self.channelDataContainer.channels[ch_index].data) > 1):
+                            if ch_index == 0:
+                                sync_timestamp = self.channelDataContainer.channels[0].timestamps[self.index]
                             
                             # transform and downsample data as required
                             channel_data = np.array(np.float32(self.channelDataContainer.channels[ch_index].data.pop(0))).reshape(-1)*ch.scale+ch.offset
@@ -180,8 +183,7 @@ class ReplayThread():
                             send_buffer.extend(data_tmp)
                         # print(f"channel {ch_index}, len send data {len(send_buffer)}")
                         if not self._flag_reset and self._next_spectrometer_index < len(self.channelDataContainer.channels[29].sync_timestamps):
-                            sync_timestamp = self.channelDataContainer.channels[29].sync_timestamps[self._next_spectrometer_index]
-                            if len(self.channelDataContainer.channels[29].spectra) > 0 and sync_timestamp <= self.channelDataContainer.channels[0].timestamps[self.index]:
+                            if len(self.channelDataContainer.channels[29].spectra) > 0 and self.channelDataContainer.channels[29].sync_timestamps[self._next_spectrometer_index] <= sync_timestamp:
                                 send_data = np.float32(self.channelDataContainer.channels[29].spectra.pop(0))
                                 self.socketio.emit('update_device_replay', {'data': send_data.tolist(), 'device': "Spectrometer"}, namespace='/', to=self._target_connection)
                                 self._next_spectrometer_index += 1
@@ -282,22 +284,25 @@ class ReplayThread():
         return self._replay_running.is_set()
         
     def stopReplay(self):
-        print("Replay Thread: stop replay")
         self._replay_running.clear()
         
     def clearReplay(self):
-        print("Replay Thread: clear replay")
-        self._buffer_end = 0
-        self.previous_segment_range = [None, None]
-        self.channelDataContainer.resetBuffers()
-        self._load_buffering.set()
-        if self._replay_running:
+        if self._replay_running.is_set():
             self._replay_running.clear()
+            self._load_buffering.set()
             self._flag_reset = True
             while self._flag_reset:
                 eventlet.sleep(0.01)
         else:
-            self.reset() # reset all buffers and all information
+            self.reset()
+
+        self._buffer_end = 0
+        self.channelDataContainer.resetBuffers()
+        self.file_loader.restart_file_load()
+        self._is_first_segment = True
+        self.previous_segment_range = [None, None]
+        self._stop_load.clear()
+        self._load_buffering.set()
         
     def setReplaySpeed(self, speed):
         self.replay_speed = float(speed)
@@ -305,16 +310,15 @@ class ReplayThread():
     def load_data_buffered(self, file_path):
         self.clearReplay()
         self._stop_load.clear()
-        is_first_segment = True
+        self._is_first_segment = True
         self._buffer_end = 0
-        self._load_buffering.set()
         self.file_loader.set_file(file_path)
         self.previous_segment_range = [None, None]
         while not self._stop_load.is_set() and not self.file_loader.loading_done:
             self._load_buffering.wait()
             self._buffer_end = self._buffer_end + self._buffer_step_size
-            self.previous_segment_range = self.file_loader.load_segment(interval_start=self.previous_segment_range[1], timestamp_end=self._buffer_end, relative_time=is_first_segment)
-            is_first_segment = False
+            self.previous_segment_range = self.file_loader.load_segment(interval_start=self.previous_segment_range[1], timestamp_end=self._buffer_end, relative_time=self._is_first_segment)
+            self._is_first_segment = False
 
             ch = self.loggerConfig.channels[0]
             self.voltage_data= np.float32(self.channelDataContainer.channels[0].data)*ch.scale+ch.offset
@@ -409,8 +413,10 @@ class ReplayThread():
         
     def reset(self):
         self.index = 0
+        self._buffer_end = 0
         self._next_spectrometer_index = 0
         self.index_oxygen = 0
+        self._index_condition = 0
         self.model.dw_algorithm.reset()
           # if ocal value is available, add it to dw_algorithm
         if (self.model.dw_stats.ocal_list!=[]): 

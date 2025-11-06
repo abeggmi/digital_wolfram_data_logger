@@ -264,7 +264,6 @@ class JCClient:  # Jetson Client
         print(f"[SEND] Set recipe command sent: packageID={203}, recipeNr={recipe_nr}")
 
     def on_connection_state_change(self, new_state):
-        print(new_state.value)
         self.socketio.emit('update_connection_status', {'message': new_state.value}, namespace='/')
 
     # --- Receiving loop ---

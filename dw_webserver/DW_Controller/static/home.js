@@ -46,9 +46,52 @@ function reconnect(){
     })
 }
 
+function disconnect(){
+    socket.emit('disconnect_hardware_socket', (response) => {
+        if (response.error) {
+            alert(response.error)
+        } else {
+            console.log(response)
+        }
+    })
+}
+
+function get_connection_status(){
+    socket.emit('get_connection_status', (response) => {
+        console.log(response)
+        if (response.error) {
+            alert(response.error)
+        } else {
+            update_connection_status(response.status)
+        }
+    })
+
+}
+
+function update_connection_status(connection_status){
+    if (typeof(connection_status) == 'string'){
+        state_text = document.getElementById('connection-status')
+        state_text.textContent = connection_status
+        
+        document.getElementById('btn-reconnect').style.display='none'
+        document.getElementById('btn-disconnect').style.display='none'
+        switch(connection_status){
+            case 'idle':
+                document.getElementById('btn-reconnect').style.display='block'
+                break
+
+            case 'connected':
+                document.getElementById('btn-disconnect').style.display='block'
+                break
+
+            default:
+                console.log("No button enabled for state: ", connection_status)
+        }
+    }
+}
+
 socket.on('update_connection_status', function(msg) {
-    state_text = document.getElementById('connection-status')
-    state_text.textContent = msg.message
+    update_connection_status(msg.message)
 })
 
 function remove_connection(connection_id){
@@ -61,6 +104,8 @@ window.onload = function() {
         if (response.error) {
             console.error('Error from server:', response.error);
             alert(response.error);
+        } else {
+            get_connection_status()
         }
     })
 };
