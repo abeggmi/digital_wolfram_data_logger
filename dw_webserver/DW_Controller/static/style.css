@@ -25,6 +25,18 @@ th, td {
   text-align: center;
 }
 
+tr > td.labelled-td {
+  border-right: none;
+}
+tr > td.unit-label-td {
+  border-left: none;
+  vertical-align: middle;
+  p {
+    text-align: right;
+    margin: 0;
+  }
+}
+
 
 input[type="text"], input[type="number"] {
   width: 100%;

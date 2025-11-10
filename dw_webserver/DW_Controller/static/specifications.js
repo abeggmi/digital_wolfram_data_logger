@@ -131,13 +131,26 @@ function loadParameters() {
 
     parameterDataArray.forEach((parameter, index) => {
         const row = document.createElement('tr');
+        let unit_text = ''
+        if (parameter.name.toLowerCase().includes('voltage')){
+            unit_text = 'V'
+        } else if (parameter.name.toLowerCase().includes('current')) {
+            unit_text = 'A'
+        } else if (parameter.name.toLowerCase().includes('time')) {
+            unit_text = 's'
+        } else if (parameter.name.toLowerCase().includes('velocity')) {
+            unit_text = 'm / s'
+        }
+        
 
         row.innerHTML = `
             <td>${parameter.index}</td>
             <td><input type="checkbox" id="activated${index}" ${parameter.activated ? 'checked' : ''}></td> <!-- Checkbox for Activation -->
             <td><input type="text" id="name${index}" value="${parameter.name}" readonly></td>
-            <td><input type="text" id="value${index}" value="${parameter.expected_value}" required></td>
-            <td><input type="text" id="precision${index}" value="${parameter.required_precision}" required></td>
+            <td class="labelled-td"><input type="text" id="value${index}" value="${parameter.expected_value}" required></td>
+            <td class="unit-label-td"><p>${unit_text}</p></td>
+            <td class="labelled-td"><input type="text" id="precision${index}" value="${parameter.required_precision}" required></td>
+            <td class="unit-label-td"><p>${unit_text}</p></td>
         `;
 
         parametersTbody.appendChild(row);
