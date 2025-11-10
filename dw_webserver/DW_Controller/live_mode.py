@@ -160,14 +160,14 @@ class LiveThread():
                         
                         
                         # get voltage data
-                        ch = self.loggerConfig.channels[2]
+                        ch = self.loggerConfig.channels[0]
                         nr_of_values = np.int32(0.025*ch.fs);
-                        voltage_data = np.float32(self.channelDataContainer.channels[2].data[data_indices[0]:data_indices[1]])*ch.scale+ch.offset
+                        voltage_data = np.float32(self.channelDataContainer.channels[0].data[data_indices[0]:data_indices[1]])*ch.scale+ch.offset
                         
                         # get current data
-                        ch = self.loggerConfig.channels[3]
+                        ch = self.loggerConfig.channels[1]
                         nr_of_values = np.int32(0.025*ch.fs);
-                        current_data = np.float32(self.channelDataContainer.channels[3].data[data_indices[0]:data_indices[1]])*ch.scale+ch.offset
+                        current_data = np.float32(self.channelDataContainer.channels[1].data[data_indices[0]:data_indices[1]])*ch.scale+ch.offset
         
                         # get motor voltage data
                         ch = self.loggerConfig.channels[11]

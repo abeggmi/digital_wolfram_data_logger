@@ -95,8 +95,8 @@ let layout_orbital = {
 };
 
 data_spectrometer = {
-    xs: [520, 352, 630, 700, 405, 293, 434, 777, 656, 820],
-    labels: ['Cr', 'Ni', 'Mo', 'Ar', 'Fe', 'Mn', 'W', 'O', 'H', 'N']
+    xs: [],
+    labels: []
 }
 
 
@@ -260,7 +260,7 @@ function preparePlot(){
         },
         uirevision: 'true',
         xaxis: { title: 'Wavelength [nm]', autorange: true },
-        yaxis: { title: 'Intensity [a.u.]', autorange: true },
+        yaxis: { title: 'Intensity [a.u.]', autorange: false, range: [0, 50000], },
         height: 400,
         colorway: colormap,
         shapes: highlight_shapes,
@@ -657,7 +657,10 @@ socket.on('update_channel_info', function(msg) {
 
     // obtain nr of values that are reception for each interval
     nr_of_receive_values = 0;
-    channelDataArray.forEach((channel)=> nr_of_receive_values+=channel.nr_of_values_per_interval);
+    channelDataArray.forEach((channel)=> {
+        console.log("update: ", channel.name, channel.nr_of_values_per_interval)
+        nr_of_receive_values+=channel.nr_of_values_per_interval}
+    )
 
     if (weld_mode==0){
         nr_of_receive_values+=14; // 3 values for movement data and 1 value for arc length, 1 value for heat input, 1 value for avc touch and 6 vbalues for pulsed, position_status and velocity status

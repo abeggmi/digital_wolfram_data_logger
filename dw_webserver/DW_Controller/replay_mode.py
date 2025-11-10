@@ -9,6 +9,7 @@ from DW_Controller.load_data import ChannelDataContainer, load_data_old
 from DW_Controller.file_loader import FileBuffer
 import numpy as np
 import eventlet
+from datetime import datetime
 
 class ReplayThread():
     # constructor
@@ -21,7 +22,7 @@ class ReplayThread():
         self._stop_thread.clear()
         self._replay_running.clear()
         self._overstep_index = 0
-        self._overstep_buffer = 500000  # minimum 30'000, in case of spectrum as first value - requires a full round of all channels to really work.
+        self._overstep_buffer = 1000000  # minimum 30'000, in case of spectrum as first value - requires a full round of all channels to really work.
         self._buffer_step_size = 5 * self._overstep_buffer
         self._buffer_end = 0
         self._is_first_segment = True
@@ -119,6 +120,12 @@ class ReplayThread():
                         
                         # reset dw_aglorithm
                         self.model.dw_algorithm.reset()
+                        
+                        current_time = datetime.now()
+                        formatted_time = current_time.strftime('%Y-%m-%d %H:%M:%S')
+                        send_string = formatted_time + " " + "Replay finished"
+                        self.socketio.emit('update_dashboard', {'data': send_string,'color':'#c0c0c0'}, namespace='/', to=self._target_connection)
+        
                         self.socketio.emit('replay_finished', {'data': 'success'}, namespace='/', to=self._target_connection)
                 except Exception as error:
                     print("Error in replay algorithm: ", error, traceback.format_exc())
@@ -368,10 +375,10 @@ class ReplayThread():
         
         # scale data 
         
-        ch = self.loggerConfig.channels[2]
-        self.voltage_data= np.float32(self.channelDataContainer.channels[2].data)*ch.scale+ch.offset
-        ch = self.loggerConfig.channels[3]
-        self.current_data =np.float32(self.channelDataContainer.channels[3].data)*ch.scale+ch.offset
+        ch = self.loggerConfig.channels[0]
+        self.voltage_data= np.float32(self.channelDataContainer.channels[0].data)*ch.scale+ch.offset
+        ch = self.loggerConfig.channels[1]
+        self.current_data =np.float32(self.channelDataContainer.channels[1].data)*ch.scale+ch.offset
         if (self.model.mode==1):
             ch = self.loggerConfig.channels[15]
             self.tacho_data = np.float32(self.channelDataContainer.channels[15].data)*ch.scale+ch.offset

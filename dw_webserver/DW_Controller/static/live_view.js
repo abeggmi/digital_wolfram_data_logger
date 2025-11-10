@@ -230,7 +230,7 @@ function preparePlot(){
         },
         uirevision: 'true',
         xaxis: { title: 'Wavelength [nm]', autorange: true },
-        yaxis: { title: 'Intensity [a.u.]', autorange: true },
+        yaxis: { title: 'Intensity [a.u.]', autorange: false, range: [0, 50000], },
         height: 400,
         colorway: colormap,
     };

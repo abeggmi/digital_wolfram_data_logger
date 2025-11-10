@@ -272,70 +272,81 @@ class JCClient:  # Jetson Client
             try:
                 if self.sock is not None:
                     try: 
-                        data = self.sock.recv(4096)
+                        data_stream = self.sock.recv(4096)
                     except socket.timeout:
                         continue  # no data received, loop again
-                    if not data:
+                    if not data_stream:
                         raise ConnectionError("Socket closed by server")
 
-                    print("[RECEIVE] Received raw data len:", len(data))
+                    data_len = len(data_stream)
+                    parse_index = 0
+                    print("[RECEIVE] Received raw data len:", data_len)
 
-                    idx = data.find(struct.pack("<4H", *self.controlSequence))
-                    if idx == -1:
-                        print("[RECEIVE] Control sequence not found, skipping")
-                        continue
+                    while parse_index < data_len:
+                        if parse_index > 0:
+                            print("[WARNING] More than one package found at once!")
+                        data = data_stream[parse_index:]
+                        idx = data.find(struct.pack("<4H", *self.controlSequence))
+                        if idx == -1:
+                            print("[RECEIVE] Control sequence not found, skipping")
+                            parse_index = data_len
+                            continue
 
-                    if len(data) >= self.JC_HEADER_SIZE:
-                        header = self.parse_header(data[:self.JC_HEADER_SIZE])
-                        package_id = header["packageID"]
-                        size_of_data = header["sizeOfData"]
-                        print(f"[RECEIVE] Header: packageID={package_id}, sizeOfData={size_of_data}")
+                        if len(data) >= self.JC_HEADER_SIZE:
+                            header = self.parse_header(data[:self.JC_HEADER_SIZE])
+                            package_id = header["packageID"]
+                            size_of_data = header["sizeOfData"]
+                            print(f"[RECEIVE] Header: packageID={package_id}, sizeOfData={size_of_data}")
 
-                        if (package_id // 100) % 10 == 1:
-                            print("[RECEIVE] JCInformation received, parsing...")
-                            info = self.parse_info(data[self.JC_HEADER_SIZE:self.JC_HEADER_SIZE + self.JC_INFO_SIZE])
-                            channelInfo = info['channelReady']
-                            print(f"[RECEIVE] JCInformation: channelReady[0:4]={channelInfo[0:5]}, spectrometer ready: {channelInfo[100]}, "
-                                f"measurementRunning={info['measurementRunning']}, recipeNr={info['recipeNr']}")
-                            self.channelReady = info['channelReady']
-                            self.measurementRunning = info['measurementRunning'] 
-                            self.recipeNr = info['recipeNr']
-                            self.blReceiveInfo = True
-                        elif (package_id // 100) % 10 == 2:
-                            self.blReceiveACK = True
-                            if package_id == 202 or package_id == 203:
-                                
-                                if (size_of_data == self.JC_ACK_SIZE):
+                            if (package_id // 100) % 10 == 1:
+                                print("[RECEIVE] JCInformation received, parsing...")
+                                info = self.parse_info(data[self.JC_HEADER_SIZE:self.JC_HEADER_SIZE + self.JC_INFO_SIZE])
+                                parse_index += self.JC_HEADER_SIZE + self.JC_INFO_SIZE
+                                channelInfo = info['channelReady']
+                                print(f"[RECEIVE] JCInformation: channelReady[0:4]={channelInfo[0:5]}, spectrometer ready: {channelInfo[100]}, "
+                                    f"measurementRunning={info['measurementRunning']}, recipeNr={info['recipeNr']}")
+                                self.channelReady = info['channelReady']
+                                self.measurementRunning = info['measurementRunning'] 
+                                self.recipeNr = info['recipeNr']
+                                self.blReceiveInfo = True
+                            elif (package_id // 100) % 10 == 2:
+                                self.blReceiveACK = True
+                                if package_id == 202 or package_id == 203 or package_id == 204:
+                                    
+                                    if (size_of_data == self.JC_ACK_SIZE):
 
-                                    self.commandSuccess = struct.unpack(self.JC_ACK_FMT, data[self.JC_HEADER_SIZE:self.JC_HEADER_SIZE + self.JC_ACK_SIZE])[0]
-                                    print(f"[RECEIVE] JCCommand execution status: {self.commandSuccess}")
-                                    print("[RECEIVE] JCCommand acknowledgment received")
+                                        self.commandSuccess = struct.unpack(self.JC_ACK_FMT, data[self.JC_HEADER_SIZE:self.JC_HEADER_SIZE + self.JC_ACK_SIZE])[0]
+                                        parse_index += self.JC_HEADER_SIZE + self.JC_ACK_SIZE
+                                        print(f"[RECEIVE] JCCommand execution status: {self.commandSuccess}")
+                                        print("[RECEIVE] JCCommand acknowledgment received")
 
-                        elif (package_id ==401):
-                            print("[RECEIVE] Data stream package received (not implemented)")
-                            # evaluate how many bytes are still expected
-                            n = len(data)-self.JC_HEADER_SIZE
-                            payload = data[self.JC_HEADER_SIZE:]
-                            bytes_expected = size_of_data - n
-                            print(f"[RECEIVE] Data stream: received {n} bytes, expecting {bytes_expected} more bytes")
-                            if bytes_expected > 0:
-                                more_data = self.recv_exact(bytes_expected)
-                                print(f"[RECEIVE] Data stream: received additional {len(more_data)} bytes")
-                                payload += more_data
+                            elif (package_id ==401):
+                                print("[RECEIVE] Data stream package received")
+                                # evaluate how many bytes are still expected
+                                n = len(data)-self.JC_HEADER_SIZE
+                                payload = data[self.JC_HEADER_SIZE:]
+                                bytes_expected = size_of_data - n
+                                print(f"[RECEIVE] Data stream: received {n} bytes, expecting {bytes_expected} more bytes")
+                                if bytes_expected > 0:
+                                    more_data = self.recv_exact(bytes_expected)
+                                    print(f"[RECEIVE] Data stream: received additional {len(more_data)} bytes")
+                                    payload += more_data
 
-                               # --- write to file if open ---
-                            if self.binaryFile:
-                                self.binaryFile.write(payload)
-                                self.binaryFile.flush()  # ensure it goes to disk
-                                print(f"[FILE] Wrote {len(payload)} bytes to binary file")
+                                parse_index += self.JC_HEADER_SIZE + n
 
-                            # TODO: parse data stream
-                            self.blReceiveData = True
-                            self._parse_data(payload)
+                                # --- write to file if open ---
+                                if self.binaryFile:
+                                    self.binaryFile.write(payload)
+                                    self.binaryFile.flush()  # ensure it goes to disk
+                                    print(f"[FILE] Wrote {len(payload)} bytes to binary file")
+
+                                # TODO: parse data stream
+                                self.blReceiveData = True
+                                self._parse_data(payload)
 
 
-                        else:
-                            print(f"[RECEIVE] Unexpected packageID: {package_id}, skipping")
+                            else:
+                                print(f"[RECEIVE] Unexpected packageID: {package_id}, skipping")
 
             except Exception as e:
                 print(f"[ERROR] Receive loop error: {e}")
@@ -435,14 +446,14 @@ class JCClient:  # Jetson Client
                             # self.socketio.emit('update_data', {'data': send_data.tolist()}, namespace='/')
 
                         # get voltage data
-                        ch = self.loggerConfig.channels[2]
+                        ch = self.loggerConfig.channels[0]
                         nr_of_values = np.int32(0.025*ch.fs);
-                        voltage_data = np.float32(self.channelDataContainer.channels[2].data[:nr_of_values])*ch.scale+ch.offset
+                        voltage_data = np.float32(self.channelDataContainer.channels[0].data[:nr_of_values])*ch.scale+ch.offset
                         
                         # get current data
-                        ch = self.loggerConfig.channels[3]
+                        ch = self.loggerConfig.channels[1]
                         nr_of_values = np.int32(0.025*ch.fs);
-                        current_data = np.float32(self.channelDataContainer.channels[3].data[:nr_of_values])*ch.scale+ch.offset
+                        current_data = np.float32(self.channelDataContainer.channels[1].data[:nr_of_values])*ch.scale+ch.offset
         
                         # get motor voltage data
                         ch = self.loggerConfig.channels[11]

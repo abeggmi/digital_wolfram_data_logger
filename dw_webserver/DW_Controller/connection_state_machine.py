@@ -129,6 +129,7 @@ class StateMachine:
 
         else:
             print(f"No transition for event '{event.value}' defined for state '{self._current_state._name.value}'")
+            return -1
 
     def update(self):
         if self._current_state and self._current_state.on_exec:
@@ -212,6 +213,7 @@ class StateMachine:
 
         if self._connection_client.blReceiveInfo:
             self._connection_client.blReceiveInfo = False
+            self._connection_controller.update_device_info()
             print("\tNew information recieved from device.")
 
     def _on_connected_exit(self):

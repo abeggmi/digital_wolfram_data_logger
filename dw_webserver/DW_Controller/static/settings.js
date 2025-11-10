@@ -39,22 +39,27 @@ window.onload = function() {
 
 function get_spectrometer_settings(){
     socket.emit('get_spectrometer_settings', (response) => {
-            if (response.error) {
-                console.error('Error from server:', response.error);
-                alert(response.error);
-            } else {
+        if (response.error) {
+            console.error('Error from server:', response.error);
+            alert(response.error);
+        } else {
             console.log("Spectrometer settings update: ", response)
-            if (response.message > 0){
-                document.getElementById("spectrometer-settings").value = response.message
-                document.getElementById("spectrometer-settings-debug").value = response.message
-                return response.message
-            } else {
-                console.log("Invalid Spectrometer index: ", response.message)
-            }
+            document.getElementById("spectrometer-settings").value = response.recipe_nr
+            document.getElementById("spectrometer-settings-debug").value = response.recipe_nr
         }
     })
     return 0
 }
+
+socket.on('update_device_info', function(msg){
+    recipe_nr = msg.params.recipe_nr
+    console.log("Set spectrometer recipe: ", recipe_nr)
+    document.getElementById("spectrometer-settings").value = recipe_nr
+    document.getElementById("spectrometer-settings-debug").value = recipe_nr
+
+    document.getElementById("spectrometer-settings").disabled = false
+    document.getElementById("spectrometer-settings-debug").disabled = false
+})
 
 
 // get current channel information from server
@@ -119,42 +124,30 @@ function weldModeSelect() {
     })
 }
 
-function spectrometerSettingsSelect() {
-    let spectrometer_setting = document.getElementById('spectrometer-settings').value
-
+function set_spectrometer_recipe(spectrometer_setting){
+    document.getElementById("spectrometer-settings").disabled = true
+    document.getElementById("spectrometer-settings-debug").disabled = true
     console.log("Spectrometer Settings set: ", spectrometer_setting)
     socket.emit('spectrometer_settings_select', spectrometer_setting, (response) => {
         if (response.error) {
             console.error('Error from server:', response.error);
             alert(response.error);
         } else {
-            new_index = get_spectrometer_settings();
-            if(new_index != spectrometer_setting){
-                console.log("Setting Spectrometer recipe failed!")
-            } else {
-                console.log("Setting Spectrometer recipe successful!")
-            }
+            get_spectrometer_settings()
+            console.log("Waiting for spectrometer response.")
         }
     })
 }
 
+function spectrometerSettingsSelect() {
+    let spectrometer_setting = document.getElementById('spectrometer-settings').value
+
+    set_spectrometer_recipe(spectrometer_setting)
+}
+
 function spectrometerSettingsInput() {
     let settings_input = document.getElementById('spectrometer-settings-debug').value
-
-    console.log("Spectrometer Settings set: ", settings_input)
-    socket.emit('spectrometer_settings_select', settings_input, (response) => {
-        if (response.error) {
-            console.error('Error from server:', response.error);
-            alert(response.error);
-        } else {
-            new_index = get_spectrometer_settings();
-            if(new_index != selectedSetting){
-                console.log("Setting Spectrometer recipe failed!")
-            } else {
-                console.log("Setting Spectrometer recipe successful!")
-            }
-        }
-    })
+    //set_spectrometer_recipe(settings_input)  // debug input disabled, output only!
 }
 
 // reset channel configuration information table
@@ -209,8 +202,8 @@ function loadChannels() {
             <td><input type="text" id="rangeUpper${index}" value="${channel.range_upper}" readonly></td>
             <td><input type="text" id="scale${index}" value="${channel.scale}" required></td>
             <td><input type="text" id="offset${index}" value="${channel.offset}" required></td>
-            <td><input type="text" id="fs${index}" value="${channel.fs}" readonly></td>
-            <td><input type="number" id="resampleFactor${index}" value="${channel.resample_factor}" readonly></td>
+            <td><input type="text" id="fs${index}" value="${channel.fs}" required></td>
+            <td><input type="number" id="resampleFactor${index}" value="${channel.resample_factor}"></td>
             <td>
                 <select id="axisIndex${index}">
                     <option value="0" ${channel.axis === 0 ? 'selected' : ''}>0</option>
@@ -220,16 +213,17 @@ function loadChannels() {
                 </select>
             </td>
 
-        `;
+        `
 
-        channelsTbody.appendChild(row);
+        channelsTbody.appendChild(row)
 
-        document.getElementById(`name${index}`).addEventListener('input', handleInputChange);
-        document.getElementById(`scale${index}`).addEventListener('input', handleInputChange);
-        document.getElementById(`offset${index}`).addEventListener('input', handleInputChange);
-        document.getElementById(`activated${index}`).addEventListener('change', handleInputChange);
-        document.getElementById(`axisIndex${index}`).addEventListener('change', handleInputChange);
-
+        document.getElementById(`name${index}`).addEventListener('input', handleInputChange)
+        document.getElementById(`scale${index}`).addEventListener('input', handleInputChange)
+        document.getElementById(`offset${index}`).addEventListener('input', handleInputChange)
+        document.getElementById(`fs${index}`).addEventListener('change', handleInputChange)
+        document.getElementById(`activated${index}`).addEventListener('change', handleInputChange)
+        document.getElementById(`resampleFactor${index}`).addEventListener('change', handleInputChange)
+        document.getElementById(`axisIndex${index}`).addEventListener('change', handleInputChange)
     });
 }
 
@@ -331,6 +325,7 @@ function saveConfiguration() {
         const rangeUpper = document.getElementById(`rangeUpper${index}`).value;
         const scale = document.getElementById(`scale${index}`).value;
         const offset = document.getElementById(`offset${index}`).value;
+        const fs = document.getElementById(`fs${index}`).value;
         const resampleFactor = document.getElementById(`resampleFactor${index}`).value;
         activated = document.getElementById(`activated${index}`).checked;
         if (activated==true){
@@ -341,7 +336,7 @@ function saveConfiguration() {
         const axisNr = document.getElementById(`axisIndex${index}`).value;
         console.log("axis nr: ", axisNr);
         // Generate the line for TOML format
-        const line = `[[channel]]\nindex = ${channel.index}\nname = "${name}"\nsignal_type = "${signalType}"\nrange_lower = ${rangeLower}\nrange_upper = ${rangeUpper}\nscale = ${scale}\noffset = ${offset}\nfs = ${channel.fs}\nresample_factor = ${resampleFactor}\nactive = ${activated}\naxis = ${axisNr}\n\n`;
+        const line = `[[channel]]\nindex = ${channel.index}\nname = "${name}"\nsignal_type = "${signalType}"\nrange_lower = ${rangeLower}\nrange_upper = ${rangeUpper}\nscale = ${scale}\noffset = ${offset}\nfs = ${fs}\nresample_factor = ${resampleFactor}\nactive = ${activated}\naxis = ${axisNr}\n\n`;
         configLines += line;
     });
 

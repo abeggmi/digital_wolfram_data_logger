@@ -71,7 +71,7 @@ class Webserver:
         self.data_loaded = False
         self.usb_drive = ""
         self.weld_mode = 0 # 0: normal #1: orbital 
-        self.spectrometer_settings = 3  # 1: = HR1055  TODO: reset to setting 1
+        self.spectrometer_settings = 1  # 1: = HR1055
         
         # status
         self.live_measurement_running = False 
@@ -189,6 +189,10 @@ class Webserver:
             finally:
                 self._hardware_connection.update()
                 time.sleep(0.5)
+
+    def update_device_info(self):
+        self.spectrometer_settings = self._hardware_socket.recipeNr
+        self.socketio.emit('update_device_info', {'params': {'recipe_nr': self.spectrometer_settings}})
 
 
     def control_auth(self, func):
@@ -705,19 +709,10 @@ class Webserver:
             print("textfield_value", spectrometer_setting)
             
             self.spectrometer_settings = int(spectrometer_setting)
-            self._hardware_socket.set_recipe(self.spectrometer_settings)
+            self._hardware_connection.dispatch(event=ConnectionEvent.CONFIGURE)
            
             print("Spectrometer Setting Select!")
             return {'message': 'Spectrometer Setting Selected!'}
-
-        @self.socketio.on('get_spectrometer_settings', namespace='/')
-        def get_spectrometer_settings():
-            settings_index = 0
-            try:
-                self._hardware_socket.query_info()
-            except Exception as e:
-                print(f"Error when getting Spectrometer settings: {e}")
-            return {'message': settings_index}
         
         
         @self.socketio.on('scan_devices', namespace='/')
@@ -977,7 +972,7 @@ class Webserver:
      # File Transfer
     def register_socket_events_file_transfer(self):
         
-         # Load Settings Page
+         # Load file transfer Page
         @self.socketio.on('load_file_page', namespace='/')
         def button_start_file_page_click():
             self._handle_page_change(new_page='Files')

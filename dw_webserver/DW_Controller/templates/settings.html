@@ -19,16 +19,16 @@
 
   </select>
 </form>
-        <h2>Device Settings</h2>
-        
-        <form id="deviceForm" enctype="multipart/form-data">
-          <label for="spectrometer-settings">Spectrometer Settings:</label>
-          <select id="spectrometer-settings" name="spectrometerSettings" onchange="spectrometerSettingsSelect()">
-          </select>
+  <h2>Device Settings</h2>
+  
+  <form id="deviceForm" enctype="multipart/form-data">
+    <label for="spectrometer-settings">Spectrometer Settings:</label>
+    <select id="spectrometer-settings" name="spectrometerSettings" class="controller-only" onchange="spectrometerSettingsSelect()">
+    </select>
 
-          <label for="spectrometer-settings-debug">Spectrometer Settings Index:</label>
-          <input class="col-2" type="number" id="spectrometer-settings-debug" name="spectrometerSettingsDebug" onchange="spectrometerSettingsInput()">
-        </form>
+    <label for="spectrometer-settings-debug"  style="display: none">Spectrometer Settings Index:</label>
+    <input class="col-2" style="display: none" type="number" id="spectrometer-settings-debug" name="spectrometerSettingsDebug" class="controller-only" onchange="spectrometerSettingsInput()">
+  </form>
 <div class="row">
   <div class="col-2 organizer">
     <h2 style="padding: 0px;margin: 4px;">Channel Configuration</h2>
