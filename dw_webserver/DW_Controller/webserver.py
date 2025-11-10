@@ -519,6 +519,9 @@ class Webserver:
             
             # update model
             self._default_spec_config = spec
+            session = self._get_session(request.sid)
+            replay_mode, replay_thread, replay_buffer_thread = self._replay_sessions.get(session.session_id)
+            replay_mode.model.setSpec(spec)
             
             self.spec_path = save_path
             

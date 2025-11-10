@@ -202,7 +202,7 @@ class ConditionTracker():
                 
                 if (self.conditions[-1]['SPC'] > 1):
                     tracked_vars = ["Low Pulse Voltage", "High Pulse Voltage", "Low Pulse Current", "High Pulse Current", "Low Pulse Time", "High Pulse Time", "Voltage", "Current", "velocity"]
-                    out_of_spec_filter = [x == '1' for x in format(self.conditions[-1]['SPC'], 'b')][1:]
+                    out_of_spec_filter = [x == '1' for x in format(self.conditions[-1]['SPC'], 'b')][::-1][1:]  # format(x, 'b') tuns to big endian, --> invert and lose first bit that indicates general status.
                     vars_out_of_spec = [v for (i, v) in zip(out_of_spec_filter, tracked_vars) if i]
                     send_string = formatted_time + " " + "Out of Specification: " + ', '.join(vars_out_of_spec)
                     self.socketio.emit('update_dashboard', {'data': send_string,'color':'#FBCEB1'}, namespace='/', to=self._connection_id)
