@@ -1,6 +1,7 @@
 
 var channelDataArray=[] // data container for channel information
 var weld_mode = 0;      // weld mode variable: 0 = normal mode, 1 = orbital mode
+var recipe_nr = 1;
 var axisDataArray = []  // data container for axis information
 
 document.getElementById('btnSaveConfig').addEventListener('click', saveConfiguration); // button events
@@ -24,6 +25,7 @@ window.onload = function() {
                 option.textContent = recipe.name
                 recipe_selection.appendChild(option)
             });
+            recipe_selection.value=recipe_nr
         }
     })
 
@@ -34,24 +36,10 @@ window.onload = function() {
         axisDataArray = axis_data
         createAxesTable()
     });
-    get_spectrometer_settings();
 };
 
-function get_spectrometer_settings(){
-    socket.emit('get_spectrometer_settings', (response) => {
-        if (response.error) {
-            console.error('Error from server:', response.error);
-            alert(response.error);
-        } else {
-            console.log("Spectrometer settings update: ", response)
-            document.getElementById("spectrometer-settings").value = response.recipe_nr
-            document.getElementById("spectrometer-settings-debug").value = response.recipe_nr
-        }
-    })
-    return 0
-}
-
 socket.on('update_device_info', function(msg){
+    console.log("Update device info: ", msg)
     recipe_nr = msg.params.recipe_nr
     console.log("Set spectrometer recipe: ", recipe_nr)
     document.getElementById("spectrometer-settings").value = recipe_nr
@@ -133,7 +121,6 @@ function set_spectrometer_recipe(spectrometer_setting){
             console.error('Error from server:', response.error);
             alert(response.error);
         } else {
-            get_spectrometer_settings()
             console.log("Waiting for spectrometer response.")
         }
     })

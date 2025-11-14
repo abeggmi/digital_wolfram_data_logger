@@ -42,21 +42,21 @@ required_precision = 0.01
 
 [[parameter]]
 index = 6
-active = 1
+active = 0
 name = "Voltage"
 expected_value = 10
 required_precision = 0.05
 
 [[parameter]]
 index = 7
-active = 1
+active = 0
 name = "Current"
 expected_value = 0.1
 required_precision = 0.005
 
 [[parameter]]
 index = 8
-active = 1
+active = 0
 name = "velocity"
 expected_value = 0.1
 required_precision = 0.005

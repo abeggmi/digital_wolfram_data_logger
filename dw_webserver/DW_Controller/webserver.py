@@ -567,6 +567,7 @@ class Webserver:
             self._handle_page_change(new_page='Settings')
 
             print("Settings Page Loaded!")
+            self.update_device_info()
             return {'message': {'weld_mode': self.weld_mode, 'spectrometer_recipes': self._default_tech_config['spectrometer_setting']}}
         
         # Get Plot Settings
@@ -579,7 +580,6 @@ class Webserver:
                 plot_settings = toml.load(f)
                 
             return {'message': plot_settings}
-        
         
         
         # Load Settings Page

@@ -8,81 +8,57 @@ laser_offset = 43
 
 [[spectrometer_setting]]
 index = 1
-name = "HR1055"
+name = "DWS 100"
 
 [[spectrometer_setting]]
 index = 2
-name = "HR1095"
+name = "DWS 200"
 
 [[spectrometer_setting]]
 index = 3
-name = "HR1125"
+name = "DWS 300"
 
 [[spectrometer_setting]]
 index = 4
-name = "HR1200"
+name = "DWS 400"
 
 [[spectrometer_setting]]
 index = 5
-name = "HR1400"
+name = "DWS 500"
 
 [[spectrometer_setting]]
 index = 6
-name = "HR2055"
+name = "DWS 600"
 
 [[spectrometer_setting]]
 index = 7
-name = "HR2095"
+name = "DWS 700"
 
 [[spectrometer_setting]]
 index = 8
-name = "HR2125"
+name = "DWS 800"
 
 [[spectrometer_setting]]
 index = 9
-name = "HR2200"
+name = "DWS 900"
 
 [[spectrometer_setting]]
 index = 10
-name = "HR2400"
+name = "DWS 1000"
 
 [[spectrometer_setting]]
 index = 11
-name = "LR1055"
+name = "DWS 2000"
 
 [[spectrometer_setting]]
 index = 12
-name = "LR1095"
+name = "DWS 3000"
 
 [[spectrometer_setting]]
 index = 13
-name = "LR1125"
+name = "DWS 4000"
 
 [[spectrometer_setting]]
 index = 14
-name = "LR1200"
-
-[[spectrometer_setting]]
-index = 15
-name = "LR1400"
-
-[[spectrometer_setting]]
-index = 16
-name = "LR2055"
-
-[[spectrometer_setting]]
-index = 17
-name = "LR2095"
-
-[[spectrometer_setting]]
-index = 18
-name = "LR2125"
-
-[[spectrometer_setting]]
-index = 19
-name = "LR2200"
-
-[[spectrometer_setting]]
-index = 20
-name = "LR2400"
+name = "DWS 5000"
 
