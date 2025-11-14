@@ -15,8 +15,8 @@ active = 1
 [[axis]]
 index = 2
 name = "Analog"
-range_lower = -10
-range_upper = 10 
+range_lower = 0
+range_upper = 200 
 active = 1
 
 [[axis]]
