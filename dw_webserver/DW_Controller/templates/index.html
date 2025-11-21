@@ -23,8 +23,9 @@
             <p id="connection-status">Idle</p>
         </td>
         <td>
-            <button style='display: display-none' id="btn-reconnect" class="btn btn-light controller-only" onclick="reconnect()">Connect</button>
-            <button style='display: display-none' id="btn-disconnect" class="btn btn-light controller-only" onclick="disconnect()">Disconnect</button>
+            <button style='display: none' id="btn-reconnect" class="btn btn-light controller-only" onclick="reconnect_connection()">Connect</button>
+            <button style='display: none' id="btn-disconnect" class="btn btn-light controller-only" onclick="disconnect_connection()">Disconnect</button>
+            <button style='display: none' id="btn-reset" class="btn btn-light controller-only" onclick="reset_connection()">Reset</button>
         </td>
     </tr>
 </table>

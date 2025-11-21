@@ -115,8 +115,7 @@ class StateMachine:
         if next_state is not None:
             target_state = self._states.get(next_state)
             if target_state and target_state.guard and not target_state.guard(): # check that guard function is implemented and guard condition is not met
-                print(f"Guard condition for state '{target_state.value}' on event '{event.value}' not met")
-                return
+                return -1, f"Condition for changing connection to state '{target_state.value}' through event '{event.value}' was not met"
             
             if self._current_state.on_exit:
                 self._current_state.on_exit()
@@ -127,9 +126,10 @@ class StateMachine:
             if self._current_state.on_enter:
                 self._current_state.on_enter()
 
+            return 0, f"Event transition successful."
+
         else:
-            print(f"No transition for event '{event.value}' defined for state '{self._current_state._name.value}'")
-            return -1
+            return -1, f"Event '{event.value}' has no defined action in state '{self._current_state._name.value}'"
 
     def update(self):
         if self._current_state and self._current_state.on_exec:

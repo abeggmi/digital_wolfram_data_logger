@@ -126,7 +126,7 @@ class Webserver:
     def run(self):
         #self.liveThread = self.socketio.start_background_task(self.live_mode.run)
         self._connection_state_thread = self.socketio.start_background_task(self._update_connection_state)
-        self._hardware_connection.dispatch(ConnectionEvent.CONNECT)
+        self._hardware_connection.event_queue.put(ConnectionEvent.CONNECT)
 
         self.socketio.run(self.app, host='0.0.0.0', port=5000)
 
@@ -147,7 +147,7 @@ class Webserver:
         #   self.liveThread.join()
             
         self.socketio.stop()
-        self._hardware_socket.dispatch(ConnectionEvent.STOP)
+        self._hardware_socket.event_queue.put(ConnectionEvent.STOP)
 
     def _populate_roles(self):
         roles = [
@@ -182,7 +182,10 @@ class Webserver:
                     pass
                 else:
                     event = self._hardware_connection.event_queue.get(timeout=1)
-                    self._hardware_connection.dispatch(event)
+                    status, message = self._hardware_connection.dispatch(event)
+                    print(message)
+                    if status < 0:
+                        self.socketio.emit('connection_state_update_error', {"message": message})
             
             except Exception as e:
                 pass
@@ -417,7 +420,7 @@ class Webserver:
         @self.control_auth
         def connect_hardware_socket():
             try:
-                self._hardware_connection.dispatch(ConnectionEvent.CONNECT)
+                self._hardware_connection.event_queue.put(ConnectionEvent.CONNECT)
             except:
                 return {'error': 'Error: Connection could not be established'}
             return {'message': 'Connection request sent'}
@@ -430,10 +433,19 @@ class Webserver:
         @self.control_auth
         def disconnect_hardware_socket():
             try:
-                self._hardware_connection.dispatch(ConnectionEvent.DISCONNECT)
+                self._hardware_connection.event_queue.put(ConnectionEvent.DISCONNECT)
             except:
                 return {'error': 'Error: Connection could not be terminated'}
             return {'message': 'Connection terminated'}
+        
+        @self.socketio.on('reset_hardware_socket', namespace='/')
+        @self.control_auth
+        def reset_hardware_socket():
+            try:
+                self._hardware_connection.event_queue.put(ConnectionEvent.RESET)
+            except:
+                return {'error': 'Error: Connection could not be terminated'}
+            return {'message': 'Connection reset'}
         
         @self.socketio.on('get_connection_status', namespace='/')
         def get_connection_status():
@@ -712,7 +724,7 @@ class Webserver:
             print("textfield_value", spectrometer_setting)
             
             self.spectrometer_settings = int(spectrometer_setting)
-            self._hardware_connection.dispatch(event=ConnectionEvent.CONFIGURE)
+            self._hardware_connection.event_queue.put(ConnectionEvent.CONFIGURE)
            
             print("Spectrometer Setting Select!")
             return {'message': 'Spectrometer Setting Selected!'}
@@ -781,7 +793,7 @@ class Webserver:
                 
                 # start live thread measurement
                 self._hardware_socket.reset()
-                self._hardware_connection.dispatch(ConnectionEvent.START)
+                self._hardware_connection.event_queue.put(ConnectionEvent.START)
                 
                 self.live_measurement_running = True
                 
@@ -1157,7 +1169,7 @@ class Webserver:
 
     def stop_live_measurement(self):
         
-        self._hardware_connection.dispatch(ConnectionEvent.STOP)
+        self._hardware_connection.event_queue.put(ConnectionEvent.STOP)
         #self._hardware_socket.stop_measurement()
         
         # stop live thread measurement

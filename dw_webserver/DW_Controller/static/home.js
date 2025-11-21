@@ -36,7 +36,7 @@ socket.on('update_connections', function(msg) {
     }
 })
 
-function reconnect(){
+function reconnect_connection(){
     socket.emit('connect_hardware_socket', (response) => {
         if (response.error) {
             alert(response.error)
@@ -46,8 +46,18 @@ function reconnect(){
     })
 }
 
-function disconnect(){
+function disconnect_connection(){
     socket.emit('disconnect_hardware_socket', (response) => {
+        if (response.error) {
+            alert(response.error)
+        } else {
+            console.log(response)
+        }
+    })
+}
+
+function reset__connection(){
+    socket.emit('reset_hardware_socket', (response) => {
         if (response.error) {
             alert(response.error)
         } else {
@@ -75,6 +85,7 @@ function update_connection_status(connection_status){
         
         document.getElementById('btn-reconnect').style.display='none'
         document.getElementById('btn-disconnect').style.display='none'
+        document.getElementById('btn-reset').style.display='none'
         switch(connection_status){
             case 'idle':
                 document.getElementById('btn-reconnect').style.display='block'
@@ -82,6 +93,10 @@ function update_connection_status(connection_status){
 
             case 'connected':
                 document.getElementById('btn-disconnect').style.display='block'
+                break
+            
+            case 'error':
+                document.getElementById('btn-reset').style.display='block'
                 break
 
             default:

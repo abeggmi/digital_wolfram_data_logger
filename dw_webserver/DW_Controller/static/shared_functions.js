@@ -257,6 +257,14 @@ function socket_connect() {
     alert("No free connections to Digital Wolfram")
     window.location.replace('timeout')
   })
+
+  socket.on('connection_state_update_error', (msg) => {
+    console.log(msg.message)
+  })
+
+  socket.on('update_connection_status', function(msg) {
+    console.log(msg.message)
+  })
   
   on_control_state_change(false)  // disable all elements that should not be available per default
   return socket
