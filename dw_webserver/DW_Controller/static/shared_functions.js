@@ -250,7 +250,7 @@ function socket_connect() {
 
   socket.on('close_connection', () => {
     alert("Connection closed by Digital Wolfram.")
-    window.location.replace('farewell')
+    window.location.replace('disconnected')
   })
 
   socket.on('connection_refused', () => {

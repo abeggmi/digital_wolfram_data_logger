@@ -327,13 +327,15 @@ class JCClient:  # Jetson Client
                                 self.binaryFile.flush()  # ensure it goes to disk
                                 print(f"[FILE] Wrote {len(payload)} bytes to binary file")
 
-                            # TODO: parse data stream
                             self.blReceiveData = True
                             self._parse_data(payload)
 
 
                         else:
                             print(f"[RECEIVE] Unexpected packageID: {package_id}, skipping")
+
+                    if len(data) > self.JC_HEADER_SIZE + size_of_data:
+                        print(f"Some information was not processed! {len(data) - self.JC_HEADER_SIZE - size_of_data} bytes remain unprocessed.")  # TODO: Test if this is correct!
 
             except Exception as e:
                 print(f"[ERROR] Receive loop error: {e}")

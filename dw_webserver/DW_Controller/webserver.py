@@ -220,6 +220,10 @@ class Webserver:
         @self.app.route('/error')
         def error():
             return render_template('error_page.html')
+        
+        @self.app.route('/disconnected')
+        def disconnected():
+            return render_template('disconnected.html')
 
         @self.app.route('/plot')
         def plot():
