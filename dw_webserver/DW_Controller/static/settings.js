@@ -40,13 +40,19 @@ window.onload = function() {
 
 socket.on('update_device_info', function(msg){
     console.log("Update device info: ", msg)
-    recipe_nr = msg.params.recipe_nr
+    let recipe_nr = msg.params.recipe_nr
     console.log("Set spectrometer recipe: ", recipe_nr)
     document.getElementById("spectrometer-settings").value = recipe_nr
     document.getElementById("spectrometer-settings-debug").value = recipe_nr
 
     document.getElementById("spectrometer-settings").disabled = false
     document.getElementById("spectrometer-settings-debug").disabled = false
+
+    let voltage_channel_index = msg.params.voltage_channel_index
+    let current_channel_index = msg.params.current_channel_index
+
+    document.getElementById('vc-settings-voltage-channel').value = voltage_channel_index
+    document.getElementById('vc-settings-current-channel').value = current_channel_index
 })
 
 
@@ -135,6 +141,13 @@ function spectrometerSettingsSelect() {
 function spectrometerSettingsInput() {
     let settings_input = document.getElementById('spectrometer-settings-debug').value
     //set_spectrometer_recipe(settings_input)  // debug input disabled, output only!
+}
+
+function vc_settings_change() {
+    let voltage_channel_index = document.getElementById('vc-settings-voltage-channel').value
+    let current_channel_index = document.getElementById('vc-settings-current-channel').value
+    console.log(voltage_channel_index, current_channel_index)
+    socket.emit('vc_settings_change', {'voltage_channel_index': voltage_channel_index, 'current_channel_index': current_channel_index})
 }
 
 // reset channel configuration information table

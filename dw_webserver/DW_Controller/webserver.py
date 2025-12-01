@@ -71,7 +71,9 @@ class Webserver:
         self.data_loaded = False
         self.usb_drive = ""
         self.weld_mode = 0 # 0: normal #1: orbital 
-        self.spectrometer_settings = 1  # 1: = HR1055
+        self.spectrometer_settings = 1
+        self._voltage_channel = 0
+        self._current_channel = 1
         
         # status
         self.live_measurement_running = False 
@@ -121,7 +123,6 @@ class Webserver:
         self._hardware_connection.current_state = ConnectionState.IDLE
         
         self.overviewMode = OverviewMode(self._live_mode_controller,self.socketio,self.loggerConfig)
-        
 
     def run(self):
         #self.liveThread = self.socketio.start_background_task(self.live_mode.run)
@@ -195,7 +196,10 @@ class Webserver:
 
     def update_device_info(self):
         self.spectrometer_settings = self._hardware_socket.recipeNr
-        self.socketio.emit('update_device_info', {'params': {'recipe_nr': self.spectrometer_settings}})
+        voltage_channel = self._voltage_channel
+        current_channel = self._current_channel
+            
+        self.socketio.emit('update_device_info', {'params': {'recipe_nr': self.spectrometer_settings, 'voltage_channel_index': voltage_channel, 'current_channel_index': current_channel}})
 
 
     def control_auth(self, func):
@@ -733,6 +737,16 @@ class Webserver:
             print("Spectrometer Setting Select!")
             return {'message': 'Spectrometer Setting Selected!'}
         
+        @self.socketio.on('vc_settings_change')
+        @self.control_auth
+        def vc_settings_change(message):
+            voltage_channel_index = message.get('voltage_channel_index', None)
+            if voltage_channel_index is not None:
+                self._voltage_channel = voltage_channel_index
+                
+            current_channel_index = message.get('current_channel_index', None)
+            if voltage_channel_index is not None:
+                self._current_channel = current_channel_index
         
         @self.socketio.on('scan_devices', namespace='/')
         def scan_devices():
@@ -850,6 +864,8 @@ class Webserver:
 
             controller = DWSessionController(self._default_channel_config, self._default_spec_config, self._default_tech_config)
             replay_mode = ReplayThread(controller, self.socketio, self.loggerConfig, session.connection_id)
+            replay_mode.voltage_channel = self._voltage_channel
+            replay_mode.current_channel = self._current_channel
             replay_thread = self.socketio.start_background_task(replay_mode.run)
             replay_buffer_thread = None
             self._replay_sessions[session.session_id] = [replay_mode, replay_thread, replay_buffer_thread]

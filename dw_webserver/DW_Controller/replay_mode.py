@@ -32,6 +32,8 @@ class ReplayThread():
         self.namespace = namespace
         self.loggerConfig = loggerConfig
         self._target_connection = connection_id
+        self._voltage_channel = 0
+        self._current_channel = 1
         
         # condition tracker --> used to update client when conditions changeds
         self.conditionTracker = ConditionTracker(model,self.socketio, connection_id)
@@ -59,8 +61,22 @@ class ReplayThread():
         self.index_oxygen=0
         self._index_condition = 0
         self.replay_speed = 0.25
+
+    @property
+    def voltage_channel(self) -> int:
+        return self._voltage_channel
+    
+    @voltage_channel.setter
+    def voltage_channel(self, voltage_channel):
+        self._voltage_channel = voltage_channel
         
-        
+    @property
+    def current_channel(self) -> int:
+        return self._current_channel
+    
+    @current_channel.setter
+    def current_channel(self, current_channel):
+        self._current_channel = current_channel
         
     def run(self):
         print("Hello from Replay Thread")
@@ -177,8 +193,8 @@ class ReplayThread():
                         
                         # check if corresponding channel data is available in channelDataContainer
                         if (nr_of_values_ch>0 and ch_index<28 and len(self.channelDataContainer.channels[ch_index].data) > 1):
-                            if ch_index == 0:
-                                sync_timestamp = self.channelDataContainer.channels[0].timestamps[self.index]
+                            if ch_index == self.voltage_channel:
+                                sync_timestamp = self.channelDataContainer.channels[self.voltage_channel].timestamps[self.index]
                             
                             # transform and downsample data as required
                             channel_data = np.array(np.float32(self.channelDataContainer.channels[ch_index].data.pop(0))).reshape(-1)*ch.scale+ch.offset
@@ -327,10 +343,10 @@ class ReplayThread():
             self.previous_segment_range = self.file_loader.load_segment(interval_start=self.previous_segment_range[1], timestamp_end=self._buffer_end, relative_time=self._is_first_segment)
             self._is_first_segment = False
 
-            ch = self.loggerConfig.channels[0]
-            self.voltage_data= np.float32(self.channelDataContainer.channels[0].data)*ch.scale+ch.offset
-            ch = self.loggerConfig.channels[1]
-            self.current_data =np.float32(self.channelDataContainer.channels[1].data)*ch.scale+ch.offset
+            ch = self.loggerConfig.channels[self.voltage_channel]
+            self.voltage_data= np.float32(self.channelDataContainer.channels[self.voltage_channel].data)*ch.scale+ch.offset
+            ch = self.loggerConfig.channels[self.current_channel]
+            self.current_data =np.float32(self.channelDataContainer.channels[self.current_channel].data)*ch.scale+ch.offset
             if (self.model.mode==1):
                 ch = self.loggerConfig.channels[15]
                 self.tacho_data = np.float32(self.channelDataContainer.channels[15].data)*ch.scale+ch.offset
@@ -375,10 +391,10 @@ class ReplayThread():
         
         # scale data 
         
-        ch = self.loggerConfig.channels[0]
-        self.voltage_data= np.float32(self.channelDataContainer.channels[0].data)*ch.scale+ch.offset
-        ch = self.loggerConfig.channels[1]
-        self.current_data =np.float32(self.channelDataContainer.channels[1].data)*ch.scale+ch.offset
+        ch = self.loggerConfig.channels[self.voltage_channel]
+        self.voltage_data= np.float32(self.channelDataContainer.channels[self.voltage_channel].data)*ch.scale+ch.offset
+        ch = self.loggerConfig.channels[self.current_channel]
+        self.current_data =np.float32(self.channelDataContainer.channels[self.current_channel].data)*ch.scale+ch.offset
         if (self.model.mode==1):
             ch = self.loggerConfig.channels[15]
             self.tacho_data = np.float32(self.channelDataContainer.channels[15].data)*ch.scale+ch.offset

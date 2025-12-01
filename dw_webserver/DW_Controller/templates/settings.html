@@ -28,7 +28,14 @@
 
     <label for="spectrometer-settings-debug"  style="display: none">Spectrometer Settings Index:</label>
     <input class="col-2" style="display: none" type="number" id="spectrometer-settings-debug" name="spectrometerSettingsDebug" class="controller-only" onchange="spectrometerSettingsInput()">
+
+    <label for="vc-settings-voltage-channel">Voltage channel index:</label>
+    <input class="col-2" type="number" id="vc-settings-voltage-channel" class="controller-only" onchange="vc_settings_change()">
+
+    <label for="vc-settings-current-channel">Current channel index:</label>
+    <input class="col-2" type="number" id="vc-settings-current-channel" class="controller-only" onchange="vc_settings_change()">
   </form>
+
 <div class="row">
   <div class="col-2 organizer">
     <h2 style="padding: 0px;margin: 4px;">Channel Configuration</h2>

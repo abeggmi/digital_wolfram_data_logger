@@ -1,6 +1,6 @@
 from unittest import main, TestCase
 import secrets
-from byte_to_int import bytes_to_int
+from .byte_to_int import bytes_to_int
 import numpy as np
 
 

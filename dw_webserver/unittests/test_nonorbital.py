@@ -13,27 +13,42 @@ from DW_Controller.load_data import load_data
 from DW_Controller.logger_config import LoggerConfig
 from dw_webserver.DW_Model.dw_session_controller import DWSessionController
 
-class TestNonOrbitalMode(unittest.TestCase):
+class TestNonOrbitalModeOldFile(unittest.TestCase):
     
     @classmethod
-    def setUpClass(cls):
+    def setUpClass(self):
         # Define relative paths for config and test data
-        cls.config_path = os.path.join(os.path.dirname(__file__), '../config/config.toml')
-        cls.file_path = os.path.join(os.path.dirname(__file__), 'Test_Reference/nonOribtal/241011150048_111024_03_04.bin')
-        cls.reference_file_1run = os.path.join(os.path.dirname(__file__), 'Test_Reference/nonOribtal/orbital_100s_puls_turb_1run.json')
-        cls.reference_file_2run = os.path.join(os.path.dirname(__file__), 'Test_Reference/nonOribtal/orbital_100s_puls_turb_2run.json')
+        self.config_path = os.path.join(os.path.dirname(__file__), '../config/config_old.toml')
+        self.file_path = os.path.join(os.path.dirname(__file__), 'Test_Reference/nonOribtal/241011150048_111024_03_04.bin')
+        self.reference_file_1run = os.path.join(os.path.dirname(__file__), 'Test_Reference/nonOribtal/orbital_100s_puls_turb_1run.json')
+        self.reference_file_2run = os.path.join(os.path.dirname(__file__), 'Test_Reference/nonOribtal/orbital_100s_puls_turb_2run.json')
 
         # Load configuration and data
-        cls.channel_data_container, _ = load_data(cls.file_path)
-        with open(cls.config_path, 'r') as f:
-            cls.config = toml.load(f)
+        self.channel_data_container, _ = load_data(self.file_path)
+        with open(self.config_path, 'r') as f:
+            self.config = toml.load(f)
 
         # Initialize logger configuration
-        cls.loggerConfig = LoggerConfig(cls.config)
+        self.loggerConfig = LoggerConfig(self.config)
 
     def setUp(self):
         # Create a fresh DWSessionController instance for each test
-        self.model = DWSessionController(config={}, specification={})
+        with open('config/local_config.json') as local_configuration:
+            config_data = json.load(local_configuration)
+            channel_config = self.config_path
+            specification = config_data['specification']
+            upload_folder = config_data['upload_folder']
+            technical_config = config_data['technical_configuration']
+        with open(channel_config, 'r') as f:
+            channel_config = toml.load(f)
+
+        with open(specification, 'r') as f:
+            spec = toml.load(f)
+
+        with open(technical_config, 'r') as f:
+            tech = toml.load(f)
+
+        self.model = DWSessionController(config=channel_config, specification=spec, technical_config=tech)
         self.model.setMode(0)
 
     def run_test(self, number_of_repeats, reference_file):
